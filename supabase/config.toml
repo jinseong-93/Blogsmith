@@ -422,3 +422,15 @@ entrypoint = "./functions/health/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/health/*.html" ]
+
+[functions.extract]
+enabled = true
+# 임의 URL을 서버가 대신 fetch하므로 열어두면 fetch 릴레이/SSRF 악용 가능 → anon 키 필수
+verify_jwt = true
+import_map = "./functions/extract/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/extract/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/extract/*.html" ]

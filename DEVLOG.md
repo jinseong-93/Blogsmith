@@ -2,6 +2,23 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-07 — extract Edge Function — URL 본문 추출
+
+무엇을: `supabase/functions/extract` — POST `{url}` 받아 서버가 fetch 후 기사 본문만 평문으로 반환.
+`npm:@extractus/article-extractor` 하나로 fetch+Readability+sanitize 처리, 추출 HTML은 정규식으로 태그 제거.
+브라우저 UA 헤더, fetch 12초 타임아웃(AbortController). 응답 `{url,title,text,length,byline,published}`,
+실패 시 400(invalid url)/405(GET)/422(extraction failed)/504(timeout).
+`config.toml`에서 `[functions.extract] verify_jwt=true`로 변경(스캐폴드 기본은 false).
+배포 후 en/ko 위키백과로 검증 — 한국어 본문 정상 추출, 무인증 401, anon 키 200 확인.
+
+왜: 설계문서 3[3] — "URL은 주소만 넣으면 LLM이 못 읽는다. 본문 텍스트를 서버에서 추출해
+프롬프트에 붙여야 한다(RAG)." 브라우저는 CORS로 남의 사이트 fetch 불가 → 서버 필수.
+
+트레이드오프: `@mozilla/readability`+`linkedom`(의존성 2개, fetch 직접 배선) 대신 article-extractor
+하나 선택 — 더 짧고 Deno 네이티브. 대신 출력이 HTML이라 정규식으로 평문화(표/코드 구조 손실 감수).
+본문 크기 상한 없음, EUC-KR 등 레거시 인코딩 미대응 — 개인용 + 2026년엔 드묾, `ponytail:` 주석으로 표시.
+`extract`만 `verify_jwt=true`(임의 URL fetch 릴레이 악용 방지), `health`는 false 유지(순수 liveness).
+
 ## 2026-09-07 — health Edge Function 추가 + Supabase 프로젝트 연결
 
 무엇을: `npm i -D supabase`로 CLI 추가, `supabase init`로 `supabase/` 뼈대 생성.

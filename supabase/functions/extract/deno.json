@@ -1,0 +1,5 @@
+{
+  "imports": {
+    "@extractus/article-extractor": "npm:@extractus/article-extractor@8"
+  }
+}

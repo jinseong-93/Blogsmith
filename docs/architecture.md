@@ -39,8 +39,8 @@
 
 | 함수 | 역할 | 상태 |
 |---|---|---|
-| health | 배포·기동 확인용 (`--no-verify-jwt`, import 0개) | 배포됨 2026-09-07 |
-| extract | URL → 본문 텍스트 추출 (Readability) | 예정 |
+| health | 배포·기동 확인용 (`verify_jwt=false`, import 0개) | 배포됨 2026-09-07 |
+| extract | URL → 기사 본문 평문 추출 (`@extractus/article-extractor`, `verify_jwt=true`) | 배포됨 2026-09-07 |
 | source | 뉴스/트렌드 → 키워드 5개 + 근거 URL + 본문 | 예정 |
 | generate | 키워드+제목+의도유형+출처본문 → 원고 (Anthropic 호출) | 예정 |
 | _shared | 공통 프롬프트, 의도 분류 | 예정 |
