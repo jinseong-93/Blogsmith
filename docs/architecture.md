@@ -34,9 +34,12 @@
 
 *Phase 1에서 함수 추가할 때마다 기입.*
 
+- Supabase 프로젝트: `Blogsmith` (ref `glrgrifahpayfdpiiemc`, region `ap-northeast-2` 서울)
+- 함수 URL 형식: `https://glrgrifahpayfdpiiemc.supabase.co/functions/v1/<함수명>`
+
 | 함수 | 역할 | 상태 |
 |---|---|---|
-| health | 배포·기동 확인용 | 예정 |
+| health | 배포·기동 확인용 (`--no-verify-jwt`, import 0개) | 배포됨 2026-09-07 |
 | extract | URL → 본문 텍스트 추출 (Readability) | 예정 |
 | source | 뉴스/트렌드 → 키워드 5개 + 근거 URL + 본문 | 예정 |
 | generate | 키워드+제목+의도유형+출처본문 → 원고 (Anthropic 호출) | 예정 |

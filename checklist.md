@@ -16,7 +16,7 @@
 
 ## Phase 1 — 관통 프로토타입 (정보형 1장르, 소싱 포함, DB 없음)
 
-- [ ] 1.1 Supabase 프로젝트 + `health` Edge Function 배포 확인
+- [x] 1.1 Supabase 프로젝트 + `health` Edge Function 배포 확인
 - [ ] 1.2 `extract` — URL 본문 추출 (Readability)
 - [ ] 1.3 `generate` — 공통 프롬프트 + 의도 유형 6종 블록 + Anthropic 호출 ← 품질 게이트
 - [ ] 1.4 의도 분류 (`_shared/classify.ts`)
