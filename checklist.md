@@ -1,0 +1,47 @@
+# 체크리스트
+
+> 진행하면서 체크. 상세 계획은 설계문서 7장 로드맵 참조.
+
+## Phase 0 — 저장소 + 문서 뼈대
+
+- [x] Vite + React + TS 스캐폴드
+- [x] `.gitignore` 보강 (환경변수·Supabase)
+- [x] `README.md` 프로젝트 stub
+- [x] `CLAUDE.md` 템플릿 섹션 채우기 + 깨진 참조 제거 + 커밋 규칙 명문화
+- [x] `DEVLOG.md` 생성 + 첫 항목
+- [x] `docs/architecture.md` 스켈레톤
+- [x] `checklist.md` / `context-notes.md` 생성
+- [ ] `git init` → GitHub 저장소(private) → 최초 push (브랜치 경유)
+
+## Phase 1 — 관통 프로토타입 (정보형 1장르, 소싱 포함, DB 없음)
+
+- [ ] 1.1 Supabase 프로젝트 + `health` Edge Function 배포 확인
+- [ ] 1.2 `extract` — URL 본문 추출 (Readability)
+- [ ] 1.3 `generate` — 공통 프롬프트 + 의도 유형 6종 블록 + Anthropic 호출 ← 품질 게이트
+- [ ] 1.4 의도 분류 (`_shared/classify.ts`)
+- [ ] 1.5 `source` — 이슈 소싱 (키워드 5개 + 근거 URL + 본문). 검색량 최적화 제외
+- [ ] 1.6 규칙 엔진 (`src/renderer`) + 강조 밀도 상한 self-check
+- [ ] 1.7 클립보드 복사 (`src/clipboard.ts`) — 네이버 붙여넣기 확인
+- [ ] 1.8 React UI 최소 (소싱→키워드→제목→생성→미리보기→복사)
+- [ ] 1.9 API 키 은닉 확인
+- [ ] E2E 관통 1회 + 생성물 품질 육안 합격
+- [ ] 저장소 public 전환 + README 설계 의도·트레이드오프 정리
+
+## Phase 2 — Vercel 배포
+
+- [ ] Vercel ↔ GitHub 연결
+- [ ] 환경변수 프론트/서버 분리
+- [ ] CORS·허용 도메인
+- [ ] 다른 기기에서 E2E 동작 확인
+
+## Phase 3 — DB
+
+- [ ] 스키마 확정 (`articles` / `publish_history` / `keywords` / `source_urls`)
+- [ ] 원고 저장 / 재열람
+- [ ] 키워드 중복 방지
+- [ ] architecture.md 5장 + 설계문서 6장 동기화
+
+## Phase 4 — 소싱 고도화
+
+- [ ] 검색량·경쟁도 데이터 연동
+- [ ] 키워드 노출 점수화 → 정렬
