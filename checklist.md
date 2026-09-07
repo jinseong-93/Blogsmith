@@ -18,7 +18,8 @@
 
 - [x] 1.1 Supabase 프로젝트 + `health` Edge Function 배포 확인
 - [x] 1.2 `extract` — URL 본문 추출 (Readability)
-- [ ] 1.3 `generate` — 공통 프롬프트 + 의도 유형 6종 블록 + Anthropic 호출 ← 품질 게이트
+- [x] 1.3 `generate` — 공통 프롬프트 + 의도 유형 6종 블록 + Anthropic 호출 ← 품질 게이트
+      (배포·배선 완료. Anthropic 결제수단 등록 후 생성물 품질 육안 합격 필요)
 - [ ] 1.4 의도 분류 (`_shared/classify.ts`)
 - [ ] 1.5 `source` — 이슈 소싱 (키워드 5개 + 근거 URL + 본문). 검색량 최적화 제외
 - [ ] 1.6 규칙 엔진 (`src/renderer`) + 강조 밀도 상한 self-check

@@ -36,14 +36,15 @@
 
 - Supabase 프로젝트: `Blogsmith` (ref `glrgrifahpayfdpiiemc`, region `ap-northeast-2` 서울)
 - 함수 URL 형식: `https://glrgrifahpayfdpiiemc.supabase.co/functions/v1/<함수명>`
+- 시크릿: `ANTHROPIC_API_KEY` (`supabase secrets set` — generate가 사용)
 
 | 함수 | 역할 | 상태 |
 |---|---|---|
 | health | 배포·기동 확인용 (`verify_jwt=false`, import 0개) | 배포됨 2026-09-07 |
 | extract | URL → 기사 본문 평문 추출 (`@extractus/article-extractor`, `verify_jwt=true`) | 배포됨 2026-09-07 |
 | source | 뉴스/트렌드 → 키워드 5개 + 근거 URL + 본문 | 예정 |
-| generate | 키워드+제목+의도유형+출처본문 → 원고 (Anthropic 호출) | 예정 |
-| _shared | 공통 프롬프트, 의도 분류 | 예정 |
+| generate | 키워드+제목+의도유형+출처본문 → 원고. `claude-sonnet-5` 호출, `verify_jwt=true` | 배포됨 2026-09-07 (Anthropic 결제수단 미등록 → 실호출 대기) |
+| _shared | `prompts.ts` — 공통 시스템 프롬프트 + 의도 유형 6종 블록 조립 | prompts.ts 완료 / classify 예정 |
 
 ## 5. 데이터 모델 (Supabase / Postgres)
 

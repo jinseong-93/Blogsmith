@@ -2,6 +2,26 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-07 — generate Edge Function — 원고 생성 (품질 게이트)
+
+무엇을: `supabase/functions/generate` + `_shared/prompts.ts`. POST `{keyword,title,intent_type?,source_text}`.
+`prompts.ts`가 정보형-글-뼈대 스펙 §4(공통 시스템 프롬프트)·§5(의도 유형 6종 블록)을 조립 —
+공통부는 system, `[입력]`은 user 메시지. 의도 유형 슬러그 6종(explain/news/cause/howto/person/compare),
+기본값 explain. `@anthropic-ai/sdk`(Deno npm:)로 `claude-sonnet-5` 호출, max_tokens 8000.
+응답 `{article,intent_type,intent_label,model,usage,stop_reason}`. Anthropic APIError는 502로 래핑.
+`prompts.test.ts` self-check 5개(유형 수, 슬러그 검증, 조립 결과, 기본값). `config.toml` `verify_jwt=true`.
+`ANTHROPIC_API_KEY`는 `supabase secrets set`으로 주입(코드에 미포함).
+검증: 필수 필드 누락 → 400(비용 없음), 실호출 → Anthropic 400 "credit balance too low"를 502로 정상 전달
+— 배선은 완결, 결제수단 등록 후 생성물 육안 합격만 남음.
+
+왜: 설계문서 3[3]·정보형 스펙 §7 — "골격 강제 > 서식", 껍데기 방지 3종(RAG·헤지 금지·self-check)을
+프롬프트에 하드코딩. 원고 품질의 8할이 이 단계에서 결정되므로 Phase 1의 품질 게이트.
+
+트레이드오프: 모델은 사용자 선택으로 `claude-sonnet-5`(개인 프로젝트 비용). Opus 5로 올리려면
+`generate/index.ts`의 MODEL 상수 한 줄. 스트리밍 미사용 — 원고 출력이 짧아(~2K토큰) 논스트리밍으로 충분,
+필요해지면 그때 전환. 프롬프트 캐싱 미적용(YAGNI, 프리픽스 안정화·1024토큰 조건은 나중에).
+로컬 deno 부재로 `prompts.test.ts`는 이번 세션에서 미실행 — `deno test`로 돌리는 체크만 남겨둠.
+
 ## 2026-09-07 — extract Edge Function — URL 본문 추출
 
 무엇을: `supabase/functions/extract` — POST `{url}` 받아 서버가 fetch 후 기사 본문만 평문으로 반환.
