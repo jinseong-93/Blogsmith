@@ -11,7 +11,8 @@
 - [x] `DEVLOG.md` 생성 + 첫 항목
 - [x] `docs/architecture.md` 스켈레톤
 - [x] `checklist.md` / `context-notes.md` 생성
-- [ ] `git init` → GitHub 저장소(private) → 최초 push (브랜치 경유)
+- [x] `git init` → GitHub 저장소 `jinseong-93/Blogsmith` (private) → 최초 push (main, 부트스트랩)
+- [ ] 로컬 폴더 `KJS/blog` → `KJS/Blogsmith` 이름 변경 (현재 세션이 폴더를 점유 중 → 세션 종료 후 수동)
 
 ## Phase 1 — 관통 프로토타입 (정보형 1장르, 소싱 포함, DB 없음)
 
