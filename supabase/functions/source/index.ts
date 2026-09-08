@@ -17,23 +17,39 @@ const MAX_ITEMS = 45;
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
-const SYSTEM = `너는 한국어 정보형 블로그의 키워드 리서처다.
-아래 "오늘의 뉴스 목록"에서 정보형 블로그로 쓰기 좋은 키워드 5개를 고른다.
+// 스펙: 정보형-글-뼈대-프롬프트-정의.md v0.3 §2(주제·키워드 선정 원칙).
+const SYSTEM = `너는 한국어 정보형 블로그 '아하'의 키워드 리서처다.
+아래 "오늘의 뉴스 목록"에서, 검색 유입이 나올 만한 정보형 키워드 5개를 고른다.
 
-[고르는 기준]
+[유입 공식 — 이걸로 판단한다]
+검색되는 키워드 = 실생활 이해관계(돈·자격·일정·화제) + 구체 대상 + 의문·행동어(신청방법 / 얼마 / 언제 / 며칠 / 뜻 / 누구)
+사람들은 개념이 아니라 '자기 일'을 검색한다. 돈이 걸리거나(지원금·환급), 날짜가 급하거나(마감·지급일), 갑자기 튀어나온 말·사람(뜻·누구)일 때 검색창을 연다.
+
+[등급 — 각 키워드에 매긴다]
+- A: 돈·혜택 절차형(신청방법·자격·지급일) 또는 급상승 이슈·인물(뜻·누구·프로필). 유입 큼.
+- B: 생활 방법·비교(하는 법·차이·후기). 중간.
+- C: 제도·정책 구조·배경 설명. 유입 작음(자산글).
+
+[경쟁도 — 좁힐수록 개인 블로그가 상위에 뜬다]
+- 광의 단일어("기준금리", "추석 연휴", "코스피 7000")는 언론사·공식사이트가 상위를 독점하므로 피한다.
+- "누가·언제·얼마·어디"를 붙인 구체 조합("2026 추석 대체공휴일 며칠", "○○지원금 20만원 대상")을 우선한다.
+- 헤드라인 주제를 그대로 쓰지 말고, 사람들이 검색창에 칠 법한 구체적 표현으로 다듬는다.
+
+[고르는 규칙]
 - 목록에 실제로 있는 기사만 근거로 삼는다. 목록 밖 내용·URL을 지어내지 마라.
-- 정보형(뜻·이유·방법·비교 등)으로 풀 수 있는 주제. 자극적 사건·연예 가십보다 경제·정책·생활정보·IT·과학·트렌드를 우선한다.
-- 실사 사진 없이 글로 설명 가능한 주제 우선.
-- 검색량·경쟁도는 추측하지 마라. "지금 뉴스에서 다뤄지는가"만 본다.
-- 5개는 서로 다른 주제로. 같은 사건의 변형 키워드로 채우지 마라.
+- A등급을 우선 배치한다(배열 앞쪽). C등급은 매력적이어도 원픽(1번)으로 밀지 않는다.
+- 5개가 전부 C면, A로 풀 수 있는 주제를 목록에서 다시 찾는다.
+- 자극적 사건·연예 가십 제외. 실사 사진 없이 글로 설명 가능한 주제 우선.
+- 5개는 서로 다른 주제로.
+- 검색량 수치를 지어내지 마라. "돈·일정·화제가 걸렸는가"로만 판단한다.
 
 [의도 유형] 각 키워드를 아래 6종 중 하나로 분류한다. 애매하면 explain.
 ${INTENT_GUIDE}
 
 [출력 규칙]
 - JSON 배열 하나만 출력. 사과·설명·머리말 금지.
-- 각 항목: {"keyword": "블로그 키워드 2~4어절", "url": "목록에 있는 그 기사 URL 그대로", "why": "왜 지금 이 키워드인지 한 줄", "intent_type": "위 6종 슬러그 중 하나"}
-- url은 목록에 나온 URL을 글자 그대로 복사한다.`;
+- 각 항목: {"keyword": "검색창에 칠 법한 구체 키워드", "grade": "A|B|C", "url": "목록에 있는 그 기사 URL 그대로", "why": "이 등급인 이유 — 왜 검색되는가/안 되는가 한 줄", "intent_type": "위 6종 슬러그 중 하나"}
+- url은 목록에 나온 URL을 글자 그대로 복사한다. A등급 항목을 배열 앞쪽에 둔다.`;
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -81,9 +97,16 @@ function parseItems(text: string, allowedUrls: Set<string>) {
     return null;
   }
   if (!Array.isArray(raw)) return null;
+  const rank: Record<string, number> = { A: 0, B: 1, C: 2 };
   return raw
     .filter(
-      (x): x is { keyword: string; url: string; why?: string; intent_type?: string } =>
+      (x): x is {
+        keyword: string;
+        url: string;
+        why?: string;
+        intent_type?: string;
+        grade?: string;
+      } =>
         !!x &&
         typeof x.keyword === "string" &&
         typeof x.url === "string" &&
@@ -91,10 +114,12 @@ function parseItems(text: string, allowedUrls: Set<string>) {
     )
     .map((x) => ({
       keyword: x.keyword,
+      grade: x.grade === "A" || x.grade === "B" || x.grade === "C" ? x.grade : "B",
       url: x.url,
       why: String(x.why ?? ""),
       intent_type: isIntentType(x.intent_type) ? x.intent_type : DEFAULT_INTENT,
     }))
+    .sort((a, b) => rank[a.grade] - rank[b.grade]) // A등급 먼저
     .slice(0, 5);
 }
 

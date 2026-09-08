@@ -9,12 +9,31 @@ const SYSTEM = `너는 뉴스 리서처다. 주어진 키워드를 web_search로
 
 [규칙]
 - web_search는 1회만 사용한다. 검색 후 바로 결론을 낸다.
-- 언론사 기사만. 블로그·요약 사이트·위키·SNS·유튜브는 제외한다.
+- 언론사 기사 또는 정부·공공기관 공식 페이지만.
+  개인 블로그·카페·지식인·위키·SNS·유튜브·요약 사이트는 제외한다
+  (tistory.com / blog.naver.com / cafe.naver.com / in.naver.com / brunch.co.kr / namu.wiki / velog / medium 등).
 - 가급적 최근(2주 이내) 기사를 우선한다.
 - 검색 결과에 실제로 나온 URL만. 지어내지 마라.
 - 적절한 기사가 1개뿐이면 1개, 없으면 빈 배열.
 
 [출력] 다른 말 없이 JSON 문자열 배열만. 예: ["https://...","https://..."]`;
+
+// 개인 블로그·카페·지식인·위키 도메인 — 모델이 놓쳐도 코드에서 거른다.
+const BLOCKED_HOSTS = [
+  "tistory.com",
+  "blog.naver.com",
+  "cafe.naver.com",
+  "in.naver.com",
+  "blog.daum.net",
+  "cafe.daum.net",
+  "brunch.co.kr",
+  "namu.wiki",
+  "wikipedia.org",
+  "velog.io",
+  "medium.com",
+  "youtube.com",
+  "youtu.be",
+];
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -36,6 +55,14 @@ function parseUrls(text: string): string[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter((x): x is string => typeof x === "string" && /^https?:\/\//.test(x))
+    .filter((u) => {
+      try {
+        const host = new URL(u).hostname.replace(/^www\./, "");
+        return !BLOCKED_HOSTS.some((b) => host === b || host.endsWith(`.${b}`));
+      } catch {
+        return false;
+      }
+    })
     .slice(0, 2);
 }
 

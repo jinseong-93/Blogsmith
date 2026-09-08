@@ -31,6 +31,7 @@ async function callFn<T>(name: string, body: unknown): Promise<T> {
 
 type SourceItem = {
   keyword: string
+  grade: string
   url: string
   why: string
   intent_type: string
@@ -253,6 +254,7 @@ function App() {
               {srcRes.items.map((it, i) => (
                 <li key={i}>
                   <div className="kw">
+                    <span className={`grade grade-${it.grade}`}>{it.grade}</span>
                     {it.keyword}
                     <span className="itag">{intentLabel(it.intent_type)}</span>
                   </div>

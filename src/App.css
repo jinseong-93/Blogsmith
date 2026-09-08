@@ -66,6 +66,30 @@ h1 {
   font-weight: 700;
 }
 
+.grade {
+  display: inline-block;
+  width: 1.3rem;
+  margin-right: 0.4rem;
+  text-align: center;
+  font-size: 0.72rem;
+  line-height: 1.3rem;
+  border-radius: 4px;
+  color: #fff;
+  vertical-align: middle;
+}
+
+.grade-A {
+  background: #1f7a3d;
+}
+
+.grade-B {
+  background: #9a7b00;
+}
+
+.grade-C {
+  background: #888;
+}
+
 .itag {
   margin-left: 0.5rem;
   font-size: 0.72rem;
