@@ -66,6 +66,17 @@ h1 {
   font-weight: 700;
 }
 
+.itag {
+  margin-left: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: #666;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 1px 5px;
+  vertical-align: middle;
+}
+
 .cards .why {
   font-size: 0.85rem;
   color: #666;
@@ -240,6 +251,10 @@ pre.article {
   }
   .cards .why {
     color: #999;
+  }
+  .itag {
+    color: #999;
+    border-color: #555;
   }
   pre {
     background: #1a1a1a;

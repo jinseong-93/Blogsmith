@@ -20,7 +20,8 @@
 - [x] 1.2 `extract` — URL 본문 추출 (Readability)
 - [x] 1.3 `generate` — 공통 프롬프트 + 의도 유형 6종 블록 + Anthropic 호출 ← 품질 게이트
       (배포·배선 완료. Anthropic 결제수단 등록 후 생성물 품질 육안 합격 필요)
-- [ ] 1.4 의도 분류 (`_shared/classify.ts`)
+- [x] 1.4 의도 분류 — `source`가 키워드마다 6종 유형 함께 반환 → UI에서 자동 선택 (드롭다운으로 수정 가능)
+      별도 `_shared/classify.ts` 안 만듦: source 호출에 얹어 추가 지연·비용 없음. 분류 가이드는 `_shared/prompts.ts` `INTENT_GUIDE`.
 - [x] 1.5 `source` — 이슈 소싱 (키워드 5개 + 근거 URL). 검색량 최적화 제외
       RSS(동아 total.xml) + Sonnet 단일 호출. 본문은 키워드 선택 후 extract가 담당.
 - [x] 1.5b `titles` — 제목 추천 (네이버 노출용 정보형 제목 3개 → UI 라디오 택1, 수정 가능)

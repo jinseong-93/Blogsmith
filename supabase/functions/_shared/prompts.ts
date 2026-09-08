@@ -65,6 +65,14 @@ export type IntentType = keyof typeof INTENT_BLOCKS;
 // §6: 유형이 애매하면 기본값은 설명형.
 export const DEFAULT_INTENT: IntentType = "explain";
 
+// 의도 분류용 요약 가이드(스펙 §3). source·classify가 공유한다.
+export const INTENT_GUIDE = `- explain(설명형): "○○ 뜻/이란", 신조어·개념·제도 설명
+- news(사건·속보형): "○○ 무슨 일/논란", 사고·발표·논란
+- cause(원인·전망형): "○○ 왜 오르나/전망", 환율·주가·물가·금리 등 수치 변동
+- howto(방법·정보형): "○○ 신청방법/자격/마감", 지원금·정책 혜택·절차
+- person(인물·화제형): "○○ 누구/프로필", 갑자기 뜬 인물·밈
+- compare(비교·논쟁형): "A vs B/차이", 제도·제품·후보 비교`;
+
 export function isIntentType(v: unknown): v is IntentType {
   return typeof v === "string" && v in INTENT_BLOCKS;
 }

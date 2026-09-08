@@ -1,9 +1,14 @@
 // 이슈 소싱 엔드포인트 — 최신 뉴스 RSS를 훑어 정보형 블로그 키워드 5개 + 근거 기사 URL을 뽑는다.
 import Anthropic from "@anthropic-ai/sdk";
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
+import {
+  DEFAULT_INTENT,
+  INTENT_GUIDE,
+  isIntentType,
+} from "../_shared/prompts.ts";
 
 const MODEL = "claude-sonnet-5";
-const MAX_TOKENS = 1500;
+const MAX_TOKENS = 2200;
 // 동아일보 전체 최신기사 RSS — 개별 기사 URL이 깔끔하고(.../article/all/...), 피드에 AI 사용 제한 문구 없음.
 const FEED = "https://rss.donga.com/total.xml";
 const FEED_TIMEOUT_MS = 10_000;
@@ -21,9 +26,12 @@ const SYSTEM = `너는 한국어 정보형 블로그의 키워드 리서처다.
 - 검색량·경쟁도는 추측하지 마라. "지금 뉴스에서 다뤄지는가"만 본다.
 - 5개는 서로 다른 주제로. 같은 사건의 변형 키워드로 채우지 마라.
 
+[의도 유형] 각 키워드를 아래 6종 중 하나로 분류한다. 애매하면 explain.
+${INTENT_GUIDE}
+
 [출력 규칙]
 - JSON 배열 하나만 출력. 사과·설명·머리말 금지.
-- 각 항목: {"keyword": "블로그 키워드 2~4어절", "url": "목록에 있는 그 기사 URL 그대로", "why": "왜 지금 이 키워드인지 한 줄"}
+- 각 항목: {"keyword": "블로그 키워드 2~4어절", "url": "목록에 있는 그 기사 URL 그대로", "why": "왜 지금 이 키워드인지 한 줄", "intent_type": "위 6종 슬러그 중 하나"}
 - url은 목록에 나온 URL을 글자 그대로 복사한다.`;
 
 const json = (body: unknown, status = 200) =>
@@ -74,13 +82,18 @@ function parseItems(text: string, allowedUrls: Set<string>) {
   if (!Array.isArray(raw)) return null;
   return raw
     .filter(
-      (x): x is { keyword: string; url: string; why?: string } =>
+      (x): x is { keyword: string; url: string; why?: string; intent_type?: string } =>
         !!x &&
         typeof x.keyword === "string" &&
         typeof x.url === "string" &&
         allowedUrls.has(x.url),
     )
-    .map((x) => ({ keyword: x.keyword, url: x.url, why: String(x.why ?? "") }))
+    .map((x) => ({
+      keyword: x.keyword,
+      url: x.url,
+      why: String(x.why ?? ""),
+      intent_type: isIntentType(x.intent_type) ? x.intent_type : DEFAULT_INTENT,
+    }))
     .slice(0, 5);
 }
 

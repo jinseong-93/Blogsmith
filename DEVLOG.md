@@ -2,6 +2,23 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-08 — 의도 유형 자동 분류 (source에 통합)
+
+무엇을: `source`가 키워드마다 6종 의도 유형(explain/news/cause/howto/person/compare)을 함께
+반환하도록 프롬프트·파싱 확장. 분류 가이드(스펙 §3 요약)는 `_shared/prompts.ts` `INTENT_GUIDE`로
+빼서 source·향후 classify가 공유. 유효하지 않은 값은 `DEFAULT_INTENT`(explain)로. `MAX_TOKENS`
+1500→2200(분류 추가로 출력이 캡에 닿아서). UI: "이 키워드 쓰기" 시 `setIntent(item.intent_type)`로
+드롭다운 자동 선택, 카드에 유형 배지 표시. 사용자가 드롭다운으로 언제든 수정 가능.
+
+검증: curl — topic 없이 호출 시 5개 키워드가 cause/news/howto/explain/howto로 분류됨(육안 타당).
+18초·$0.06. 빌드·타입체크·린트 통과. 브라우저 클릭 자동화는 이 세션 계속 불가 → UI 동작은 사용자 확인.
+
+왜: 사용자가 유형도 수동 선택 없이 자동으로 잡히길 원함. 설계문서 §6 "분류 단계는 별도 가벼운
+호출 또는 생성 프롬프트 상단에서". 체크리스트 1.4.
+
+트레이드오프: 별도 `_shared/classify.ts` 안 만듦 — source가 이미 키워드+본문요약을 다루므로
+거기 얹는 게 추가 왕복·비용 0. 독립 classify가 필요해지면(수동 키워드 입력 등) INTENT_GUIDE 재사용.
+
 ## 2026-09-08 — titles Edge Function — 제목 추천 (3개 택1)
 
 무엇을: `supabase/functions/titles` — POST `{keyword, source_text, intent_type?}` →

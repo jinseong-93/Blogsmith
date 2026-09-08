@@ -29,7 +29,15 @@ async function callFn<T>(name: string, body: unknown): Promise<T> {
   return data as T
 }
 
-type SourceItem = { keyword: string; url: string; why: string }
+type SourceItem = {
+  keyword: string
+  url: string
+  why: string
+  intent_type: string
+}
+
+const intentLabel = (slug: string) =>
+  INTENTS.find((i) => i.slug === slug)?.label.split(' — ')[0] ?? slug
 type Usage = { input_tokens: number; output_tokens: number }
 type SourceResult = { items: SourceItem[]; model: string; usage: Usage }
 type ExtractResult = { title: string | null; text: string; length: number }
@@ -113,6 +121,7 @@ function App() {
   function pick(item: SourceItem) {
     setKeyword(item.keyword)
     setUrl(item.url)
+    setIntent(item.intent_type)
     setTitle('')
     setTitleOpts(null)
     setTitleErr('')
@@ -193,7 +202,10 @@ function App() {
             <ul className="cards">
               {srcRes.items.map((it, i) => (
                 <li key={i}>
-                  <div className="kw">{it.keyword}</div>
+                  <div className="kw">
+                    {it.keyword}
+                    <span className="itag">{intentLabel(it.intent_type)}</span>
+                  </div>
                   <div className="why">{it.why}</div>
                   <a href={it.url} target="_blank" rel="noreferrer">
                     {it.url}
