@@ -97,16 +97,6 @@ button.ghost {
   border: 1px solid #888;
 }
 
-.card-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.card-actions button.ghost {
-  margin-top: 0.35rem;
-}
-
 .form {
   display: flex;
   flex-direction: column;

@@ -138,19 +138,12 @@ function App() {
     window.scrollTo({ top: document.body.scrollHeight / 3, behavior: 'smooth' })
   }
 
-  async function pickAndFind(item: SourceItem) {
-    pick(item)
-    await findRefs(item.keyword)
-  }
-
-  async function findRefs(kw?: string) {
-    const q = (kw ?? keyword).trim()
-    if (!q) return
+  async function findRefs() {
     setRelErr('')
     setFinding(true)
     try {
       const r = await callFn<{ refs: string[]; usage: Usage }>('related', {
-        keyword: q,
+        keyword,
       })
       setSpent((s) => s + usd(r.usage))
       if (r.refs.length === 0) {
@@ -267,18 +260,9 @@ function App() {
                   <a href={it.url} target="_blank" rel="noreferrer">
                     {it.url}
                   </a>
-                  <div className="card-actions">
-                    <button className="ghost" onClick={() => pick(it)}>
-                      이 키워드 쓰기 →
-                    </button>
-                    <button
-                      className="ghost"
-                      onClick={() => pickAndFind(it)}
-                      disabled={finding}
-                    >
-                      {finding ? '참고 기사 찾는 중…' : '참고까지 찾아 쓰기 →'}
-                    </button>
-                  </div>
+                  <button className="ghost" onClick={() => pick(it)}>
+                    이 키워드 쓰기 →
+                  </button>
                 </li>
               ))}
             </ul>
@@ -301,7 +285,7 @@ function App() {
             <button
               type="button"
               className="ghost"
-              onClick={() => findRefs()}
+              onClick={findRefs}
               disabled={finding || !keyword.trim()}
             >
               {finding ? '기사 찾는 중…' : '참고 기사 찾기'}
