@@ -44,9 +44,14 @@
 |---|---|---|
 | health | 배포·기동 확인용 (`verify_jwt=false`, import 0개) | 배포됨 2026-09-07 |
 | extract | URL → 기사 본문 평문 추출 (`@extractus/article-extractor`, `verify_jwt=true`) | 배포됨 2026-09-07 |
-| source | 뉴스/트렌드 → 키워드 5개 + 근거 URL + 본문 | 예정 |
-| generate | 키워드+제목+의도유형+출처본문 → 원고. `claude-sonnet-5` 호출, `verify_jwt=true` | 배포됨 2026-09-07 (Anthropic 결제수단 미등록 → 실호출 대기) |
-| _shared | `prompts.ts` — 공통 시스템 프롬프트 + 의도 유형 6종 블록 조립 | prompts.ts 완료 / classify 예정 |
+| source | 동아일보 `total.xml` RSS → Sonnet 5로 키워드 5개 + 개별 기사 URL. `verify_jwt=true`. ~14초·~$0.05 | 배포됨 2026-09-08 |
+| generate | 키워드+제목+의도유형+출처본문 → 원고. `claude-sonnet-5` 호출, `verify_jwt=true` | 배포됨 2026-09-08 (관통 확인 완료) |
+| _shared | `prompts.ts`(공통+의도 6종 조립) / `cors.ts`(브라우저 호출) | prompts·cors 완료 / classify 예정 |
+
+**소싱 방식 결정**: web_search 서버 툴은 Edge Function 리소스 한도 초과(60~152초, `WORKER_RESOURCE_LIMIT`) +
+호출당 ~$0.26라 폐기. RSS(동아 `total.xml`, 개별 기사 URL 깔끔·피드에 AI 사용제한 문구 없음) +
+툴 없는 Sonnet 단일 호출로 교체. 반환 URL은 피드에 실제로 있던 것만 통과시켜 환각 차단.
+네이버는 뉴스 RSS·실검 폐지, 검색 API는 쿼리 필수라 discovery 불가.
 
 ## 5. 데이터 모델 (Supabase / Postgres)
 

@@ -1,4 +1,4 @@
-// 관통 테스트 화면 — 기사 URL → extract → generate 를 한 번에 돌려 원고를 확인한다.
+// 관통 테스트 화면 — 소싱(키워드 추천) → extract → generate 를 한 화면에서 돌린다.
 import { useState } from 'react'
 import './App.css'
 
@@ -29,6 +29,8 @@ async function callFn<T>(name: string, body: unknown): Promise<T> {
   return data as T
 }
 
+type SourceItem = { keyword: string; url: string; why: string }
+type SourceResult = { items: SourceItem[] }
 type ExtractResult = { title: string | null; text: string; length: number }
 type GenerateResult = {
   article: string
@@ -43,6 +45,13 @@ function usd(usage: GenerateResult['usage']) {
 }
 
 function App() {
+  // 소싱
+  const [topic, setTopic] = useState('')
+  const [sourcing, setSourcing] = useState(false)
+  const [sourceErr, setSourceErr] = useState('')
+  const [items, setItems] = useState<SourceItem[] | null>(null)
+
+  // 생성
   const [url, setUrl] = useState('')
   const [keyword, setKeyword] = useState('')
   const [title, setTitle] = useState('')
@@ -52,6 +61,27 @@ function App() {
   const [error, setError] = useState('')
   const [source, setSource] = useState<ExtractResult | null>(null)
   const [result, setResult] = useState<GenerateResult | null>(null)
+
+  async function recommend() {
+    setSourceErr('')
+    setItems(null)
+    setSourcing(true)
+    try {
+      const r = await callFn<SourceResult>('source', { topic: topic.trim() })
+      setItems(r.items)
+    } catch (e) {
+      setSourceErr(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSourcing(false)
+    }
+  }
+
+  function pick(item: SourceItem) {
+    setKeyword(item.keyword)
+    setUrl(item.url)
+    setTitle('')
+    window.scrollTo({ top: document.body.scrollHeight / 3, behavior: 'smooth' })
+  }
 
   async function run() {
     setError('')
@@ -82,6 +112,36 @@ function App() {
   return (
     <main className="wrap">
       <h1>Blogsmith <span className="tag">관통 테스트</span></h1>
+
+      <section className="sourcing">
+        <div className="row">
+          <input
+            value={topic}
+            onChange={(e) => setTopic(e.target.value)}
+            placeholder="분야 (선택) — 예: 경제, IT, 재테크"
+          />
+          <button onClick={recommend} disabled={sourcing}>
+            {sourcing ? '이슈 검색 중…' : '키워드 추천받기'}
+          </button>
+        </div>
+        {sourceErr && <p className="error">⚠ {sourceErr}</p>}
+        {items && (
+          <ul className="cards">
+            {items.map((it, i) => (
+              <li key={i}>
+                <div className="kw">{it.keyword}</div>
+                <div className="why">{it.why}</div>
+                <a href={it.url} target="_blank" rel="noreferrer">
+                  {it.url}
+                </a>
+                <button className="ghost" onClick={() => pick(it)}>
+                  이 키워드 쓰기 →
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <div className="form">
         <label>

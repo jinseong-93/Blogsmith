@@ -22,6 +22,63 @@ h1 {
   vertical-align: middle;
 }
 
+.sourcing {
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid #ddd;
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.row input {
+  flex: 1;
+}
+
+.cards {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.cards li {
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.cards .kw {
+  font-weight: 700;
+}
+
+.cards .why {
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.cards a {
+  font-size: 0.8rem;
+  word-break: break-all;
+}
+
+button.ghost {
+  align-self: flex-start;
+  margin-top: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.85rem;
+  background: transparent;
+  color: inherit;
+  border: 1px solid #888;
+}
+
 .form {
   display: flex;
   flex-direction: column;
@@ -128,6 +185,20 @@ pre.article {
   button {
     background: #eee;
     color: #111;
+  }
+  button.ghost {
+    background: transparent;
+    color: #eee;
+    border-color: #666;
+  }
+  .sourcing {
+    border-color: #333;
+  }
+  .cards li {
+    border-color: #333;
+  }
+  .cards .why {
+    color: #999;
   }
   pre {
     background: #1a1a1a;

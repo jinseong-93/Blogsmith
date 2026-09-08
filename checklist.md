@@ -21,11 +21,12 @@
 - [x] 1.3 `generate` — 공통 프롬프트 + 의도 유형 6종 블록 + Anthropic 호출 ← 품질 게이트
       (배포·배선 완료. Anthropic 결제수단 등록 후 생성물 품질 육안 합격 필요)
 - [ ] 1.4 의도 분류 (`_shared/classify.ts`)
-- [ ] 1.5 `source` — 이슈 소싱 (키워드 5개 + 근거 URL + 본문). 검색량 최적화 제외
+- [x] 1.5 `source` — 이슈 소싱 (키워드 5개 + 근거 URL). 검색량 최적화 제외
+      RSS(동아 total.xml) + Sonnet 단일 호출. 본문은 키워드 선택 후 extract가 담당.
 - [ ] 1.6 규칙 엔진 (`src/renderer`) + 강조 밀도 상한 self-check
 - [ ] 1.7 클립보드 복사 (`src/clipboard.ts`) — 네이버 붙여넣기 확인
 - [~] 1.8 React UI 최소 (소싱→키워드→제목→생성→미리보기→복사)
-      관통 테스트용 최소 화면 완료: URL→extract→generate→원고 표시. 소싱·미리보기 서식·복사는 1.5~1.7 후.
+      완료: 키워드 추천(source) → [이 키워드 쓰기] → extract → generate → 원고 표시. 미리보기 서식·복사는 1.6~1.7 후.
 - [ ] 1.9 API 키 은닉 확인
 - [ ] E2E 관통 1회 + 생성물 품질 육안 합격
 - [ ] 저장소 public 전환 + README 설계 의도·트레이드오프 정리
