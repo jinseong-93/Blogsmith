@@ -34,6 +34,7 @@ type SourceItem = {
   url: string
   why: string
   intent_type: string
+  refs: string[]
 }
 
 const intentLabel = (slug: string) =>
@@ -90,6 +91,10 @@ function App() {
   const [titleErr, setTitleErr] = useState('')
   const [titleOpts, setTitleOpts] = useState<string[] | null>(null)
 
+  // 참고 기사 검색
+  const [finding, setFinding] = useState(false)
+  const [relErr, setRelErr] = useState('')
+
   const [busy, setBusy] = useState<'' | 'extract' | 'generate'>('')
   const [error, setError] = useState('')
   const [source, setSource] = useState<ExtractResult | null>(null)
@@ -123,13 +128,34 @@ function App() {
   function pick(item: SourceItem) {
     setKeyword(item.keyword)
     setUrl(item.url)
-    setRef1('')
-    setRef2('')
+    setRef1(item.refs[0] ?? '')
+    setRef2(item.refs[1] ?? '')
     setIntent(item.intent_type)
     setTitle('')
     setTitleOpts(null)
     setTitleErr('')
     window.scrollTo({ top: document.body.scrollHeight / 3, behavior: 'smooth' })
+  }
+
+  async function findRefs() {
+    setRelErr('')
+    setFinding(true)
+    try {
+      const r = await callFn<{ refs: string[]; usage: Usage }>('related', {
+        keyword,
+      })
+      setSpent((s) => s + usd(r.usage))
+      if (r.refs.length === 0) {
+        setRelErr('관련 기사를 못 찾았어요. 직접 붙여넣으세요.')
+        return
+      }
+      setRef1(r.refs[0] ?? '')
+      setRef2(r.refs[1] ?? '')
+    } catch (e) {
+      setRelErr(e instanceof Error ? e.message : String(e))
+    } finally {
+      setFinding(false)
+    }
   }
 
   async function suggestTitles() {
@@ -253,7 +279,17 @@ function App() {
           />
         </label>
         <label>
-          참고 URL (선택, 최대 2개)
+          <span className="label-row">
+            참고 URL (선택, 최대 2개)
+            <button
+              type="button"
+              className="ghost"
+              onClick={findRefs}
+              disabled={finding || !keyword.trim()}
+            >
+              {finding ? '기사 찾는 중…' : '참고 기사 찾기'}
+            </button>
+          </span>
           <input
             value={ref1}
             onChange={(e) => setRef1(e.target.value)}
@@ -265,6 +301,7 @@ function App() {
             placeholder="https://..."
           />
         </label>
+        {relErr && <p className="error">⚠ {relErr}</p>}
         <label>
           키워드
           <input

@@ -44,15 +44,23 @@
 |---|---|---|
 | health | 배포·기동 확인용 (`verify_jwt=false`, import 0개) | 배포됨 2026-09-07 |
 | extract | URL → 기사 본문 평문 추출 (`@extractus/article-extractor`, `verify_jwt=true`) | 배포됨 2026-09-07 |
-| source | 동아일보 `total.xml` RSS → Sonnet 5로 키워드 5개 + 개별 기사 URL + 의도 유형(6종 분류). `verify_jwt=true`. ~18초·~$0.06 | 배포됨 2026-09-08 |
+| source | 동아일보 `total.xml` RSS → Sonnet 5로 키워드 5개 + 주 출처 기사 URL + 의도 유형(6종 분류). `verify_jwt=true`. ~15초·~$0.05 | 배포됨 2026-09-08 |
+| related | 키워드 → `web_search`(1회)로 같은 주제 언론사 기사 URL 최대 2개(참고 출처). `claude-sonnet-5`, `verify_jwt=true`. ~16초·~$0.13 | 배포됨 2026-09-08 |
 | titles | 키워드+출처본문(앞 2000자) → 네이버 노출용 정보형 제목 3개. `claude-sonnet-5`, `verify_jwt=true`. ~5초·~$0.002 | 배포됨 2026-09-08 |
 | generate | 키워드+제목+의도유형+출처본문 → 원고. `claude-sonnet-5` 호출, `verify_jwt=true`. 출처본문은 프론트가 주 출처+참고 URL 최대 3개를 `[주 출처]`/`[참고 N]` 라벨로 합쳐 전달 | 배포됨 2026-09-08 (관통 확인 완료) |
 | _shared | `prompts.ts`(공통+의도 6종 조립 + `INTENT_GUIDE` 분류 가이드) / `cors.ts`(브라우저 호출) | 완료 |
 
-**소싱 방식 결정**: web_search 서버 툴은 Edge Function 리소스 한도 초과(60~152초, `WORKER_RESOURCE_LIMIT`) +
-호출당 ~$0.26라 폐기. RSS(동아 `total.xml`, 개별 기사 URL 깔끔·피드에 AI 사용제한 문구 없음) +
-툴 없는 Sonnet 단일 호출로 교체. 반환 URL은 피드에 실제로 있던 것만 통과시켜 환각 차단.
-네이버는 뉴스 RSS·실검 폐지, 검색 API는 쿼리 필수라 discovery 불가.
+**소싱(discovery) 방식**: "지금 뭐가 화제인가"는 쿼리가 아니라 피드가 필요 →
+동아 `total.xml` RSS + 툴 없는 Sonnet 단일 호출. 반환 URL은 피드에 실제로 있던 것만 통과(환각 차단).
+- web_search 서버 툴을 discovery(넓은 탐색 5회)에 쓰면 Edge 한도 초과(60~152초 `WORKER_RESOURCE_LIMIT`)·$0.26 → discovery엔 부적합.
+- 네이버 뉴스 RSS·실검 폐지. 네이버 검색 API는 2024년부터 신규 앱에 미개방(401 Scope Invalid).
+- 여러 언론사 RSS 병합으로 참고 기사를 찾는 시도 → 피드끼리 같은 사건 겹침이 드물어 `refs` 거의 빈 배열, 폐기.
+
+**참고 출처(related) 방식**: 정해진 키워드 하나로 좁게 web_search 1회 → 16초·$0.13로 Edge 한도 안에서 동작.
+구글 뉴스 RSS 검색은 결과는 좋으나 URL이 `news.google.com` 리다이렉트(protobuf 토큰)라 해석 불가로 미채택.
+
+**다중 출처 조립**: 프론트가 주 출처 1 + 참고 최대 2개를 각각 `extract`(url별 캐시) 후
+`[주 출처]`/`[참고 N]` 라벨로 이어붙여 `generate`의 `source_text` 하나로 전달(백엔드 무변경).
 
 ## 5. 데이터 모델 (Supabase / Postgres)
 

@@ -1,4 +1,4 @@
-// 이슈 소싱 엔드포인트 — 최신 뉴스 RSS를 훑어 정보형 블로그 키워드 5개 + 근거 기사 URL을 뽑는다.
+// 이슈 소싱 엔드포인트 — 동아일보 최신 뉴스 RSS를 훑어 정보형 블로그 키워드 5개 + 근거 기사 URL + 의도 유형을 뽑는다.
 import Anthropic from "@anthropic-ai/sdk";
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
 import {
@@ -10,6 +10,7 @@ import {
 const MODEL = "claude-sonnet-5";
 const MAX_TOKENS = 2200;
 // 동아일보 전체 최신기사 RSS — 개별 기사 URL이 깔끔하고(.../article/all/...), 피드에 AI 사용 제한 문구 없음.
+// 참고 기사 검색은 별도 `related` 함수(web_search) 담당. 여기선 discovery만.
 const FEED = "https://rss.donga.com/total.xml";
 const FEED_TIMEOUT_MS = 10_000;
 const MAX_ITEMS = 45;
@@ -56,9 +57,9 @@ function parseFeed(xml: string): FeedItem[] {
       );
       return m ? m[1].trim() : "";
     };
-    const url = pick("link");
+    const url = pick("link").replace(/\?.*$/, "");
     const title = pick("title");
-    if (!url || !title) continue;
+    if (!/^https?:\/\//.test(url) || !title) continue;
     const summary = pick("description")
       .replace(/<[^>]+>/g, " ")
       .replace(/&[a-z]+;/gi, " ")
