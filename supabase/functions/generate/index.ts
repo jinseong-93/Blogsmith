@@ -7,6 +7,7 @@ import {
   INTENT_BLOCKS,
   isIntentType,
 } from "../_shared/prompts.ts";
+import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
 
 const MODEL = "claude-sonnet-5";
 const MAX_TOKENS = 8000;
@@ -14,12 +15,14 @@ const MAX_TOKENS = 8000;
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
   });
 
 const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
 
 Deno.serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);
 

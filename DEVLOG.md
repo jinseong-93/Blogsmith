@@ -2,6 +2,27 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-08 — 관통 테스트 화면 (extract → generate)
+
+무엇을: 브라우저에서 함수 2개를 관통 확인하는 최소 UI. `_shared/cors.ts`(오리진 `*`, OPTIONS
+프리플라이트 헬퍼)를 `extract`·`generate`에 적용 후 재배포. 프론트는 `src/App.tsx`/`App.css`
+전면 교체(vite 데모 제거), `src/index.css`는 데모 레이아웃(1126px 보더 컬럼 등) 걷어내고 최소 리셋만.
+입력 URL·키워드·제목·의도유형(6종 드롭다운) → `fetch`로 extract → 그 text로 generate →
+추출 본문(접이식) + 원고 + 토큰·비용($) 표시. `.env`(gitignore) + `.env.example` 커밋.
+`@supabase/supabase-js` 미도입 — 함수 2개 raw fetch면 충분.
+
+검증: `npm run dev` + Chrome 자동화로 `ko.wikipedia.org/wiki/기준금리` 관통 — extract 1,851자,
+generate 설명형 원고(in 2605 / out 2227 토큰, ≈ $0.041). 공통 뼈대 순서·설명형 골격·FAQ·출처 앵커
+모두 충족, 헤지 표현·환각 없음. 관찰: 원고 최상단에 `# 제목` H1이 붙음(스펙은 `##`만) —
+프롬프트에 "제목 줄 출력 금지" 한 줄 추가 또는 규칙 엔진(1.6)에서 첫 줄 H1 스킵으로 처리 예정.
+
+왜: 결제 붙인 김에 CLI curl 대신 화면에서 반복 테스트하려고. 소싱(1.5)·규칙 엔진 서식(1.6)·
+클립보드(1.7) 전에 생성 품질을 눈으로 빠르게 돌려보기 위한 얇은 슬라이스.
+
+트레이드오프: 체크리스트 1.8을 앞당겨 일부만 구현(소싱·미리보기 서식·복사 제외). 의도 분류는
+자동(1.4) 대신 수동 드롭다운. CORS 오리진은 와일드카드 — 개인용이라 허용, Vercel 도메인 확정 시 제한.
+`src/assets/`(hero.png·react.svg·vite.svg)는 이제 미참조 — 스캐폴드 잔재라 언급만, 삭제는 보류.
+
 ## 2026-09-07 — generate Edge Function — 원고 생성 (품질 게이트)
 
 무엇을: `supabase/functions/generate` + `_shared/prompts.ts`. POST `{keyword,title,intent_type?,source_text}`.

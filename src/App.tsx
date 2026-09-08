@@ -1,121 +1,157 @@
+// 관통 테스트 화면 — 기사 URL → extract → generate 를 한 번에 돌려 원고를 확인한다.
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
 import './App.css'
 
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
+const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
+
+// prompts.ts 의 의도 유형 슬러그와 일치시킨다.
+const INTENTS = [
+  { slug: 'explain', label: '설명형 — ○○이 뭐야?' },
+  { slug: 'news', label: '사건·속보형 — ○○ 무슨 일?' },
+  { slug: 'cause', label: '원인·전망형 — ○○ 왜 올라/떨어져?' },
+  { slug: 'howto', label: '방법·정보형 — ○○ 신청/받는 법' },
+  { slug: 'person', label: '인물·화제형 — ○○ 누구?' },
+  { slug: 'compare', label: '비교·논쟁형 — A vs B' },
+]
+
+async function callFn<T>(name: string, body: unknown): Promise<T> {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${ANON_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  })
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.message || data.error || `${name} ${res.status}`)
+  return data as T
+}
+
+type ExtractResult = { title: string | null; text: string; length: number }
+type GenerateResult = {
+  article: string
+  intent_label: string
+  model: string
+  usage: { input_tokens: number; output_tokens: number }
+}
+
+function usd(usage: GenerateResult['usage']) {
+  // claude-sonnet-5: 입력 $3 / 출력 $15 per 1M
+  return (usage.input_tokens / 1e6) * 3 + (usage.output_tokens / 1e6) * 15
+}
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [url, setUrl] = useState('')
+  const [keyword, setKeyword] = useState('')
+  const [title, setTitle] = useState('')
+  const [intent, setIntent] = useState('explain')
+
+  const [busy, setBusy] = useState<'' | 'extract' | 'generate'>('')
+  const [error, setError] = useState('')
+  const [source, setSource] = useState<ExtractResult | null>(null)
+  const [result, setResult] = useState<GenerateResult | null>(null)
+
+  async function run() {
+    setError('')
+    setSource(null)
+    setResult(null)
+    try {
+      setBusy('extract')
+      const ex = await callFn<ExtractResult>('extract', { url })
+      setSource(ex)
+
+      setBusy('generate')
+      const gen = await callFn<GenerateResult>('generate', {
+        keyword,
+        title,
+        intent_type: intent,
+        source_text: ex.text,
+      })
+      setResult(gen)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const canRun = url.trim() && keyword.trim() && title.trim() && !busy
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+    <main className="wrap">
+      <h1>Blogsmith <span className="tag">관통 테스트</span></h1>
+
+      <div className="form">
+        <label>
+          기사 URL
+          <input
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://..."
+          />
+        </label>
+        <label>
+          키워드
+          <input
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="예: 기준금리 인하"
+          />
+        </label>
+        <label>
+          제목
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="예: 한국은행 기준금리 2.5%로 인하, 왜?"
+          />
+        </label>
+        <label>
+          의도 유형
+          <select value={intent} onChange={(e) => setIntent(e.target.value)}>
+            {INTENTS.map((i) => (
+              <option key={i.slug} value={i.slug}>
+                {i.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <button onClick={run} disabled={!canRun}>
+          {busy === 'extract'
+            ? '본문 추출 중…'
+            : busy === 'generate'
+              ? '원고 생성 중…'
+              : '원고 생성'}
         </button>
-      </section>
+      </div>
 
-      <div className="ticks"></div>
+      {error && <p className="error">⚠ {error}</p>}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      {source && (
+        <details className="source">
+          <summary>추출된 본문 ({source.length.toLocaleString()}자)</summary>
+          <p className="src-title">{source.title}</p>
+          <pre>{source.text}</pre>
+        </details>
+      )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      {result && (
+        <section className="result">
+          <div className="meta">
+            <span>{result.intent_label}</span>
+            <span>{result.model}</span>
+            <span>
+              in {result.usage.input_tokens} / out {result.usage.output_tokens} 토큰
+            </span>
+            <span>≈ ${usd(result.usage).toFixed(4)}</span>
+          </div>
+          <pre className="article">{result.article}</pre>
+        </section>
+      )}
+    </main>
   )
 }
 

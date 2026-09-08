@@ -37,6 +37,8 @@
 - Supabase 프로젝트: `Blogsmith` (ref `glrgrifahpayfdpiiemc`, region `ap-northeast-2` 서울)
 - 함수 URL 형식: `https://glrgrifahpayfdpiiemc.supabase.co/functions/v1/<함수명>`
 - 시크릿: `ANTHROPIC_API_KEY` (`supabase secrets set` — generate가 사용)
+- CORS: `_shared/cors.ts` — 브라우저 직접 호출용. 현재 오리진 `*` (개인용). Vercel 도메인 확정 시 제한.
+- 프론트 환경변수: `.env` (gitignore) `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`. 함수는 raw `fetch`로 호출(supabase-js 미도입).
 
 | 함수 | 역할 | 상태 |
 |---|---|---|

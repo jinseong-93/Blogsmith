@@ -1,5 +1,6 @@
 // URL 본문 추출 엔드포인트 — 주소를 받아 서버가 fetch 후 기사 본문만 평문으로 반환 (LLM 프롬프트용 RAG 입력)
 import { extract } from "@extractus/article-extractor";
+import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
 
 const FETCH_TIMEOUT_MS = 12_000;
 const UA =
@@ -8,7 +9,7 @@ const UA =
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
   });
 
 // sanitize된 추출 HTML → 평문. article-extractor가 script/style은 이미 제거하므로 태그 제거 + 기본 엔티티만.
@@ -29,6 +30,8 @@ function htmlToText(html: string): string {
 }
 
 Deno.serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 
   let url: string;
