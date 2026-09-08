@@ -46,7 +46,7 @@
 | extract | URL → 기사 본문 평문 추출 (`@extractus/article-extractor`, `verify_jwt=true`) | 배포됨 2026-09-07 |
 | source | 동아일보 `total.xml` RSS → Sonnet 5로 키워드 5개 + 개별 기사 URL + 의도 유형(6종 분류). `verify_jwt=true`. ~18초·~$0.06 | 배포됨 2026-09-08 |
 | titles | 키워드+출처본문(앞 2000자) → 네이버 노출용 정보형 제목 3개. `claude-sonnet-5`, `verify_jwt=true`. ~5초·~$0.002 | 배포됨 2026-09-08 |
-| generate | 키워드+제목+의도유형+출처본문 → 원고. `claude-sonnet-5` 호출, `verify_jwt=true` | 배포됨 2026-09-08 (관통 확인 완료) |
+| generate | 키워드+제목+의도유형+출처본문 → 원고. `claude-sonnet-5` 호출, `verify_jwt=true`. 출처본문은 프론트가 주 출처+참고 URL 최대 3개를 `[주 출처]`/`[참고 N]` 라벨로 합쳐 전달 | 배포됨 2026-09-08 (관통 확인 완료) |
 | _shared | `prompts.ts`(공통+의도 6종 조립 + `INTENT_GUIDE` 분류 가이드) / `cors.ts`(브라우저 호출) | 완료 |
 
 **소싱 방식 결정**: web_search 서버 툴은 Edge Function 리소스 한도 초과(60~152초, `WORKER_RESOURCE_LIMIT`) +

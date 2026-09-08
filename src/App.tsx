@@ -79,6 +79,8 @@ function App() {
 
   // 생성
   const [url, setUrl] = useState('')
+  const [ref1, setRef1] = useState('')
+  const [ref2, setRef2] = useState('')
   const [keyword, setKeyword] = useState('')
   const [title, setTitle] = useState('')
   const [intent, setIntent] = useState('explain')
@@ -121,6 +123,8 @@ function App() {
   function pick(item: SourceItem) {
     setKeyword(item.keyword)
     setUrl(item.url)
+    setRef1('')
+    setRef2('')
     setIntent(item.intent_type)
     setTitle('')
     setTitleOpts(null)
@@ -154,15 +158,34 @@ function App() {
     setResult(null)
     try {
       setBusy('extract')
-      const ex = await ensureExtract(url)
-      setSource(ex)
+      const main = await ensureExtract(url)
+
+      // 참고 URL은 선택 — 추출 실패하면 건너뛰고 계속
+      const refs: { url: string; text: string }[] = []
+      const skipped: string[] = []
+      for (const r of [ref1, ref2].map((s) => s.trim()).filter(Boolean)) {
+        try {
+          refs.push({ url: r, text: (await ensureExtract(r)).text })
+        } catch {
+          skipped.push(r)
+        }
+      }
+
+      const combined = [
+        `[주 출처] ${url}\n${main.text}`,
+        ...refs.map((r, i) => `[참고 ${i + 1}] ${r.url}\n${r.text}`),
+      ].join('\n\n---\n\n')
+      setSource({ ...main, text: combined, length: combined.length })
+      if (skipped.length) {
+        setError(`참고 URL ${skipped.length}개는 본문 추출 실패로 제외됨`)
+      }
 
       setBusy('generate')
       const gen = await callFn<GenerateResult>('generate', {
         keyword,
         title,
         intent_type: intent,
-        source_text: ex.text,
+        source_text: combined,
       })
       setResult(gen)
       setSpent((s) => s + usd(gen.usage))
@@ -222,10 +245,23 @@ function App() {
 
       <div className="form">
         <label>
-          기사 URL
+          기사 URL (주 출처)
           <input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://..."
+          />
+        </label>
+        <label>
+          참고 URL (선택, 최대 2개)
+          <input
+            value={ref1}
+            onChange={(e) => setRef1(e.target.value)}
+            placeholder="https://... — 원고에 함께 참고할 기사"
+          />
+          <input
+            value={ref2}
+            onChange={(e) => setRef2(e.target.value)}
             placeholder="https://..."
           />
         </label>
