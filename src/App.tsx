@@ -1,5 +1,5 @@
 // 관통 테스트 화면 — 소싱(키워드 추천) → extract → generate 를 한 화면에서 돌린다.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import './App.css'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
@@ -33,6 +33,7 @@ type SourceItem = { keyword: string; url: string; why: string }
 type Usage = { input_tokens: number; output_tokens: number }
 type SourceResult = { items: SourceItem[]; model: string; usage: Usage }
 type ExtractResult = { title: string | null; text: string; length: number }
+type TitlesResult = { titles: string[]; model: string; usage: Usage }
 type GenerateResult = {
   article: string
   intent_label: string
@@ -74,10 +75,25 @@ function App() {
   const [title, setTitle] = useState('')
   const [intent, setIntent] = useState('explain')
 
+  // 제목 추천
+  const [titling, setTitling] = useState(false)
+  const [titleErr, setTitleErr] = useState('')
+  const [titleOpts, setTitleOpts] = useState<string[] | null>(null)
+
   const [busy, setBusy] = useState<'' | 'extract' | 'generate'>('')
   const [error, setError] = useState('')
   const [source, setSource] = useState<ExtractResult | null>(null)
   const [result, setResult] = useState<GenerateResult | null>(null)
+
+  // url별 extract 결과 캐시 — 제목 추천·원고 생성이 본문을 한 번만 추출
+  const extractCache = useRef<Record<string, ExtractResult>>({})
+  async function ensureExtract(u: string): Promise<ExtractResult> {
+    const hit = extractCache.current[u]
+    if (hit) return hit
+    const ex = await callFn<ExtractResult>('extract', { url: u })
+    extractCache.current[u] = ex
+    return ex
+  }
 
   async function recommend() {
     setSourceErr('')
@@ -98,7 +114,29 @@ function App() {
     setKeyword(item.keyword)
     setUrl(item.url)
     setTitle('')
+    setTitleOpts(null)
+    setTitleErr('')
     window.scrollTo({ top: document.body.scrollHeight / 3, behavior: 'smooth' })
+  }
+
+  async function suggestTitles() {
+    setTitleErr('')
+    setTitleOpts(null)
+    setTitling(true)
+    try {
+      const ex = await ensureExtract(url)
+      const r = await callFn<TitlesResult>('titles', {
+        keyword,
+        source_text: ex.text,
+        intent_type: intent,
+      })
+      setTitleOpts(r.titles)
+      setSpent((s) => s + usd(r.usage))
+    } catch (e) {
+      setTitleErr(e instanceof Error ? e.message : String(e))
+    } finally {
+      setTitling(false)
+    }
   }
 
   async function run() {
@@ -107,7 +145,7 @@ function App() {
     setResult(null)
     try {
       setBusy('extract')
-      const ex = await callFn<ExtractResult>('extract', { url })
+      const ex = await ensureExtract(url)
       setSource(ex)
 
       setBusy('generate')
@@ -188,13 +226,41 @@ function App() {
           />
         </label>
         <label>
-          제목
+          <span className="label-row">
+            제목
+            <button
+              type="button"
+              className="ghost"
+              onClick={suggestTitles}
+              disabled={titling || !url.trim() || !keyword.trim()}
+            >
+              {titling ? '제목 뽑는 중…' : '제목 추천'}
+            </button>
+          </span>
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="예: 한국은행 기준금리 2.5%로 인하, 왜?"
+            placeholder="직접 입력하거나 '제목 추천'을 눌러 고르세요"
           />
         </label>
+        {titleErr && <p className="error">⚠ {titleErr}</p>}
+        {titleOpts && (
+          <ul className="title-opts">
+            {titleOpts.map((t, i) => (
+              <li key={i}>
+                <label>
+                  <input
+                    type="radio"
+                    name="title-opt"
+                    checked={title === t}
+                    onChange={() => setTitle(t)}
+                  />
+                  {t}
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
         <label>
           의도 유형
           <select value={intent} onChange={(e) => setIntent(e.target.value)}>

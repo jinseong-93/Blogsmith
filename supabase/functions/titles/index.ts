@@ -1,0 +1,92 @@
+// 제목 추천 엔드포인트 — 키워드 + 출처 본문으로 네이버 검색 노출에 유리한 정보형 제목 3개를 만든다.
+import Anthropic from "@anthropic-ai/sdk";
+import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
+
+const MODEL = "claude-sonnet-5";
+const MAX_TOKENS = 500;
+const SOURCE_CHARS = 2000; // 제목엔 앞부분이면 충분
+
+const SYSTEM = `너는 네이버 블로그 정보형 글의 제목 카피라이터다.
+키워드와 출처 본문을 받아, 네이버 검색 노출에 유리한 제목 3개를 만든다.
+
+[제목 규칙]
+- 제목 앞부분에 키워드(또는 그 핵심어)를 자연스럽게 넣는다.
+- 공백 포함 32자 내외. 너무 길면 검색결과에서 잘린다.
+- 낚시·과장·자극 표현 금지("충격", "경악", "이것만은" 등).
+- 정보형 신호를 활용한다: 숫자, 연도, "총정리", "정리", "방법", "이유", "차이", "뜻".
+- 출처 본문에 있는 사실 범위 안에서만. 없는 수치·주장 지어내지 마라.
+- 3개는 서로 다른 각도로 (예: 개념 설명형 / 이유·배경형 / 실용·방법형).
+
+[출력] 다른 말 없이 JSON 문자열 배열만. 예: ["제목1","제목2","제목3"]`;
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+  });
+
+const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+
+function parseTitles(text: string): string[] | null {
+  const m = text.match(/\[[\s\S]*\]/);
+  if (!m) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(m[0]);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(raw)) return null;
+  return raw
+    .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+    .map((x) => x.trim())
+    .slice(0, 3);
+}
+
+Deno.serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);
+
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: "invalid json" }, 400);
+  }
+  const keyword = String(body.keyword ?? "").trim();
+  const sourceText = String(body.source_text ?? "").trim();
+  if (!keyword || !sourceText) {
+    return json({ error: "keyword, source_text are required" }, 400);
+  }
+
+  const userText = `키워드: ${keyword}\n\n출처 본문(앞부분):\n${sourceText.slice(0, SOURCE_CHARS)}`;
+
+  const client = new Anthropic({ apiKey });
+  try {
+    const msg = await client.messages.create({
+      model: MODEL,
+      max_tokens: MAX_TOKENS,
+      system: SYSTEM,
+      messages: [{ role: "user", content: userText }],
+    });
+    const text = msg.content
+      .filter((b): b is Anthropic.TextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("\n");
+    const titles = parseTitles(text);
+    if (!titles || titles.length === 0) {
+      return json({ error: "no titles parsed", raw: text }, 502);
+    }
+    return json({ titles, model: msg.model, usage: msg.usage });
+  } catch (e) {
+    if (e instanceof Anthropic.APIError) {
+      return json(
+        { error: "anthropic error", status: e.status, message: e.message },
+        502,
+      );
+    }
+    return json({ error: String(e) }, 500);
+  }
+});

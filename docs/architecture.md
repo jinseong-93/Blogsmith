@@ -45,6 +45,7 @@
 | health | 배포·기동 확인용 (`verify_jwt=false`, import 0개) | 배포됨 2026-09-07 |
 | extract | URL → 기사 본문 평문 추출 (`@extractus/article-extractor`, `verify_jwt=true`) | 배포됨 2026-09-07 |
 | source | 동아일보 `total.xml` RSS → Sonnet 5로 키워드 5개 + 개별 기사 URL. `verify_jwt=true`. ~14초·~$0.05 | 배포됨 2026-09-08 |
+| titles | 키워드+출처본문(앞 2000자) → 네이버 노출용 정보형 제목 3개. `claude-sonnet-5`, `verify_jwt=true`. ~5초·~$0.002 | 배포됨 2026-09-08 |
 | generate | 키워드+제목+의도유형+출처본문 → 원고. `claude-sonnet-5` 호출, `verify_jwt=true` | 배포됨 2026-09-08 (관통 확인 완료) |
 | _shared | `prompts.ts`(공통+의도 6종 조립) / `cors.ts`(브라우저 호출) | prompts·cors 완료 / classify 예정 |
 
