@@ -2,6 +2,19 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-08 — 키워드 카드에 "참고까지 찾아 쓰기" 버튼
+
+무엇을: 키워드 카드에 버튼 2개 — `이 키워드 쓰기`(폼만 채움, $0) / `참고까지 찾아 쓰기`(폼 채움 +
+`related` 자동 실행, $0.13). `findRefs(kw?)`가 인자로 키워드를 받게 고쳐(React state 비동기 회피)
+`pickAndFind`가 `pick` 직후 `findRefs(item.keyword)` 호출. 폼 안의 "참고 기사 찾기" 버튼도 유지
+(픽 후 마음 바뀌면 사용).
+
+왜: source(키워드 추천)와 related(참고 검색)를 한 함수로 합치는 건 불가 — 한 Edge 호출에서
+web_search 5회(키워드마다) = `WORKER_RESOURCE_LIMIT` + 안 고른 키워드까지 $0.65 낭비.
+대신 "단계"만 합쳐, 원하는 카드에서 클릭 한 번으로 픽+참고검색. 안 쓸 키워드는 $0 유지.
+
+빌드·린트 통과.
+
 ## 2026-09-08 — related Edge Function — 참고 기사 자동 검색
 
 무엇을: `supabase/functions/related` — POST `{keyword}` → `web_search` 서버 툴 1회로 같은 주제

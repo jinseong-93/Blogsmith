@@ -134,15 +134,23 @@ function App() {
     setTitle('')
     setTitleOpts(null)
     setTitleErr('')
+    setRelErr('')
     window.scrollTo({ top: document.body.scrollHeight / 3, behavior: 'smooth' })
   }
 
-  async function findRefs() {
+  async function pickAndFind(item: SourceItem) {
+    pick(item)
+    await findRefs(item.keyword)
+  }
+
+  async function findRefs(kw?: string) {
+    const q = (kw ?? keyword).trim()
+    if (!q) return
     setRelErr('')
     setFinding(true)
     try {
       const r = await callFn<{ refs: string[]; usage: Usage }>('related', {
-        keyword,
+        keyword: q,
       })
       setSpent((s) => s + usd(r.usage))
       if (r.refs.length === 0) {
@@ -259,9 +267,18 @@ function App() {
                   <a href={it.url} target="_blank" rel="noreferrer">
                     {it.url}
                   </a>
-                  <button className="ghost" onClick={() => pick(it)}>
-                    이 키워드 쓰기 →
-                  </button>
+                  <div className="card-actions">
+                    <button className="ghost" onClick={() => pick(it)}>
+                      이 키워드 쓰기 →
+                    </button>
+                    <button
+                      className="ghost"
+                      onClick={() => pickAndFind(it)}
+                      disabled={finding}
+                    >
+                      {finding ? '참고 기사 찾는 중…' : '참고까지 찾아 쓰기 →'}
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -284,7 +301,7 @@ function App() {
             <button
               type="button"
               className="ghost"
-              onClick={findRefs}
+              onClick={() => findRefs()}
               disabled={finding || !keyword.trim()}
             >
               {finding ? '기사 찾는 중…' : '참고 기사 찾기'}
