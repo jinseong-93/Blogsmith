@@ -30,18 +30,32 @@ async function callFn<T>(name: string, body: unknown): Promise<T> {
 }
 
 type SourceItem = { keyword: string; url: string; why: string }
-type SourceResult = { items: SourceItem[] }
+type Usage = { input_tokens: number; output_tokens: number }
+type SourceResult = { items: SourceItem[]; model: string; usage: Usage }
 type ExtractResult = { title: string | null; text: string; length: number }
 type GenerateResult = {
   article: string
   intent_label: string
   model: string
-  usage: { input_tokens: number; output_tokens: number }
+  usage: Usage
 }
 
-function usd(usage: GenerateResult['usage']) {
+function usd(u: Usage) {
   // claude-sonnet-5: 입력 $3 / 출력 $15 per 1M
-  return (usage.input_tokens / 1e6) * 3 + (usage.output_tokens / 1e6) * 15
+  return (u.input_tokens / 1e6) * 3 + (u.output_tokens / 1e6) * 15
+}
+
+function UsageMeta({ model, usage }: { model: string; usage: Usage }) {
+  return (
+    <div className="meta">
+      <span>{model}</span>
+      <span>
+        in {usage.input_tokens.toLocaleString()} / out{' '}
+        {usage.output_tokens.toLocaleString()} 토큰
+      </span>
+      <span>≈ ${usd(usage).toFixed(4)}</span>
+    </div>
+  )
 }
 
 function App() {
@@ -49,7 +63,10 @@ function App() {
   const [topic, setTopic] = useState('')
   const [sourcing, setSourcing] = useState(false)
   const [sourceErr, setSourceErr] = useState('')
-  const [items, setItems] = useState<SourceItem[] | null>(null)
+  const [srcRes, setSrcRes] = useState<SourceResult | null>(null)
+
+  // 이번 세션 누적 비용(추정)
+  const [spent, setSpent] = useState(0)
 
   // 생성
   const [url, setUrl] = useState('')
@@ -64,11 +81,12 @@ function App() {
 
   async function recommend() {
     setSourceErr('')
-    setItems(null)
+    setSrcRes(null)
     setSourcing(true)
     try {
       const r = await callFn<SourceResult>('source', { topic: topic.trim() })
-      setItems(r.items)
+      setSrcRes(r)
+      setSpent((s) => s + usd(r.usage))
     } catch (e) {
       setSourceErr(e instanceof Error ? e.message : String(e))
     } finally {
@@ -100,6 +118,7 @@ function App() {
         source_text: ex.text,
       })
       setResult(gen)
+      setSpent((s) => s + usd(gen.usage))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -111,7 +130,12 @@ function App() {
 
   return (
     <main className="wrap">
-      <h1>Blogsmith <span className="tag">관통 테스트</span></h1>
+      <h1>
+        Blogsmith <span className="tag">관통 테스트</span>
+        {spent > 0 && (
+          <span className="spent">이번 세션 ≈ ${spent.toFixed(4)}</span>
+        )}
+      </h1>
 
       <section className="sourcing">
         <div className="row">
@@ -125,21 +149,24 @@ function App() {
           </button>
         </div>
         {sourceErr && <p className="error">⚠ {sourceErr}</p>}
-        {items && (
-          <ul className="cards">
-            {items.map((it, i) => (
-              <li key={i}>
-                <div className="kw">{it.keyword}</div>
-                <div className="why">{it.why}</div>
-                <a href={it.url} target="_blank" rel="noreferrer">
-                  {it.url}
-                </a>
-                <button className="ghost" onClick={() => pick(it)}>
-                  이 키워드 쓰기 →
-                </button>
-              </li>
-            ))}
-          </ul>
+        {srcRes && (
+          <>
+            <UsageMeta model={srcRes.model} usage={srcRes.usage} />
+            <ul className="cards">
+              {srcRes.items.map((it, i) => (
+                <li key={i}>
+                  <div className="kw">{it.keyword}</div>
+                  <div className="why">{it.why}</div>
+                  <a href={it.url} target="_blank" rel="noreferrer">
+                    {it.url}
+                  </a>
+                  <button className="ghost" onClick={() => pick(it)}>
+                    이 키워드 쓰기 →
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
 
@@ -204,7 +231,8 @@ function App() {
             <span>{result.intent_label}</span>
             <span>{result.model}</span>
             <span>
-              in {result.usage.input_tokens} / out {result.usage.output_tokens} 토큰
+              in {result.usage.input_tokens.toLocaleString()} / out{' '}
+              {result.usage.output_tokens.toLocaleString()} 토큰
             </span>
             <span>≈ ${usd(result.usage).toFixed(4)}</span>
           </div>

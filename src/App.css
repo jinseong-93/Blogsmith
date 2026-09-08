@@ -22,6 +22,13 @@ h1 {
   vertical-align: middle;
 }
 
+.spent {
+  float: right;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #888;
+}
+
 .sourcing {
   margin-bottom: 2rem;
   padding-bottom: 1.5rem;
