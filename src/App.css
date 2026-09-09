@@ -251,6 +251,32 @@ pre.article {
   line-height: 1.7;
 }
 
+.view-toggle {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.view-toggle button {
+  margin-top: 0;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+/* 미리보기는 네이버에 붙일 결과물 그대로 — 항상 흰 배경/검정 글씨 */
+.preview {
+  background: #fff;
+  color: #1a1a1a;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 1.25rem 1.5rem;
+}
+
+.preview table {
+  display: block;
+  overflow-x: auto;
+}
+
 @media (prefers-color-scheme: dark) {
   input,
   select {

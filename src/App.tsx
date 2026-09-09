@@ -1,6 +1,7 @@
-// 관통 테스트 화면 — 소싱(키워드 추천) → extract → generate 를 한 화면에서 돌린다.
+// 관통 테스트 화면 — 소싱(키워드 추천) → extract → generate → 규칙 엔진 미리보기.
 import { useRef, useState } from 'react'
 import './App.css'
+import { renderToHtml } from './renderer/index.ts'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -105,6 +106,7 @@ function App() {
   const [error, setError] = useState('')
   const [source, setSource] = useState<ExtractResult | null>(null)
   const [result, setResult] = useState<GenerateResult | null>(null)
+  const [view, setView] = useState<'preview' | 'raw'>('preview')
 
   // url별 extract 결과 캐시 — 제목 추천·원고 생성이 본문을 한 번만 추출
   const extractCache = useRef<Record<string, ExtractResult>>({})
@@ -396,7 +398,28 @@ function App() {
             </span>
             <span>≈ ${usd(result.usage, result.model).toFixed(4)}</span>
           </div>
-          <pre className="article">{result.article}</pre>
+          <div className="view-toggle">
+            <button
+              className={view === 'preview' ? '' : 'ghost'}
+              onClick={() => setView('preview')}
+            >
+              미리보기
+            </button>
+            <button
+              className={view === 'raw' ? '' : 'ghost'}
+              onClick={() => setView('raw')}
+            >
+              원문
+            </button>
+          </div>
+          {view === 'preview' ? (
+            <div
+              className="preview"
+              dangerouslySetInnerHTML={{ __html: renderToHtml(result.article) }}
+            />
+          ) : (
+            <pre className="article">{result.article}</pre>
+          )}
         </section>
       )}
     </main>

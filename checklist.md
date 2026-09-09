@@ -27,7 +27,9 @@
       본문은 키워드 선택 후 extract가 담당. (키워드 3안·발행비율은 별건 — DB/UX 결정 필요)
 - [x] 1.5b `titles` — 제목 추천 (네이버 노출용 정보형 제목 3개 → UI 라디오 택1, 수정 가능)
       키워드+출처본문 앞 2000자 → Sonnet. extract 결과는 url별 캐시로 재사용.
-- [ ] 1.6 규칙 엔진 (`src/renderer`) + 강조 밀도 상한 self-check
+- [x] 1.6 규칙 엔진 (`src/renderer`) + 강조 밀도 상한 self-check
+      `renderToHtml(article)` — ##→h3, **→b, 표/인용/리스트, 문단당 색 앵커 1개, 섹션당 형광펜 ≤3,
+      시드 RNG 변주, 전부 인라인 style. `renderer.test.ts` 8케이스(`npm test`). App에 미리보기/원문 토글.
 - [ ] 1.7 클립보드 복사 (`src/clipboard.ts`) — 네이버 붙여넣기 확인
 - [~] 1.8 React UI 최소 (소싱→키워드→제목→생성→미리보기→복사)
       완료: 키워드 추천 → [이 키워드 쓰기] → (참고 기사 찾기) → 제목 추천(택1) → generate → 원고 + 토큰·비용.

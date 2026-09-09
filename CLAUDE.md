@@ -26,7 +26,7 @@
 - 설치:     `npm install`
 - 개발 서버: `npm run dev`
 - 빌드:     `npm run build`  (tsc 타입체크 + vite build)
-- 테스트:   아직 없음. Phase 1에서 규칙 엔진(`src/renderer`) self-check부터 추가.
+- 테스트:   `npm test`  (`node --test`, 타입 스트립). 현재 `src/renderer` self-check.
 - 린트:     `npm run lint`  (oxlint)
 
 ## 📂 디렉토리 구조

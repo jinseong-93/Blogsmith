@@ -1,0 +1,78 @@
+// 규칙 엔진 self-check. 실행: npm test  (node --test, 타입은 Node가 스트립)
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { renderToHtml, renderToPlain } from './index.ts'
+
+const SAMPLE = `## 코스피, 오늘 다시 뚫었다
+
+## 🔍 결론부터
+
+코스피는 9월 8일 전 거래일 대비 0.71% 오른 7045.79로 출발했어요.
+장중에는 7095.68까지 올랐어요.
+지난달 18일 이후 15거래일 만의 탈환이에요.
+
+## 원인은 세 가지예요
+
+**첫째, 반도체 훈풍이에요.** 삼성전자가 강세를 보였어요.
+기관은 홀로 1745억원을 순매수했어요.
+외국인은 738억원을 순매도했어요.
+
+## 요약
+
+오늘 흐름, 반도체 대형주와 함께 확인해보세요.`
+
+test('## → h3, ** → b', () => {
+  const html = renderToHtml(SAMPLE)
+  assert.match(html, /<h3 style="[^"]+">코스피, 오늘 다시 뚫었다<\/h3>/)
+  assert.match(html, /<b>첫째, 반도체 훈풍이에요\.<\/b>/)
+  assert.ok(!html.includes('##') && !html.includes('**'))
+})
+
+test('숫자+단위 문단 → 색 앵커 1개', () => {
+  const html = renderToHtml(SAMPLE)
+  assert.match(html, /<span style="color:#1a73c2;font-weight:700[^"]*">0\.71%<\/span>/)
+})
+
+test('문단당 색 span 최대 1개', () => {
+  const html = renderToHtml(SAMPLE)
+  for (const p of html.match(/<p [^>]*>[\s\S]*?<\/p>/g) ?? []) {
+    const spans = (p.match(/<span style="color:#1a73c2/g) ?? []).length
+    assert.ok(spans <= 1, `문단에 색 span ${spans}개: ${p}`)
+  }
+})
+
+test('** 강조 있는 문단은 색 span 안 붙음', () => {
+  const html = renderToHtml(SAMPLE)
+  const boldPara = (html.match(/<p [^>]*>[\s\S]*?<\/p>/g) ?? []).find((p) =>
+    p.includes('<b>첫째'),
+  )
+  assert.ok(boldPara)
+  assert.ok(!boldPara.includes('color:#1a73c2'))
+})
+
+test('섹션당 형광펜(background) 최대 3개', () => {
+  const html = renderToHtml(SAMPLE)
+  for (const section of html.split(/<h3\b/)) {
+    const hl = (section.match(/background-color:/g) ?? []).length
+    assert.ok(hl <= 3, `섹션에 형광펜 ${hl}개`)
+  }
+})
+
+test('결정론 — 같은 원고는 같은 HTML', () => {
+  assert.equal(renderToHtml(SAMPLE), renderToHtml(SAMPLE))
+})
+
+test('표 → table', () => {
+  const md = '| 품목 | 가격 |\n|---|---|\n| 애호박 | 2380원 |'
+  const html = renderToHtml(md)
+  assert.match(html, /<table style=/)
+  assert.match(html, /<th style="[^"]+">품목<\/th>/)
+  assert.match(html, /<td style="[^"]+">2380원<\/td>/)
+})
+
+test('renderToPlain — 마커 제거', () => {
+  assert.equal(
+    renderToPlain('## 제목\n\n**굵게** 텍스트\n> 인용'),
+    '제목\n\n굵게 텍스트\n인용',
+  )
+})
