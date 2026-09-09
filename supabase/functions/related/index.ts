@@ -2,7 +2,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
 
-const MODEL = "claude-sonnet-5";
+const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 800;
 
 const SYSTEM = `너는 뉴스 리서처다. 주어진 키워드를 web_search로 검색해, 그 주제를 다룬 한국어 언론사 기사 URL을 최대 2개 찾는다.
@@ -81,8 +81,9 @@ Deno.serve(async (req) => {
   if (!keyword) return json({ error: "keyword is required" }, 400);
 
   const client = new Anthropic({ apiKey });
+  // Haiku 4.5는 web_search_20260209(dynamic filtering) 미지원 → 기본 변형 사용. 검색 1회로 비용 최소화.
   const tools = [
-    { type: "web_search_20260209", name: "web_search", max_uses: 2 },
+    { type: "web_search_20250305", name: "web_search", max_uses: 1 },
   ] as unknown as Anthropic.Tool[];
 
   try {

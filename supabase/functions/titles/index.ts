@@ -2,7 +2,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
 
-const MODEL = "claude-sonnet-5";
+const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 500;
 const SOURCE_CHARS = 2000; // 제목엔 앞부분이면 충분
 

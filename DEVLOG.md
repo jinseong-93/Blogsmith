@@ -2,6 +2,28 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-09 — 비용 절감: source·titles·related를 Haiku 4.5로
+
+무엇을: 품질 게이트가 아닌 3개 함수(source·titles·related)의 MODEL을 `claude-sonnet-5` →
+`claude-haiku-4-5`로 교체. `related`는 Haiku가 `web_search_20260209`(dynamic filtering)를
+미지원해 basic `web_search_20250305` + `max_uses:1`로 변경 — 검색 결과 주입 토큰이 37K→13K로
+줄어 비용·속도 동반 개선. 프론트 `usd()`를 모델별 단가로(`PRICE` 맵): sonnet-5 $2/$10,
+haiku-4.5 $1/$5 per 1M. (기존 코드가 sonnet을 $3/$15로 잘못 계산하던 것도 $2/$10로 정정.)
+`related`/`titles` 응답에 `model` 필드 활용해 세션 비용 누적도 모델별로 정확히.
+
+검증 (실측):
+- source: 10초, in 13.9K/out 0.8K → ~$0.018 (was ~$0.05). 키워드 품질 유지 — 오히려 더 검색형
+  ("청년 플레이그라운드 신청방법 자격 2026" 등)
+- related: 6초, in 12.8K/out 0.1K + 검색 1회 → ~$0.023 (was ~$0.13)
+- titles: 3.5초 → ~$0.001 (was ~$0.002). 제목 품질 유지
+- generate: Sonnet 5 유지, ~$0.044
+- **풀코스 ~$0.086 (was $0.24), 약 64% 절감**
+
+빌드·린트 통과.
+
+왜: 사용자가 원고 1건 $0.24(≈330원)를 비싸다고 판단. related가 54% 차지. source·titles·related는
+추출·검색·서식 작업이라 Sonnet 추론 불필요.
+
 ## 2026-09-09 — 키워드 선정에 유입 등급(A/B/C) 반영 (스펙 v0.3 §2)
 
 무엇을: `source` 프롬프트를 v0.3 §2 유입 공식으로 재작성 — 돈·자격·일정·화제 걸린 실생활 주제

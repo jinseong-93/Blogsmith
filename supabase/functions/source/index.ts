@@ -7,7 +7,7 @@ import {
   isIntentType,
 } from "../_shared/prompts.ts";
 
-const MODEL = "claude-sonnet-5";
+const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 2200;
 // 동아일보 전체 최신기사 RSS — 개별 기사 URL이 깔끔하고(.../article/all/...), 피드에 AI 사용 제한 문구 없음.
 // 참고 기사 검색은 별도 `related` 함수(web_search) 담당. 여기선 discovery만.

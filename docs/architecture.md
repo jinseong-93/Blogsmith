@@ -44,10 +44,10 @@
 |---|---|---|
 | health | 배포·기동 확인용 (`verify_jwt=false`, import 0개) | 배포됨 2026-09-07 |
 | extract | URL → 기사 본문 평문 추출 (`@extractus/article-extractor`, `verify_jwt=true`) | 배포됨 2026-09-07 |
-| source | 동아일보 `total.xml` RSS → Sonnet 5로 키워드 5개 + 유입 등급(A/B/C) + 주 출처 URL + 의도 유형(6종). 스펙 v0.3 §2(유입 공식·등급·롱테일). A등급 먼저 정렬. `verify_jwt=true`. ~16초·~$0.05 | 배포됨 2026-09-09 |
-| related | 키워드 → `web_search`(1회)로 같은 주제 언론사·공공기관 기사 URL 최대 2개. 개인 블로그·카페·지식인·위키 도메인은 코드에서 차단. `claude-sonnet-5`, `verify_jwt=true`. ~16초·~$0.13 | 배포됨 2026-09-09 |
-| titles | 키워드+출처본문(앞 2000자) → 네이버 노출용 정보형 제목 3개. `claude-sonnet-5`, `verify_jwt=true`. ~5초·~$0.002 | 배포됨 2026-09-08 |
-| generate | 키워드+제목+의도유형+출처본문 → 원고. `claude-sonnet-5` 호출, `verify_jwt=true`. 출처본문은 프론트가 주 출처+참고 URL 최대 3개를 `[주 출처]`/`[참고 N]` 라벨로 합쳐 전달 | 배포됨 2026-09-08 (관통 확인 완료) |
+| source | 동아일보 `total.xml` RSS → **Haiku 4.5**로 키워드 5개 + 유입 등급(A/B/C) + 주 출처 URL + 의도 유형(6종). 스펙 v0.3 §2(유입 공식·등급·롱테일). A등급 먼저 정렬. `verify_jwt=true`. ~10초·~$0.018 | 배포됨 2026-09-09 |
+| related | 키워드 → `web_search_20250305`(basic, 1회)로 같은 주제 언론사·공공기관 기사 URL 최대 2개. 개인 블로그·카페·지식인·위키 도메인은 코드에서 차단. **Haiku 4.5**, `verify_jwt=true`. ~6초·~$0.023 | 배포됨 2026-09-09 |
+| titles | 키워드+출처본문(앞 2000자) → 네이버 노출용 정보형 제목 3개. **Haiku 4.5**, `verify_jwt=true`. ~4초·~$0.001 | 배포됨 2026-09-09 |
+| generate | 키워드+제목+의도유형+출처본문 → 원고. **`claude-sonnet-5`**(품질 게이트), `verify_jwt=true`. 출처본문은 프론트가 주 출처+참고 URL 최대 3개를 `[주 출처]`/`[참고 N]` 라벨로 합쳐 전달. ~40초·~$0.044 | 배포됨 2026-09-08 (관통 확인 완료) |
 | _shared | `prompts.ts`(공통+의도 6종 조립 + `INTENT_GUIDE` 분류 가이드) / `cors.ts`(브라우저 호출) | 완료 |
 
 **소싱(discovery) 방식**: "지금 뭐가 화제인가"는 쿼리가 아니라 피드가 필요 →

@@ -51,9 +51,14 @@ type GenerateResult = {
   usage: Usage
 }
 
-function usd(u: Usage) {
-  // claude-sonnet-5: 입력 $3 / 출력 $15 per 1M
-  return (u.input_tokens / 1e6) * 3 + (u.output_tokens / 1e6) * 15
+// [입력 $/1M, 출력 $/1M]. 모르는 모델은 Sonnet 기준으로 추정.
+const PRICE: Record<string, [number, number]> = {
+  'claude-sonnet-5': [2, 10],
+  'claude-haiku-4-5': [1, 5],
+}
+function usd(u: Usage, model?: string) {
+  const [pi, po] = PRICE[model ?? ''] ?? [2, 10]
+  return (u.input_tokens / 1e6) * pi + (u.output_tokens / 1e6) * po
 }
 
 function UsageMeta({ model, usage }: { model: string; usage: Usage }) {
@@ -64,7 +69,7 @@ function UsageMeta({ model, usage }: { model: string; usage: Usage }) {
         in {usage.input_tokens.toLocaleString()} / out{' '}
         {usage.output_tokens.toLocaleString()} 토큰
       </span>
-      <span>≈ ${usd(usage).toFixed(4)}</span>
+      <span>≈ ${usd(usage, model).toFixed(4)}</span>
     </div>
   )
 }
@@ -118,7 +123,7 @@ function App() {
     try {
       const r = await callFn<SourceResult>('source', { topic: topic.trim() })
       setSrcRes(r)
-      setSpent((s) => s + usd(r.usage))
+      setSpent((s) => s + usd(r.usage, r.model))
     } catch (e) {
       setSourceErr(e instanceof Error ? e.message : String(e))
     } finally {
@@ -143,10 +148,11 @@ function App() {
     setRelErr('')
     setFinding(true)
     try {
-      const r = await callFn<{ refs: string[]; usage: Usage }>('related', {
-        keyword,
-      })
-      setSpent((s) => s + usd(r.usage))
+      const r = await callFn<{ refs: string[]; model: string; usage: Usage }>(
+        'related',
+        { keyword },
+      )
+      setSpent((s) => s + usd(r.usage, r.model))
       if (r.refs.length === 0) {
         setRelErr('관련 기사를 못 찾았어요. 직접 붙여넣으세요.')
         return
@@ -172,7 +178,7 @@ function App() {
         intent_type: intent,
       })
       setTitleOpts(r.titles)
-      setSpent((s) => s + usd(r.usage))
+      setSpent((s) => s + usd(r.usage, r.model))
     } catch (e) {
       setTitleErr(e instanceof Error ? e.message : String(e))
     } finally {
@@ -216,7 +222,7 @@ function App() {
         source_text: combined,
       })
       setResult(gen)
-      setSpent((s) => s + usd(gen.usage))
+      setSpent((s) => s + usd(gen.usage, gen.model))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -388,7 +394,7 @@ function App() {
               in {result.usage.input_tokens.toLocaleString()} / out{' '}
               {result.usage.output_tokens.toLocaleString()} 토큰
             </span>
-            <span>≈ ${usd(result.usage).toFixed(4)}</span>
+            <span>≈ ${usd(result.usage, result.model).toFixed(4)}</span>
           </div>
           <pre className="article">{result.article}</pre>
         </section>
