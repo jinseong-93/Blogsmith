@@ -263,6 +263,13 @@ pre.article {
   font-size: 0.85rem;
 }
 
+.view-toggle .copy-btn {
+  margin-left: auto;
+  background: #1f7a3d;
+  color: #fff;
+  border: 0;
+}
+
 /* 미리보기는 네이버에 붙일 결과물 그대로 — 항상 흰 배경/검정 글씨 */
 .preview {
   background: #fff;

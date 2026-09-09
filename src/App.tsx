@@ -1,7 +1,8 @@
 // 관통 테스트 화면 — 소싱(키워드 추천) → extract → generate → 규칙 엔진 미리보기.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
-import { renderToHtml } from './renderer/index.ts'
+import { renderToHtml, renderToPlain } from './renderer/index.ts'
+import { attachCopyHandler, copyFormatted } from './clipboard.ts'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -107,6 +108,29 @@ function App() {
   const [source, setSource] = useState<ExtractResult | null>(null)
   const [result, setResult] = useState<GenerateResult | null>(null)
   const [view, setView] = useState<'preview' | 'raw'>('preview')
+  const [copied, setCopied] = useState(false)
+  const previewRef = useRef<HTMLDivElement>(null)
+
+  // 미리보기 HTML/평문 — 원고가 바뀔 때만 새로 렌더
+  const html = result ? renderToHtml(result.article) : ''
+  const plain = result ? renderToPlain(result.article) : ''
+
+  // 드래그 + Ctrl+C 도 서식째 복사되게 copy 이벤트 가로채기
+  useEffect(() => {
+    const el = previewRef.current
+    if (!el) return
+    return attachCopyHandler(el, html, plain)
+  }, [html, plain, view])
+
+  async function copy() {
+    try {
+      await copyFormatted(html, plain)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      setError('복사 실패 — 미리보기에서 직접 드래그해 Ctrl+C 하세요')
+    }
+  }
 
   // url별 extract 결과 캐시 — 제목 추천·원고 생성이 본문을 한 번만 추출
   const extractCache = useRef<Record<string, ExtractResult>>({})
@@ -411,11 +435,15 @@ function App() {
             >
               원문
             </button>
+            <button className="copy-btn" onClick={copy}>
+              {copied ? '복사됨 ✓' : '서식째 복사'}
+            </button>
           </div>
           {view === 'preview' ? (
             <div
+              ref={previewRef}
               className="preview"
-              dangerouslySetInnerHTML={{ __html: renderToHtml(result.article) }}
+              dangerouslySetInnerHTML={{ __html: html }}
             />
           ) : (
             <pre className="article">{result.article}</pre>

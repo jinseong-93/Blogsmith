@@ -2,6 +2,20 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-09 — 클립보드 레이어 (1.7) — 서식째 복사
+
+무엇을: `src/clipboard.ts` — `copyFormatted(html, plain)`이 `navigator.clipboard.write`로
+`text/html`+`text/plain`을 함께 얹음(네이버가 text/html을 읽어 서식 복원). `attachCopyHandler`는
+미리보기 요소의 `copy` 이벤트를 가로채 드래그+Ctrl+C 도 서식째 복사되게. App.tsx에 "서식째 복사"
+버튼(초록) + "복사됨 ✓" 피드백, 미리보기 div에 ref + useEffect로 copy 핸들러 부착.
+
+왜: 사용자가 "원문"(마크다운) 탭을 복사해 네이버에 붙여넣어 `##`·`**`·`|`가 그대로 나온 스샷 제보.
+복사 기능 자체가 없어서 브라우저가 평문만 복사하던 문제.
+
+트레이드오프: 네이버 실제 붙여넣기 결과(h3·표·색·형광펜이 살아 붙는지)는 원고 생성 비용($0.09)
++ 사용자 네이버라 육안 확인은 사용자 몫. clipboard.ts는 브라우저 API 얇은 래퍼라 단위 테스트
+생략(YAGNI) — 서식 HTML을 만드는 renderer는 이미 8케이스 테스트됨.
+
 ## 2026-09-09 — 규칙 엔진 (1.6) — 원고 → 네이버용 서식 HTML
 
 무엇을: `src/renderer/` — `renderToHtml(article)`가 구조화 텍스트를 서식 HTML로. 블록 파싱

@@ -30,7 +30,9 @@
 - [x] 1.6 규칙 엔진 (`src/renderer`) + 강조 밀도 상한 self-check
       `renderToHtml(article)` — ##→h3, **→b, 표/인용/리스트, 문단당 색 앵커 1개, 섹션당 형광펜 ≤3,
       시드 RNG 변주, 전부 인라인 style. `renderer.test.ts` 8케이스(`npm test`). App에 미리보기/원문 토글.
-- [ ] 1.7 클립보드 복사 (`src/clipboard.ts`) — 네이버 붙여넣기 확인
+- [x] 1.7 클립보드 복사 (`src/clipboard.ts`) — 네이버 붙여넣기 확인
+      "서식째 복사" 버튼(`navigator.clipboard.write`, text/html+text/plain) + 미리보기 copy 이벤트 가로채기.
+      네이버 실제 붙여넣기 육안 확인은 사용자 몫(원고 생성 비용).
 - [~] 1.8 React UI 최소 (소싱→키워드→제목→생성→미리보기→복사)
       완료: 키워드 추천 → [이 키워드 쓰기] → (참고 기사 찾기) → 제목 추천(택1) → generate → 원고 + 토큰·비용.
       주 출처 URL + 참고 URL 2개 → 3개 본문 합쳐 생성(설계문서 3[3] 사용자 추가 URL).
