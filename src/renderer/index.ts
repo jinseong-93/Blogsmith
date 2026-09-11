@@ -174,14 +174,13 @@ export function renderToHtml(article: string, preset: Preset = info): string {
         const anchor = m[0]
         const highlight =
           hlInSection < MAX_HL_PER_SECTION && rnd() < 0.55
-        const bg = highlight
-          ? `;background-color:${preset.highlights[Math.floor(rnd() * preset.highlights.length)]}`
-          : ''
+        // 형광펜 붙는 소수만 굵게. 나머지 색 전용 앵커는 굵기 없이 — 문단이 많은 원고에서
+        // 숫자마다 굵어져 "전부 다 볼드"로 보이는 걸 막는다.
+        const style = highlight
+          ? `color:${preset.accent};font-weight:700;background-color:${preset.highlights[Math.floor(rnd() * preset.highlights.length)]}`
+          : `color:${preset.accent}`
         if (highlight) hlInSection++
-        html = html.replace(
-          anchor,
-          `<span style="color:${preset.accent};font-weight:700${bg}">${anchor}</span>`,
-        )
+        html = html.replace(anchor, `<span style="${style}">${anchor}</span>`)
       }
     }
     out.push(`<p style="${preset.para}">${html}</p>`)

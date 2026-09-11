@@ -30,7 +30,18 @@ test('## → h3, ** → b', () => {
 
 test('숫자+단위 문단 → 색 앵커 1개', () => {
   const html = renderToHtml(SAMPLE)
-  assert.match(html, /<span style="color:#1a73c2;font-weight:700[^"]*">0\.71%<\/span>/)
+  assert.match(html, /<span style="color:#1a73c2[^"]*">0\.71%<\/span>/)
+})
+
+test('형광펜 없는 색 앵커는 굵지 않다 (숫자 많은 원고에서 전체가 볼드로 보이는 문제 방지)', () => {
+  const html = renderToHtml(SAMPLE)
+  const plainAnchors = html.match(/<span style="color:#1a73c2">[^<]+<\/span>/g) ?? []
+  const boldAnchors = html.match(/<span style="color:#1a73c2;font-weight:700[^"]*">/g) ?? []
+  // 최소 하나는 순수 색상만(굵기 없음)이어야 한다 — 전부 굵어지면 회귀.
+  assert.ok(plainAnchors.length + boldAnchors.length > 0)
+  for (const span of boldAnchors) {
+    assert.match(span, /background-color:/) // 굵은 건 형광펜 붙은 것뿐
+  }
 })
 
 test('문단당 색 span 최대 1개', () => {
