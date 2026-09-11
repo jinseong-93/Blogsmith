@@ -162,10 +162,11 @@ export function renderToHtml(article: string, preset: Preset = info): string {
       continue
     }
     if (b.t !== 'p') continue
-    // 문단 — 문단 안 줄바꿈은 <br> 두 번(문장 사이 한 줄 띄우기, 모바일 가독성)
+    // 문단 — 문장 사이는 <br> 한 번만. 문단·섹션 구분은 margin(문단 26px, 헤딩 44px)으로만 준다.
+    // (문장 사이도 <br> 두 번을 쓰면 문단 간격과 비슷해져 어디서 문단이 끊기는지 구분이 안 된다.)
     const raw = b.lines.join('\n')
     const hasBold = /\*\*.+?\*\*/.test(raw)
-    let html = bold(esc(raw)).replace(/\n/g, '<br><br>')
+    let html = bold(esc(raw)).replace(/\n/g, '<br>')
 
     // ** 강조가 없는 문단만 앵커 1개 색 강조 (문단당 강조 1개 규칙)
     if (!hasBold) {
