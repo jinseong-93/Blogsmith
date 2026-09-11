@@ -127,8 +127,13 @@ export function renderToHtml(article: string, preset: Preset = info): string {
   let hlInSection = 0
 
   for (const [i, b] of blocks.entries()) {
-    // 블록 사이 실제 간격 — 새 섹션(헤딩) 앞은 두 줄, 그 외엔 한 줄. 맨 앞은 없음.
-    if (i > 0) out.push(b.t === 'h' ? SPACER + '\n' + SPACER : SPACER)
+    // 블록 사이 실제 간격 — 새 섹션(헤딩) 앞은 두 줄, 헤딩 바로 다음(그 섹션 첫 문단)은 0,
+    // 그 외 문단·문단 사이는 한 줄. 맨 앞은 없음.
+    const prev = blocks[i - 1]
+    if (i > 0) {
+      if (b.t === 'h') out.push(SPACER + '\n' + SPACER)
+      else if (prev?.t !== 'h') out.push(SPACER)
+    }
 
     if (b.t === 'h') {
       hlInSection = 0

@@ -82,6 +82,17 @@ test('블록 사이는 빈 문단 스페이서로 띄운다 (네이버가 margin
   assert.match(html, /(<p>&nbsp;<\/p>\n){2}<p style="margin:0"><span style="font-size:23px/)
 })
 
+test('헤딩 바로 다음 문단은 스페이서 없이 붙는다 (그 섹션 첫 문단)', () => {
+  const html = renderToHtml(SAMPLE)
+  const idx = html.indexOf('🔍 결론부터')
+  const afterHeadingTag = html.indexOf('</p>', idx) + '</p>'.length
+  const rest = html.slice(afterHeadingTag).replace(/^\n/, '')
+  assert.ok(
+    rest.startsWith('<p style="margin:0;line-height'),
+    `헤딩 다음에 스페이서가 남아있음: ${rest.slice(0, 40)}`,
+  )
+})
+
 test('결정론 — 같은 원고는 같은 HTML', () => {
   assert.equal(renderToHtml(SAMPLE), renderToHtml(SAMPLE))
 })
