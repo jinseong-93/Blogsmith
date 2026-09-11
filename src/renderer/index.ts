@@ -162,10 +162,10 @@ export function renderToHtml(article: string, preset: Preset = info): string {
       continue
     }
     if (b.t !== 'p') continue
-    // 문단
+    // 문단 — 문단 안 줄바꿈은 <br> 두 번(문장 사이 한 줄 띄우기, 모바일 가독성)
     const raw = b.lines.join('\n')
     const hasBold = /\*\*.+?\*\*/.test(raw)
-    let html = bold(esc(raw)).replace(/\n/g, '<br>')
+    let html = bold(esc(raw)).replace(/\n/g, '<br><br>')
 
     // ** 강조가 없는 문단만 앵커 1개 색 강조 (문단당 강조 1개 규칙)
     if (!hasBold) {
@@ -184,7 +184,7 @@ export function renderToHtml(article: string, preset: Preset = info): string {
         )
       }
     }
-    out.push(`<p style="margin:12px 0;line-height:1.8">${html}</p>`)
+    out.push(`<p style="${preset.para}">${html}</p>`)
   }
   return out.join('\n')
 }
