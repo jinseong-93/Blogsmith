@@ -2,7 +2,9 @@
 // 설계문서 §4.1: 규칙 엔진을 장르별 프리셋으로 둔다. 정보형 = 차분한 파랑 계열.
 
 export type Preset = {
-  heading: string // h3 인라인 스타일
+  // 소제목 — <h3> 대신 <p><span>으로 낸다. 네이버 에디터가 h1~h6은 자기 스타일로
+  // 정규화해버려 font-size가 안 먹지만, <span> 인라인 스타일은 그대로 살린다(실측 확인).
+  heading: { wrap: string; text: string }
   para: string // 문단 <p> 인라인 스타일 (문단 간격·행간)
   accent: string // 핵심 앵커 글자색
   highlights: string[] // 형광펜 배경색 후보 (변주로 골라 씀)
@@ -11,8 +13,10 @@ export type Preset = {
 }
 
 export const info: Preset = {
-  heading:
-    'font-size:20px;font-weight:700;margin:44px 0 16px;color:#16324f;line-height:1.5',
+  heading: {
+    wrap: 'margin:44px 0 16px',
+    text: 'font-size:20px;font-weight:700;color:#16324f;line-height:1.5',
+  },
   para: 'margin:0 0 26px;line-height:1.9;font-size:16px',
   accent: '#1a73c2',
   highlights: ['#e8f1fb', '#fff3bf', '#e9f7ef'],

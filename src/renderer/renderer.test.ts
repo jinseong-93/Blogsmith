@@ -21,11 +21,15 @@ const SAMPLE = `## 코스피, 오늘 다시 뚫었다
 
 오늘 흐름, 반도체 대형주와 함께 확인해보세요.`
 
-test('## → h3, ** → b', () => {
+test('## → 소제목(p+span, 네이버가 h1~h6을 정규화해서 h태그 대신 씀), ** → b', () => {
   const html = renderToHtml(SAMPLE)
-  assert.match(html, /<h3 style="[^"]+">코스피, 오늘 다시 뚫었다<\/h3>/)
+  assert.match(
+    html,
+    /<p style="[^"]+"><span style="[^"]+">코스피, 오늘 다시 뚫었다<\/span><\/p>/,
+  )
   assert.match(html, /<b>첫째, 반도체 훈풍이에요\.<\/b>/)
   assert.ok(!html.includes('##') && !html.includes('**'))
+  assert.ok(!html.includes('<h1') && !html.includes('<h3'))
 })
 
 test('숫자+단위 문단 → 색 앵커 1개', () => {
@@ -63,7 +67,7 @@ test('** 강조 있는 문단은 색 span 안 붙음', () => {
 
 test('섹션당 형광펜(background) 최대 3개', () => {
   const html = renderToHtml(SAMPLE)
-  for (const section of html.split(/<h3\b/)) {
+  for (const section of html.split(/<p style="margin:44px/)) {
     const hl = (section.match(/background-color:/g) ?? []).length
     assert.ok(hl <= 3, `섹션에 형광펜 ${hl}개`)
   }

@@ -123,7 +123,9 @@ export function renderToHtml(article: string, preset: Preset = info): string {
   for (const b of blocks) {
     if (b.t === 'h') {
       hlInSection = 0
-      out.push(`<h3 style="${preset.heading}">${bold(esc(b.text))}</h3>`)
+      out.push(
+        `<p style="${preset.heading.wrap}"><span style="${preset.heading.text}">${bold(esc(b.text))}</span></p>`,
+      )
       continue
     }
     if (b.t === 'quote') {
