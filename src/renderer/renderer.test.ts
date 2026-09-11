@@ -67,10 +67,19 @@ test('** 강조 있는 문단은 색 span 안 붙음', () => {
 
 test('섹션당 형광펜(background) 최대 3개', () => {
   const html = renderToHtml(SAMPLE)
-  for (const section of html.split(/<p style="margin:44px/)) {
+  for (const section of html.split(/font-size:23px/)) {
     const hl = (section.match(/background-color:/g) ?? []).length
     assert.ok(hl <= 3, `섹션에 형광펜 ${hl}개`)
   }
+})
+
+test('블록 사이는 빈 문단 스페이서로 띄운다 (네이버가 margin을 무시해서 — 실측 확인)', () => {
+  const html = renderToHtml(SAMPLE)
+  const spacers = (html.match(/<p>&nbsp;<\/p>/g) ?? []).length
+  assert.ok(spacers > 0)
+  // 헤딩(## ) 앞은 스페이서 2개 — 첫 블록 제외 헤딩 3개 중 첫 번째만 문단 뒤가 아니라 맨 위라 실제로
+  // "헤딩 앞" 전환이 일어나는 지점은 이 샘플에서 3곳(🔍 결론부터/원인은.../요약 앞).
+  assert.match(html, /(<p>&nbsp;<\/p>\n){2}<p style="margin:0"><span style="font-size:23px/)
 })
 
 test('결정론 — 같은 원고는 같은 HTML', () => {

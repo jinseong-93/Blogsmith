@@ -1,11 +1,15 @@
 // 정보형 장르 스타일 프리셋 — 색·형광펜·간격만 여기서 바꾸면 톤이 통째로 바뀐다(프롬프트 무관).
 // 설계문서 §4.1: 규칙 엔진을 장르별 프리셋으로 둔다. 정보형 = 차분한 파랑 계열.
+//
+// 네이버 실측(2026-09-11, 진단 페이지): span의 color·font-size·background-color는 살아남지만
+// <p>/<h*>의 margin은 네이버가 무시한다. 그래서 margin은 거의 0에 가깝게 두고(우리 자체
+// 미리보기용 최소 여백만), 실제 간격은 index.ts가 빈 문단(SPACER)을 끼워 넣어 만든다.
+// 헤딩은 <h3> 대신 <p><span>으로 낸다 — h3도 span도 스타일은 똑같이 살지만, <p><span>이
+// 네이버가 자체 위젯으로 바꿔치기할 여지가 있는 시맨틱 태그를 피해서 더 안전하다.
 
 export type Preset = {
-  // 소제목 — <h3> 대신 <p><span>으로 낸다. 네이버 에디터가 h1~h6은 자기 스타일로
-  // 정규화해버려 font-size가 안 먹지만, <span> 인라인 스타일은 그대로 살린다(실측 확인).
   heading: { wrap: string; text: string }
-  para: string // 문단 <p> 인라인 스타일 (문단 간격·행간)
+  para: string // 문단 <p> 인라인 스타일 (행간·글자 크기 — 간격은 SPACER가 담당)
   accent: string // 핵심 앵커 글자색
   highlights: string[] // 형광펜 배경색 후보 (변주로 골라 씀)
   quote: string // blockquote 인라인 스타일
@@ -14,16 +18,16 @@ export type Preset = {
 
 export const info: Preset = {
   heading: {
-    wrap: 'margin:44px 0 16px',
-    text: 'font-size:20px;font-weight:700;color:#16324f;line-height:1.5',
+    wrap: 'margin:0',
+    text: 'font-size:23px;font-weight:700;color:#1a73c2;line-height:1.5',
   },
-  para: 'margin:0 0 26px;line-height:1.9;font-size:16px',
+  para: 'margin:0;line-height:1.9;font-size:16px',
   accent: '#1a73c2',
   highlights: ['#e8f1fb', '#fff3bf', '#e9f7ef'],
   quote:
-    'margin:26px 0;padding:14px 18px;border-left:3px solid #1a73c2;background:#f6f9fc;color:#333;line-height:1.9',
+    'margin:0;padding:14px 18px;border-left:3px solid #1a73c2;background:#f6f9fc;color:#333;line-height:1.9',
   table: {
-    wrap: 'border-collapse:collapse;width:100%;margin:26px 0;font-size:15px',
+    wrap: 'border-collapse:collapse;width:100%;margin:0;font-size:15px',
     th: 'border:1px solid #d0dae5;background:#f2f6fb;padding:9px 12px;font-weight:700;text-align:left',
     td: 'border:1px solid #d0dae5;padding:9px 12px',
   },

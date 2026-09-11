@@ -1,6 +1,12 @@
 // 규칙 엔진 (렌더 레이어) — 구조화 텍스트(##, **, 표, > ) → 네이버용 서식 HTML.
 // 설계문서 §4.1. 색·형광펜은 코드 규칙으로만 입힌다. 네이버가 class·<style>를 지우므로 전부 인라인 style.
+//
+// 네이버 실측(2026-09-11): 붙여넣기 시 span의 color·font-size·background는 살아남지만
+// <p>/<h*>의 margin은 네이버가 자체 블록 간격으로 덮어써 버려서 안 먹는다(진단 페이지로 확인).
+// 그래서 문단·섹션 간격은 CSS margin이 아니라 실제 빈 문단(SPACER)을 끼워 넣어 만든다.
 import { info, type Preset } from './palette.ts'
+
+const SPACER = '<p>&nbsp;</p>'
 
 // 문단당 색 앵커 1개, 섹션당 형광펜 최대 3개 (정보형 스펙 §9.6).
 const MAX_HL_PER_SECTION = 3
@@ -120,7 +126,10 @@ export function renderToHtml(article: string, preset: Preset = info): string {
   const out: string[] = []
   let hlInSection = 0
 
-  for (const b of blocks) {
+  for (const [i, b] of blocks.entries()) {
+    // 블록 사이 실제 간격 — 새 섹션(헤딩) 앞은 두 줄, 그 외엔 한 줄. 맨 앞은 없음.
+    if (i > 0) out.push(b.t === 'h' ? SPACER + '\n' + SPACER : SPACER)
+
     if (b.t === 'h') {
       hlInSection = 0
       out.push(
@@ -164,8 +173,7 @@ export function renderToHtml(article: string, preset: Preset = info): string {
       continue
     }
     if (b.t !== 'p') continue
-    // 문단 — 문장 사이는 <br> 한 번만. 문단·섹션 구분은 margin(문단 26px, 헤딩 44px)으로만 준다.
-    // (문장 사이도 <br> 두 번을 쓰면 문단 간격과 비슷해져 어디서 문단이 끊기는지 구분이 안 된다.)
+    // 문단 — 문장 사이는 <br> 한 번만. 문단·섹션 구분은 위에서 끼운 SPACER가 담당한다.
     const raw = b.lines.join('\n')
     const hasBold = /\*\*.+?\*\*/.test(raw)
     let html = bold(esc(raw)).replace(/\n/g, '<br>')
