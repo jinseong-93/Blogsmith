@@ -154,7 +154,10 @@ export function renderToHtml(article: string, preset: Preset = info): string {
       const tag = b.t
       out.push(
         `<${tag}>${b.items
-          .map((it) => `<li>${bold(esc(it))}</li>`)
+          .map(
+            (it) =>
+              `<li><span style="${preset.para.text}">${bold(esc(it))}</span></li>`,
+          )
           .join('')}</${tag}>`,
       )
       continue
@@ -199,7 +202,9 @@ export function renderToHtml(article: string, preset: Preset = info): string {
         html = html.replace(anchor, `<span style="${style}">${anchor}</span>`)
       }
     }
-    out.push(`<p style="${preset.para}">${html}</p>`)
+    out.push(
+      `<p style="${preset.para.wrap}"><span style="${preset.para.text}">${html}</span></p>`,
+    )
   }
   return out.join('\n')
 }

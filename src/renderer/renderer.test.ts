@@ -88,9 +88,19 @@ test('헤딩 바로 다음 문단은 스페이서 없이 붙는다 (그 섹션 �
   const afterHeadingTag = html.indexOf('</p>', idx) + '</p>'.length
   const rest = html.slice(afterHeadingTag).replace(/^\n/, '')
   assert.ok(
-    rest.startsWith('<p style="margin:0;line-height'),
+    rest.startsWith('<p style="margin:0"><span style="font-weight:400'),
     `헤딩 다음에 스페이서가 남아있음: ${rest.slice(0, 40)}`,
   )
+})
+
+test('문단은 span으로 감싸고 font-weight:400을 명시한다 (네이버가 <p> 맨텍스트에 기본 굵기를 씌우는 문제 방지)', () => {
+  const html = renderToHtml(SAMPLE)
+  assert.match(html, /<p style="margin:0"><span style="font-weight:400;/)
+})
+
+test('리스트 항목도 span+font-weight:400으로 감싼다', () => {
+  const html = renderToHtml('- 항목 하나')
+  assert.match(html, /<li><span style="font-weight:400;[^"]*">항목 하나<\/span><\/li>/)
 })
 
 test('결정론 — 같은 원고는 같은 HTML', () => {

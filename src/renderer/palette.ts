@@ -6,10 +6,14 @@
 // 미리보기용 최소 여백만), 실제 간격은 index.ts가 빈 문단(SPACER)을 끼워 넣어 만든다.
 // 헤딩은 <h3> 대신 <p><span>으로 낸다 — h3도 span도 스타일은 똑같이 살지만, <p><span>이
 // 네이버가 자체 위젯으로 바꿔치기할 여지가 있는 시맨틱 태그를 피해서 더 안전하다.
+//
+// 문단도 마찬가지로 <p> 텍스트를 그대로 두지 않고 <span>으로 감싼다. <span> 없이 <p> 안에
+// 맨텍스트만 넣으면 네이버가 자기 기본 서식(두껍게 보임)을 적용해버린다(실측) — 그래서
+// font-weight:400을 span에 명시해 강제로 되돌린다.
 
 export type Preset = {
   heading: { wrap: string; text: string }
-  para: string // 문단 <p> 인라인 스타일 (행간·글자 크기 — 간격은 SPACER가 담당)
+  para: { wrap: string; text: string } // 문단 — text는 <span>에, wrap은 <p>에
   accent: string // 핵심 앵커 글자색
   highlights: string[] // 형광펜 배경색 후보 (변주로 골라 씀)
   quote: string // blockquote 인라인 스타일
@@ -21,7 +25,10 @@ export const info: Preset = {
     wrap: 'margin:0',
     text: 'font-size:23px;font-weight:700;color:#1a73c2;line-height:1.5',
   },
-  para: 'margin:0;line-height:1.9;font-size:16px',
+  para: {
+    wrap: 'margin:0',
+    text: 'font-weight:400;line-height:1.9;font-size:16px',
+  },
   accent: '#1a73c2',
   highlights: ['#e8f1fb', '#fff3bf', '#e9f7ef'],
   quote:
