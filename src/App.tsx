@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import { renderToHtml, renderToPlain } from './renderer/index.ts'
+import { findMediaInBody } from './renderer/lint.ts'
 import { attachCopyHandler, copyFormatted } from './clipboard.ts'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
@@ -44,7 +45,22 @@ const intentLabel = (slug: string) =>
   INTENTS.find((i) => i.slug === slug)?.label.split(' — ')[0] ?? slug
 type Usage = { input_tokens: number; output_tokens: number }
 type SourceResult = { items: SourceItem[]; model: string; usage: Usage }
-type ExtractResult = { title: string | null; text: string; length: number }
+type ExtractResult = {
+  title: string | null
+  text: string
+  length: number
+  site?: string | null // og:site_name 매체명 (재배포 전 캐시엔 없음)
+  published?: string | null
+}
+
+// 입력 태그 [출처n: 매체명 날짜] — 콘텐츠 스펙 v0.6 3.2. 출처1 = 주 출처.
+// URL은 넣지 않는다 — 매체명 없이 URL만 주던 때 모델이 도메인(hidomin.com)을 "하이도민"으로 음역해 본문에 썼음.
+const siteOf = (ex: ExtractResult, u: string) =>
+  ex.site || new URL(u).hostname.replace(/^www\./, '')
+function sourceTag(n: number, ex: ExtractResult, u: string): string {
+  const date = ex.published?.slice(0, 10)
+  return `[출처${n}: ${siteOf(ex, u)}${date ? ` ${date}` : ''}]`
+}
 type TitlesResult = { titles: string[]; model: string; usage: Usage }
 type GenerateResult = {
   article: string
@@ -107,6 +123,7 @@ function App() {
   const [error, setError] = useState('')
   const [source, setSource] = useState<ExtractResult | null>(null)
   const [result, setResult] = useState<GenerateResult | null>(null)
+  const [media, setMedia] = useState<string[]>([]) // 이번 생성에 쓴 출처 매체명 — 본문 잔존 검사용
   const [view, setView] = useState<'preview' | 'raw'>('preview')
   const [copied, setCopied] = useState(false)
   const previewRef = useRef<HTMLDivElement>(null)
@@ -114,6 +131,7 @@ function App() {
   // 미리보기 HTML/평문 — 원고가 바뀔 때만 새로 렌더
   const html = result ? renderToHtml(result.article) : ''
   const plain = result ? renderToPlain(result.article) : ''
+  const mediaInBody = result ? findMediaInBody(result.article, media) : []
 
   // 드래그 + Ctrl+C 도 서식째 복사되게 copy 이벤트 가로채기
   useEffect(() => {
@@ -221,21 +239,22 @@ function App() {
       const main = await ensureExtract(url)
 
       // 참고 URL은 선택 — 추출 실패하면 건너뛰고 계속
-      const refs: { url: string; text: string }[] = []
+      const refs: { url: string; ex: ExtractResult }[] = []
       const skipped: string[] = []
       for (const r of [ref1, ref2].map((s) => s.trim()).filter(Boolean)) {
         try {
-          refs.push({ url: r, text: (await ensureExtract(r)).text })
+          refs.push({ url: r, ex: await ensureExtract(r) })
         } catch {
           skipped.push(r)
         }
       }
 
       const combined = [
-        `[주 출처] ${url}\n${main.text}`,
-        ...refs.map((r, i) => `[참고 ${i + 1}] ${r.url}\n${r.text}`),
+        `${sourceTag(1, main, url)}\n${main.text}`,
+        ...refs.map((r, i) => `${sourceTag(i + 2, r.ex, r.url)}\n${r.ex.text}`),
       ].join('\n\n---\n\n')
       setSource({ ...main, text: combined, length: combined.length })
+      setMedia([siteOf(main, url), ...refs.map((r) => siteOf(r.ex, r.url))])
       if (skipped.length) {
         setError(`참고 URL ${skipped.length}개는 본문 추출 실패로 제외됨`)
       }
@@ -422,6 +441,12 @@ function App() {
             </span>
             <span>≈ ${usd(result.usage, result.model).toFixed(4)}</span>
           </div>
+          {mediaInBody.length > 0 && (
+            <p className="error">
+              ⚠ 본문에 매체명이 남아 있어요: {mediaInBody.join(', ')} — 붙여넣기 전에 "보도에 따르면" 등으로
+              고쳐 주세요 (맨 아래 "출처:" 줄은 괜찮아요)
+            </p>
+          )}
           <div className="view-toggle">
             <button
               className={view === 'preview' ? '' : 'ghost'}

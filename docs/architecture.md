@@ -12,9 +12,11 @@
                 출력: 스타일 없는 구조화 텍스트 (## 소제목, ** 강조만)
         ↓
 [렌더 레이어]   규칙 엔진 (src/renderer) — 구조를 받아 결정론적으로 서식 HTML 변환. [1.6 완료]
-                `renderToHtml(article)`: ##→h3, **→b, 표/인용/리스트, 문단당 색 앵커 1개,
-                섹션당 형광펜 ≤3(스펙 §9.6), 시드 RNG(원고 해시)로 변주. 전부 인라인 style
+                `renderToHtml(article)`: 서식 매핑 스펙 v0.2 규격. ##→큰 볼드 span + 앞에 <hr>,
+                **→b(섹션당 ≤3), 🔍 결론부터 본문→blockquote(인용 전체 ≤2·연속 금지), 표/리스트,
+                근거 태그(참고1 등)·"Note:" 메모 줄 제거. 색은 소제목 1색만, 형광펜·색 앵커 없음. 전부 인라인 style
                 (네이버가 class·<style> 제거). 장르 프리셋 `palette.ts`(정보형=파랑 계열).
+                `lint.ts` `findMediaInBody`: 본문(하단 "출처:" 줄 제외)에 남은 출처 매체명 → UI 경고만(자동 치환 없음).
         ↓
 [클립보드 레이어]  완성 HTML을 text/html + text/plain 으로 클립보드에 얹기.
                 미리보기 요소의 copy 이벤트를 가로챈다. (네이버 커스텀 MIME 불필요 — 실측 확인)
@@ -45,11 +47,11 @@
 | 함수 | 역할 | 상태 |
 |---|---|---|
 | health | 배포·기동 확인용 (`verify_jwt=false`, import 0개) | 배포됨 2026-09-07 |
-| extract | URL → 기사 본문 평문 추출 (`@extractus/article-extractor`, `verify_jwt=true`) | 배포됨 2026-09-07 |
+| extract | URL → 기사 본문 평문 추출 + 매체명 `site`(`og:site_name`, 없으면 도메인). HTML은 직접 fetch → `extractFromHtml`(`@extractus/article-extractor`), `verify_jwt=true` | 배포됨 2026-09-07 · `site` 추가 재배포 2026-09-13 |
 | source | 동아일보 `total.xml` RSS → **Haiku 4.5**로 키워드 5개 + 유입 등급(A/B/C) + 주 출처 URL + 의도 유형(6종). 스펙 v0.3 §2(유입 공식·등급·롱테일). A등급 먼저 정렬. `verify_jwt=true`. ~10초·~$0.018 | 배포됨 2026-09-09 |
 | related | 키워드 → `web_search_20250305`(basic, 1회)로 같은 주제 언론사·공공기관 기사 URL 최대 2개. 개인 블로그·카페·지식인·위키 도메인은 코드에서 차단. **Haiku 4.5**, `verify_jwt=true`. ~6초·~$0.023 | 배포됨 2026-09-09 |
 | titles | 키워드+출처본문(앞 2000자) → 네이버 노출용 정보형 제목 3개. **Haiku 4.5**, `verify_jwt=true`. ~4초·~$0.001 | 배포됨 2026-09-09 |
-| generate | 키워드+제목+의도유형+출처본문 → 원고. **`claude-sonnet-5`**(품질 게이트), `verify_jwt=true`. 출처본문은 프론트가 주 출처+참고 URL 최대 3개를 `[주 출처]`/`[참고 N]` 라벨로 합쳐 전달. ~40초·~$0.044 | 배포됨 2026-09-08 (관통 확인 완료) |
+| generate | 키워드+제목+의도유형+출처본문 → 원고. **`claude-sonnet-5`**(품질 게이트), `verify_jwt=true`. 출처본문은 프론트가 주 출처+참고 URL 최대 3개를 `[출처n: 매체명 날짜]` 태그(출처1=주 출처, 스펙 v0.6 3.2)로 합쳐 전달. ~40초·~$0.044 | 배포됨 2026-09-08 (관통 확인 완료) · 프롬프트 v0.6 재배포 2026-09-13 |
 | _shared | `prompts.ts`(공통+의도 6종 조립 + `INTENT_GUIDE` 분류 가이드) / `cors.ts`(브라우저 호출) | 완료 |
 
 **소싱(discovery) 방식**: "지금 뭐가 화제인가"는 쿼리가 아니라 피드가 필요 →
@@ -62,7 +64,7 @@
 구글 뉴스 RSS 검색은 결과는 좋으나 URL이 `news.google.com` 리다이렉트(protobuf 토큰)라 해석 불가로 미채택.
 
 **다중 출처 조립**: 프론트가 주 출처 1 + 참고 최대 2개를 각각 `extract`(url별 캐시) 후
-`[주 출처]`/`[참고 N]` 라벨로 이어붙여 `generate`의 `source_text` 하나로 전달(백엔드 무변경).
+`[출처n: 매체명 날짜]` 태그(출처1=주 출처, 매체명=`extract`의 `site`)로 이어붙여 `generate`의 `source_text` 하나로 전달.
 
 ## 5. 데이터 모델 (Supabase / Postgres)
 

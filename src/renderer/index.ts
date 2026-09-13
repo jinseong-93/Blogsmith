@@ -1,5 +1,5 @@
 // 규칙 엔진 (렌더 레이어) — 구조화 텍스트(##, **, 표, > ) → 네이버용 서식 HTML.
-// 설계문서 §4.1. 색·형광펜은 코드 규칙으로만 입힌다. 네이버가 class·<style>를 지우므로 전부 인라인 style.
+// 규격: `네이버-서식-매핑-규칙엔진-스펙-v0.2.md`. 색은 소제목 1색만, 강조는 볼드만. 네이버가 class·<style>를 지우므로 전부 인라인 style.
 //
 // 네이버 실측(2026-09-11): 붙여넣기 시 span의 color·font-size·background는 살아남지만
 // <p>/<h*>의 margin은 네이버가 자체 블록 간격으로 덮어써 버려서 안 먹는다(진단 페이지로 확인).
@@ -8,33 +8,25 @@ import { info, type Preset } from './palette.ts'
 
 const SPACER = '<p>&nbsp;</p>'
 
-// 문단당 색 앵커 1개, 섹션당 형광펜 최대 3개 (정보형 스펙 §9.6).
-const MAX_HL_PER_SECTION = 3
+// 섹션당 볼드 최대 3개, 초과분은 볼드 해제 (스펙 §5).
+const MAX_BOLD_PER_SECTION = 3
+// blockquote는 🔍 결론부터 포함 전체 2곳까지, 연속 금지 (스펙 §3.1).
+const MAX_QUOTES = 2
 
-// 숫자+단위 / 날짜 — 문단에서 첫 1개만 색 강조 대상.
-const ANCHOR =
-  /\d{4}년\s*\d{1,2}월(?:\s*\d{1,2}일)?|\d[\d,]*(?:\.\d+)?\s*(?:%|퍼센트|원|억원?|만원?|천원|명|건|개|가지|일간|일째|년|개월|주|시간|분|초|배|포인트|위|호|㎡|평|㎞|km|kg|톤|℃|도)/
+// 원고에 남으면 안 되는 근거 추적 태그 — (참고1)·(주 출처)·[출처1: 매체 날짜]·[주 출처]·[참고 N] (스펙 §5).
+const REF_TAG =
+  /[ \t]*(?:\((?:참고\s*\d+|주\s*출처)\)|\[(?:출처\s*\d+[^\]\n]*|참고\s*\d+|주\s*출처)\])/g
+
+// 원고 밖 메모 줄 — "Note: 참고 매체로 …" 같은 모델의 부연. 줄째 삭제 (콘텐츠 스펙 v0.6 3.6).
+const NOTE_LINE = /^[ \t]*(?:\*\*)?Note\s*[:：].*(?:\n|$)/gim
+
+// 근거 태그·메모 줄 제거 — html·plain 공통 전처리.
+function clean(article: string): string {
+  return article.replace(REF_TAG, '').replace(NOTE_LINE, '')
+}
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
-// 문자열 해시 → 시드. 같은 원고 = 같은 서식, 다른 원고 = 다른 변주(자동생성 티 감소).
-function seedOf(s: string): number {
-  let h = 2166136261
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i)
-    h = Math.imul(h, 16777619)
-  }
-  return h >>> 0
-}
-function mulberry32(a: number): () => number {
-  return () => {
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
 }
 
 type Block =
@@ -115,37 +107,73 @@ function parseBlocks(src: string): Block[] {
   return blocks
 }
 
-// ** 강조 → <b>. 텍스트는 먼저 escape 된 상태로 들어온다.
+// 🔍 결론부터 섹션의 문단·인용을 blockquote 하나로 합친다. 제목은 소제목 그대로 박스 밖 (스펙 §3.2).
+function wrapConclusion(blocks: Block[]): Block[] {
+  const res: Block[] = []
+  let inConclusion = false
+  for (const b of blocks) {
+    if (b.t === 'h') inConclusion = b.text.includes('결론부터')
+    if (inConclusion && (b.t === 'p' || b.t === 'quote')) {
+      const last = res[res.length - 1]
+      if (last?.t === 'quote') last.lines.push(...b.lines)
+      else res.push({ t: 'quote', lines: [...b.lines] })
+      continue
+    }
+    res.push(b)
+  }
+  return res
+}
+
+// ** 강조 → <b>. 텍스트는 먼저 escape 된 상태로 들어온다. 소제목용 — 상한을 세지 않는다.
 function bold(s: string): string {
   return s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
 }
 
 export function renderToHtml(article: string, preset: Preset = info): string {
-  const rnd = mulberry32(seedOf(article))
-  const blocks = parseBlocks(article)
+  const blocks = wrapConclusion(parseBlocks(clean(article)))
   const out: string[] = []
-  let hlInSection = 0
+  let boldLeft = MAX_BOLD_PER_SECTION
+  let quotes = 0
+  // 직전에 낸 본문 블록 종류 — 소제목은 건너뛴다(소제목만 사이에 있어도 인용 "연속"으로 본다).
+  let lastBody: Block['t'] | undefined
+
+  // 본문용 — 섹션 볼드 상한을 넘은 ** 는 마커만 벗긴다.
+  const fmt = (s: string) =>
+    esc(s).replace(/\*\*(.+?)\*\*/g, (_, t: string) =>
+      boldLeft-- > 0 ? `<b>${t}</b>` : t,
+    )
+  const para = (lines: string[]) =>
+    `<p style="${preset.para.wrap}"><span style="${preset.para.text}">${fmt(lines.join('\n')).replace(/\n/g, '<br>')}</span></p>`
 
   for (const [i, b] of blocks.entries()) {
-    // 블록 사이 실제 간격 — 새 섹션(헤딩) 앞은 두 줄, 헤딩 바로 다음(그 섹션 첫 문단)은 0,
+    // 블록 사이 실제 간격 — 새 섹션(헤딩) 앞은 두 줄 사이에 구분선, 헤딩 바로 다음(그 섹션 첫 문단)은 0,
     // 그 외 문단·문단 사이는 한 줄. 맨 앞은 없음.
     const prev = blocks[i - 1]
     if (i > 0) {
-      if (b.t === 'h') out.push(SPACER + '\n' + SPACER)
+      if (b.t === 'h') out.push(SPACER + '\n<hr>\n' + SPACER)
       else if (prev?.t !== 'h') out.push(SPACER)
     }
 
     if (b.t === 'h') {
-      hlInSection = 0
+      boldLeft = MAX_BOLD_PER_SECTION
       out.push(
         `<p style="${preset.heading.wrap}"><span style="${preset.heading.text}">${bold(esc(b.text))}</span></p>`,
       )
       continue
     }
+    const kind = lastBody
+    lastBody = b.t
     if (b.t === 'quote') {
+      if (quotes >= MAX_QUOTES || kind === 'quote') {
+        // 상한 초과·연속 인용은 일반 문단으로 강등
+        lastBody = 'p'
+        out.push(para(b.lines))
+        continue
+      }
+      quotes++
       out.push(
         `<blockquote style="${preset.quote}">${b.lines
-          .map((l) => bold(esc(l)))
+          .map((l) => fmt(l))
           .join('<br>')}</blockquote>`,
       )
       continue
@@ -156,7 +184,7 @@ export function renderToHtml(article: string, preset: Preset = info): string {
         `<${tag}>${b.items
           .map(
             (it) =>
-              `<li><span style="${preset.para.text}">${bold(esc(it))}</span></li>`,
+              `<li><span style="${preset.para.text}">${fmt(it)}</span></li>`,
           )
           .join('')}</${tag}>`,
       )
@@ -165,13 +193,13 @@ export function renderToHtml(article: string, preset: Preset = info): string {
     if (b.t === 'table') {
       const [head, ...body] = b.rows
       const th = head
-        .map((c) => `<th style="${preset.table.th}">${bold(esc(c))}</th>`)
+        .map((c) => `<th style="${preset.table.th}">${fmt(c)}</th>`)
         .join('')
       const rows = body
         .map(
           (r) =>
             `<tr>${r
-              .map((c) => `<td style="${preset.table.td}">${bold(esc(c))}</td>`)
+              .map((c) => `<td style="${preset.table.td}">${fmt(c)}</td>`)
               .join('')}</tr>`,
         )
         .join('')
@@ -182,36 +210,14 @@ export function renderToHtml(article: string, preset: Preset = info): string {
     }
     if (b.t !== 'p') continue
     // 문단 — 문장 사이는 <br> 한 번만. 문단·섹션 구분은 위에서 끼운 SPACER가 담당한다.
-    const raw = b.lines.join('\n')
-    const hasBold = /\*\*.+?\*\*/.test(raw)
-    let html = bold(esc(raw)).replace(/\n/g, '<br>')
-
-    // ** 강조가 없는 문단만 앵커 1개 색 강조 (문단당 강조 1개 규칙)
-    if (!hasBold) {
-      const m = html.match(ANCHOR)
-      if (m) {
-        const anchor = m[0]
-        const highlight =
-          hlInSection < MAX_HL_PER_SECTION && rnd() < 0.55
-        // 형광펜 붙는 소수만 굵게. 나머지 색 전용 앵커는 굵기 없이 — 문단이 많은 원고에서
-        // 숫자마다 굵어져 "전부 다 볼드"로 보이는 걸 막는다.
-        const style = highlight
-          ? `color:${preset.accent};font-weight:700;background-color:${preset.highlights[Math.floor(rnd() * preset.highlights.length)]}`
-          : `color:${preset.accent}`
-        if (highlight) hlInSection++
-        html = html.replace(anchor, `<span style="${style}">${anchor}</span>`)
-      }
-    }
-    out.push(
-      `<p style="${preset.para.wrap}"><span style="${preset.para.text}">${html}</span></p>`,
-    )
+    out.push(para(b.lines))
   }
   return out.join('\n')
 }
 
-// 클립보드 text/plain 용 — 마크다운 마커 제거한 평문.
+// 클립보드 text/plain 용 — 마크다운 마커·근거 태그·메모 줄 제거한 평문.
 export function renderToPlain(article: string): string {
-  return article
+  return clean(article)
     .replace(/^#{2,3}\s+/gm, '')
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/^>\s?/gm, '')

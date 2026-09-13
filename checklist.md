@@ -30,6 +30,23 @@
 - [x] 1.6 규칙 엔진 (`src/renderer`) + 강조 밀도 상한 self-check
       `renderToHtml(article)` — ##→h3, **→b, 표/인용/리스트, 문단당 색 앵커 1개, 섹션당 형광펜 ≤3,
       시드 RNG 변주, 전부 인라인 style. `renderer.test.ts` 8케이스(`npm test`). App에 미리보기/원문 토글.
+- [x] 1.6b 규칙 엔진을 서식 매핑 스펙 v0.2(`네이버-서식-매핑-규칙엔진-스펙-v0.2.md`)에 맞춤
+  - [x] 색 앵커·형광펜·시드 RNG 제거 (§6 — 강조는 볼드만)
+  - [x] 소제목 앞 `<hr>` (글 맨 앞 제외)
+  - [x] 🔍 결론부터 섹션 본문 → blockquote (제목은 박스 밖, §3.2)
+  - [x] blockquote 전체 2곳까지, 연속 금지 → 초과·연속분은 일반 문단 (§3.1)
+  - [x] `**` 섹션당 3개 초과분 볼드 해제 (§5)
+  - [x] `(참고1)`·`[출처1: …]` 류 태그 제거 — html·plain 양쪽 (§5)
+  - [x] 테스트 교체·추가, `npm test`·build·lint 통과
+  - [x] DEVLOG·architecture.md·CLAUDE.md 문서 목록 갱신
+- [x] 1.6c 본문 매체명 노출·"Note:" 메모 줄 해결 (20대 취업 원고 실측 사고)
+  - [x] 콘텐츠 스펙 v0.6 — 본문 출처 주체는 기관·인물만, 매체명은 하단 한 줄 전용, 3.2↔3.6 우선순위, 원고 외 메모 금지
+  - [x] `extract`가 `og:site_name`으로 매체명(`site`) 반환 (없으면 도메인)
+  - [x] 입력 태그 `[주 출처]/[참고 N] URL` → `[출처n: 매체명 날짜]` (출처1 = 주 출처)
+  - [x] `prompts.ts` 공통 프롬프트를 v0.6에 맞춤
+  - [x] 안전망 — 렌더러에서 `Note:` 줄 제거, 본문 매체명 잔존 시 UI 경고
+  - [x] `npm test`·build·lint 통과, DEVLOG·architecture.md 갱신
+  - [x] `extract`·`generate` 재배포 (사용자 `supabase login` 필요)
 - [x] 1.7 클립보드 복사 (`src/clipboard.ts`) — 네이버 붙여넣기 확인
       "서식째 복사" 버튼(`navigator.clipboard.write`, text/html+text/plain) + 미리보기 copy 이벤트 가로채기.
       네이버 실제 붙여넣기 육안 확인은 사용자 몫(원고 생성 비용).
