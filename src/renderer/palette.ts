@@ -1,5 +1,6 @@
-// 정보형 장르 스타일 프리셋 — 색·형광펜·간격만 여기서 바꾸면 톤이 통째로 바뀐다(프롬프트 무관).
+// 정보형 장르 스타일 프리셋 — 색·간격만 여기서 바꾸면 톤이 통째로 바뀐다(프롬프트 무관).
 // 설계문서 §4.1: 규칙 엔진을 장르별 프리셋으로 둔다. 정보형 = 차분한 파랑 계열.
+// 서식 매핑 스펙 v0.2 §6: 색은 소제목용 1색만, 본문 색 강조·형광펜은 쓰지 않는다.
 //
 // 네이버 실측(2026-09-11, 진단 페이지): span의 color·font-size·background-color는 살아남지만
 // <p>/<h*>의 margin은 네이버가 무시한다. 그래서 margin은 거의 0에 가깝게 두고(우리 자체
@@ -14,8 +15,6 @@
 export type Preset = {
   heading: { wrap: string; text: string }
   para: { wrap: string; text: string } // 문단 — text는 <span>에, wrap은 <p>에
-  accent: string // 핵심 앵커 글자색
-  highlights: string[] // 형광펜 배경색 후보 (변주로 골라 씀)
   quote: string // blockquote 인라인 스타일
   table: { wrap: string; th: string; td: string }
 }
@@ -29,8 +28,6 @@ export const info: Preset = {
     wrap: 'margin:0',
     text: 'font-weight:400;line-height:1.9;font-size:16px',
   },
-  accent: '#1a73c2',
-  highlights: ['#e8f1fb', '#fff3bf', '#e9f7ef'],
   quote:
     'margin:0;padding:14px 18px;border-left:3px solid #1a73c2;background:#f6f9fc;color:#333;line-height:1.9',
   table: {

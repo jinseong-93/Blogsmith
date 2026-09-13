@@ -32,44 +32,13 @@ test('## → 소제목(p+span, 네이버가 h1~h6을 정규화해서 h태그 대
   assert.ok(!html.includes('<h1') && !html.includes('<h3'))
 })
 
-test('숫자+단위 문단 → 색 앵커 1개', () => {
+test('본문엔 색·형광펜 강조가 없다 — 색은 소제목 1색만 (스펙 §6)', () => {
   const html = renderToHtml(SAMPLE)
-  assert.match(html, /<span style="color:#1a73c2[^"]*">0\.71%<\/span>/)
-})
-
-test('형광펜 없는 색 앵커는 굵지 않다 (숫자 많은 원고에서 전체가 볼드로 보이는 문제 방지)', () => {
-  const html = renderToHtml(SAMPLE)
-  const plainAnchors = html.match(/<span style="color:#1a73c2">[^<]+<\/span>/g) ?? []
-  const boldAnchors = html.match(/<span style="color:#1a73c2;font-weight:700[^"]*">/g) ?? []
-  // 최소 하나는 순수 색상만(굵기 없음)이어야 한다 — 전부 굵어지면 회귀.
-  assert.ok(plainAnchors.length + boldAnchors.length > 0)
-  for (const span of boldAnchors) {
-    assert.match(span, /background-color:/) // 굵은 건 형광펜 붙은 것뿐
-  }
-})
-
-test('문단당 색 span 최대 1개', () => {
-  const html = renderToHtml(SAMPLE)
-  for (const p of html.match(/<p [^>]*>[\s\S]*?<\/p>/g) ?? []) {
-    const spans = (p.match(/<span style="color:#1a73c2/g) ?? []).length
-    assert.ok(spans <= 1, `문단에 색 span ${spans}개: ${p}`)
-  }
-})
-
-test('** 강조 있는 문단은 색 span 안 붙음', () => {
-  const html = renderToHtml(SAMPLE)
-  const boldPara = (html.match(/<p [^>]*>[\s\S]*?<\/p>/g) ?? []).find((p) =>
-    p.includes('<b>첫째'),
-  )
-  assert.ok(boldPara)
-  assert.ok(!boldPara.includes('color:#1a73c2'))
-})
-
-test('섹션당 형광펜(background) 최대 3개', () => {
-  const html = renderToHtml(SAMPLE)
-  for (const section of html.split(/font-size:23px/)) {
-    const hl = (section.match(/background-color:/g) ?? []).length
-    assert.ok(hl <= 3, `섹션에 형광펜 ${hl}개`)
+  assert.ok(!html.includes('background-color'))
+  assert.ok(!html.includes('<span style="color'))
+  assert.ok(!html.includes('<mark'))
+  for (const span of html.match(/<span style="font-weight:400[^"]*">/g) ?? []) {
+    assert.ok(!span.includes('color'), `본문 span에 색: ${span}`)
   }
 })
 
@@ -77,14 +46,19 @@ test('블록 사이는 빈 문단 스페이서로 띄운다 (네이버가 margin
   const html = renderToHtml(SAMPLE)
   const spacers = (html.match(/<p>&nbsp;<\/p>/g) ?? []).length
   assert.ok(spacers > 0)
-  // 헤딩(## ) 앞은 스페이서 2개 — 첫 블록 제외 헤딩 3개 중 첫 번째만 문단 뒤가 아니라 맨 위라 실제로
-  // "헤딩 앞" 전환이 일어나는 지점은 이 샘플에서 3곳(🔍 결론부터/원인은.../요약 앞).
-  assert.match(html, /(<p>&nbsp;<\/p>\n){2}<p style="margin:0"><span style="font-size:23px/)
+  // 헤딩(## ) 앞은 스페이서 2개 사이에 구분선 — 이 샘플에서 3곳(🔍 결론부터/원인은.../요약 앞).
+  assert.match(html, /<p>&nbsp;<\/p>\n<hr>\n<p>&nbsp;<\/p>\n<p style="margin:0"><span style="font-size:23px/)
+})
+
+test('소제목 앞에 <hr> — 글 맨 앞 제목엔 없음 (스펙 §5)', () => {
+  const html = renderToHtml(SAMPLE)
+  assert.ok(html.startsWith('<p style="margin:0"><span style="font-size:23px'))
+  assert.equal((html.match(/<hr>/g) ?? []).length, 3)
 })
 
 test('헤딩 바로 다음 문단은 스페이서 없이 붙는다 (그 섹션 첫 문단)', () => {
   const html = renderToHtml(SAMPLE)
-  const idx = html.indexOf('🔍 결론부터')
+  const idx = html.indexOf('원인은 세 가지예요')
   const afterHeadingTag = html.indexOf('</p>', idx) + '</p>'.length
   const rest = html.slice(afterHeadingTag).replace(/^\n/, '')
   assert.ok(
@@ -113,6 +87,46 @@ test('표 → table', () => {
   assert.match(html, /<table style=/)
   assert.match(html, /<th style="[^"]+">품목<\/th>/)
   assert.match(html, /<td style="[^"]+">2380원<\/td>/)
+})
+
+test('🔍 결론부터 — 제목은 박스 밖 소제목, 본문만 blockquote (스펙 §3.2)', () => {
+  const html = renderToHtml(SAMPLE)
+  assert.match(
+    html,
+    /<span style="font-size:23px[^"]*">🔍 결론부터<\/span><\/p>\n<blockquote style="[^"]+">코스피는 [^<]+<br>장중에는 [^<]+<br>지난달 [^<]+<\/blockquote>/,
+  )
+  assert.equal((html.match(/<blockquote/g) ?? []).length, 1)
+})
+
+test('인용은 결론부터 포함 전체 2곳까지 — 초과분은 일반 문단 (스펙 §3.1)', () => {
+  const md = '## 🔍 결론부터\n\n핵심 답\n\n## 본문\n\n문단 하나\n\n> 인용 A\n\n문단 둘\n\n> 인용 B'
+  const html = renderToHtml(md)
+  assert.equal((html.match(/<blockquote/g) ?? []).length, 2)
+  assert.match(html, /<blockquote[^>]*>인용 A<\/blockquote>/)
+  assert.match(html, /<span style="font-weight:400[^"]*">인용 B<\/span>/)
+})
+
+test('인용 연속 금지 — 사이에 소제목만 있어도 뒤쪽은 일반 문단 (스펙 §3.1)', () => {
+  const html = renderToHtml('## 🔍 결론부터\n\n핵심 답\n\n## 반응\n\n> 바로 인용')
+  assert.equal((html.match(/<blockquote/g) ?? []).length, 1)
+  assert.match(html, /<span style="font-weight:400[^"]*">바로 인용<\/span>/)
+})
+
+test('볼드는 섹션당 3개까지 — 초과분은 마커만 벗긴다, 새 섹션에서 리셋 (스펙 §5)', () => {
+  const md = '## 가\n\n**1** **2**\n\n- **3**\n- **4**\n\n## 나\n\n**5**'
+  const html = renderToHtml(md)
+  assert.equal((html.match(/<b>/g) ?? []).length, 4)
+  assert.ok(html.includes('<b>3</b>') && !html.includes('<b>4</b>') && html.includes('<b>5</b>'))
+  assert.ok(!html.includes('**'))
+})
+
+test('근거 추적 태그 제거 — html·plain 양쪽 (스펙 §5)', () => {
+  const md = '상승했어요 (참고1). 보도예요[출처2: 동아일보 2026-09-08] [주 출처] (주 출처) [참고 3]\n\n출처: 동아일보 외'
+  for (const out of [renderToHtml(md), renderToPlain(md)]) {
+    assert.ok(!/참고|주 출처|출처2/.test(out), out)
+    assert.ok(out.includes('상승했어요. 보도예요'))
+    assert.ok(out.includes('출처: 동아일보 외'))
+  }
 })
 
 test('renderToPlain — 마커 제거', () => {

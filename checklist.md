@@ -30,6 +30,15 @@
 - [x] 1.6 규칙 엔진 (`src/renderer`) + 강조 밀도 상한 self-check
       `renderToHtml(article)` — ##→h3, **→b, 표/인용/리스트, 문단당 색 앵커 1개, 섹션당 형광펜 ≤3,
       시드 RNG 변주, 전부 인라인 style. `renderer.test.ts` 8케이스(`npm test`). App에 미리보기/원문 토글.
+- [x] 1.6b 규칙 엔진을 서식 매핑 스펙 v0.2(`네이버-서식-매핑-규칙엔진-스펙-v0.2.md`)에 맞춤
+  - [x] 색 앵커·형광펜·시드 RNG 제거 (§6 — 강조는 볼드만)
+  - [x] 소제목 앞 `<hr>` (글 맨 앞 제외)
+  - [x] 🔍 결론부터 섹션 본문 → blockquote (제목은 박스 밖, §3.2)
+  - [x] blockquote 전체 2곳까지, 연속 금지 → 초과·연속분은 일반 문단 (§3.1)
+  - [x] `**` 섹션당 3개 초과분 볼드 해제 (§5)
+  - [x] `(참고1)`·`[출처1: …]` 류 태그 제거 — html·plain 양쪽 (§5)
+  - [x] 테스트 교체·추가, `npm test`·build·lint 통과
+  - [x] DEVLOG·architecture.md·CLAUDE.md 문서 목록 갱신
 - [x] 1.7 클립보드 복사 (`src/clipboard.ts`) — 네이버 붙여넣기 확인
       "서식째 복사" 버튼(`navigator.clipboard.write`, text/html+text/plain) + 미리보기 copy 이벤트 가로채기.
       네이버 실제 붙여넣기 육안 확인은 사용자 몫(원고 생성 비용).
