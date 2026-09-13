@@ -17,6 +17,14 @@ const MAX_QUOTES = 2
 const REF_TAG =
   /[ \t]*(?:\((?:참고\s*\d+|주\s*출처)\)|\[(?:출처\s*\d+[^\]\n]*|참고\s*\d+|주\s*출처)\])/g
 
+// 원고 밖 메모 줄 — "Note: 참고 매체로 …" 같은 모델의 부연. 줄째 삭제 (콘텐츠 스펙 v0.6 3.6).
+const NOTE_LINE = /^[ \t]*(?:\*\*)?Note\s*[:：].*(?:\n|$)/gim
+
+// 근거 태그·메모 줄 제거 — html·plain 공통 전처리.
+function clean(article: string): string {
+  return article.replace(REF_TAG, '').replace(NOTE_LINE, '')
+}
+
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
@@ -122,7 +130,7 @@ function bold(s: string): string {
 }
 
 export function renderToHtml(article: string, preset: Preset = info): string {
-  const blocks = wrapConclusion(parseBlocks(article.replace(REF_TAG, '')))
+  const blocks = wrapConclusion(parseBlocks(clean(article)))
   const out: string[] = []
   let boldLeft = MAX_BOLD_PER_SECTION
   let quotes = 0
@@ -207,10 +215,9 @@ export function renderToHtml(article: string, preset: Preset = info): string {
   return out.join('\n')
 }
 
-// 클립보드 text/plain 용 — 마크다운 마커·근거 태그 제거한 평문.
+// 클립보드 text/plain 용 — 마크다운 마커·근거 태그·메모 줄 제거한 평문.
 export function renderToPlain(article: string): string {
-  return article
-    .replace(REF_TAG, '')
+  return clean(article)
     .replace(/^#{2,3}\s+/gm, '')
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/^>\s?/gm, '')

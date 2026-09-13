@@ -44,8 +44,8 @@
   - [x] `extract`가 `og:site_name`으로 매체명(`site`) 반환 (없으면 도메인)
   - [x] 입력 태그 `[주 출처]/[참고 N] URL` → `[출처n: 매체명 날짜]` (출처1 = 주 출처)
   - [x] `prompts.ts` 공통 프롬프트를 v0.6에 맞춤
-  - [ ] 안전망 — 렌더러에서 `Note:` 줄 제거, 본문 매체명 잔존 시 UI 경고
-  - [ ] `npm test`·build·lint 통과, DEVLOG·architecture.md 갱신
+  - [x] 안전망 — 렌더러에서 `Note:` 줄 제거, 본문 매체명 잔존 시 UI 경고
+  - [x] `npm test`·build·lint 통과, DEVLOG·architecture.md 갱신
   - [ ] `extract`·`generate` 재배포 (사용자 `supabase login` 필요)
 - [x] 1.7 클립보드 복사 (`src/clipboard.ts`) — 네이버 붙여넣기 확인
       "서식째 복사" 버튼(`navigator.clipboard.write`, text/html+text/plain) + 미리보기 copy 이벤트 가로채기.

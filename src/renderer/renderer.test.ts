@@ -135,3 +135,12 @@ test('renderToPlain — 마커 제거', () => {
     '제목\n\n굵게 텍스트\n인용',
   )
 })
+
+test('"Note:" 메모 줄은 통째로 삭제 — html·plain 양쪽 (콘텐츠 스펙 v0.6 3.6)', () => {
+  const md = '본문이에요.\n\n출처: 동아일보 외\nNote: 참고 매체로 하이도민, 비즈니스포스트 인용'
+  for (const out of [renderToHtml(md), renderToPlain(md)]) {
+    assert.ok(!out.includes('Note') && !out.includes('하이도민'), out)
+    assert.ok(out.includes('출처: 동아일보 외'))
+  }
+  assert.equal(renderToPlain(md), '본문이에요.\n\n출처: 동아일보 외')
+})
