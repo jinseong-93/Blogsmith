@@ -47,11 +47,11 @@
 | 함수 | 역할 | 상태 |
 |---|---|---|
 | health | 배포·기동 확인용 (`verify_jwt=false`, import 0개) | 배포됨 2026-09-07 |
-| extract | URL → 기사 본문 평문 추출 + 매체명 `site`(`og:site_name`, 없으면 도메인). HTML은 직접 fetch → `extractFromHtml`(`@extractus/article-extractor`), `verify_jwt=true` | 배포됨 2026-09-07 · `site` 추가분 재배포 대기(2026-09-13) |
+| extract | URL → 기사 본문 평문 추출 + 매체명 `site`(`og:site_name`, 없으면 도메인). HTML은 직접 fetch → `extractFromHtml`(`@extractus/article-extractor`), `verify_jwt=true` | 배포됨 2026-09-07 · `site` 추가 재배포 2026-09-13 |
 | source | 동아일보 `total.xml` RSS → **Haiku 4.5**로 키워드 5개 + 유입 등급(A/B/C) + 주 출처 URL + 의도 유형(6종). 스펙 v0.3 §2(유입 공식·등급·롱테일). A등급 먼저 정렬. `verify_jwt=true`. ~10초·~$0.018 | 배포됨 2026-09-09 |
 | related | 키워드 → `web_search_20250305`(basic, 1회)로 같은 주제 언론사·공공기관 기사 URL 최대 2개. 개인 블로그·카페·지식인·위키 도메인은 코드에서 차단. **Haiku 4.5**, `verify_jwt=true`. ~6초·~$0.023 | 배포됨 2026-09-09 |
 | titles | 키워드+출처본문(앞 2000자) → 네이버 노출용 정보형 제목 3개. **Haiku 4.5**, `verify_jwt=true`. ~4초·~$0.001 | 배포됨 2026-09-09 |
-| generate | 키워드+제목+의도유형+출처본문 → 원고. **`claude-sonnet-5`**(품질 게이트), `verify_jwt=true`. 출처본문은 프론트가 주 출처+참고 URL 최대 3개를 `[출처n: 매체명 날짜]` 태그(출처1=주 출처, 스펙 v0.6 3.2)로 합쳐 전달. ~40초·~$0.044 | 배포됨 2026-09-08 (관통 확인 완료) · 프롬프트 v0.6 재배포 대기(2026-09-13) |
+| generate | 키워드+제목+의도유형+출처본문 → 원고. **`claude-sonnet-5`**(품질 게이트), `verify_jwt=true`. 출처본문은 프론트가 주 출처+참고 URL 최대 3개를 `[출처n: 매체명 날짜]` 태그(출처1=주 출처, 스펙 v0.6 3.2)로 합쳐 전달. ~40초·~$0.044 | 배포됨 2026-09-08 (관통 확인 완료) · 프롬프트 v0.6 재배포 2026-09-13 |
 | _shared | `prompts.ts`(공통+의도 6종 조립 + `INTENT_GUIDE` 분류 가이드) / `cors.ts`(브라우저 호출) | 완료 |
 
 **소싱(discovery) 방식**: "지금 뭐가 화제인가"는 쿼리가 아니라 피드가 필요 →

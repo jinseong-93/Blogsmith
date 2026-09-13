@@ -2,6 +2,18 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-13 — extract·generate 재배포 (매체명 site·프롬프트 v0.6)
+
+무엇을: `supabase functions deploy extract generate --project-ref glrgrifahpayfdpiiemc --use-api`. architecture.md 상태 갱신.
+
+검증: 무인증 extract 401(verify_jwt 유지). anon 키로 donga 기사 → `site: "동아일보"`, hidomin 기사 →
+`site: "경북도민일보"`, `published` ISO 날짜 정상. generate는 비용 때문에 배포만 하고 실생성 검증은 사용자 몫.
+
+왜: 앞의 두 커밋(입력 태그·프롬프트 v0.6)이 서버에 반영돼야 프론트 태그와 프롬프트가 맞물림.
+
+트레이드오프: 계정에 동명 프로젝트 `blogsmith`(ref svhntrlvx…, ap-south-1)가 따로 있음 — 앱·문서가 쓰는 서울
+`Blogsmith`에만 배포. 처음 받은 무효 publishable 키가 그쪽 것이었을 가능성.
+
 ## 2026-09-13 — 안전망: "Note:" 메모 줄 삭제 + 본문 매체명 잔존 UI 경고
 
 무엇을: 렌더러 전처리 `clean()`에 `Note:` 줄 통째 삭제 추가(html·plain 공통, 근거 태그 제거와 합침).
