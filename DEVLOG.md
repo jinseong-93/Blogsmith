@@ -2,6 +2,23 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-13 — 입력 태그를 [출처n: 매체명 날짜]로, extract가 og:site_name 매체명 반환, 프롬프트 v0.6 반영
+
+무엇을: `extract`가 HTML을 직접 fetch해 `og:site_name`을 뽑아 `site`로 반환(없으면 도메인), 본문은
+`extractFromHtml`로 추출. 프론트는 출처 라벨 `[주 출처] URL`/`[참고 N] URL` → `[출처n: 매체명 날짜]`(URL 제거,
+출처1=주 출처). `prompts.ts` 공통 프롬프트·cause 블록·유저 프롬프트 라벨을 스펙 v0.6에 맞춤.
+`prompts.test.ts`에 v0.6 규칙 존재 검사 추가.
+
+검증: `npm test` 15/15, 빌드·린트 통과. og:site_name 실측 — donga 기사 "동아일보", hidomin "경북도민일보",
+businesspost "비즈니스포스트". `siteName` 정규식은 속성 순서 2종·폴백을 node로 확인. 로컬 deno 부재로
+`prompts.test.ts`는 미실행 — 같은 단언을 node로 prompts.ts를 import해 대신 확인. 재배포 전이라 실생성 검증은 아직.
+
+왜: 매체명이 입력에 없어 모델이 hidomin.com을 "하이도민"으로 음역했고, "출처: ○○ 외" 한 줄을 쓰려면 이름이
+필요했음. article-extractor v8의 `source`는 도메인(`getDomain`)만 줘서 og:site_name을 직접 파싱.
+
+트레이드오프: HTML fetch를 라이브러리에서 코드로 가져와 리다이렉트·인코딩 처리가 라이브러리 기본 동작과
+미세하게 달라질 수 있음(`res.url`로 최종 URL은 반영). og:site_name 없는 사이트는 여전히 도메인이 들어감.
+
 ## 2026-09-13 — 콘텐츠 스펙 v0.6: 출처 표기 규칙 충돌 해소 (본문 매체명·Note 메모 사고)
 
 무엇을: `정보형-글-뼈대-프롬프트-정의.md` v0.5 → v0.6. 3.2 추적성은 입력 태그로 내부에서만, 수치 충돌 병기·단일

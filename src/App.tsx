@@ -44,7 +44,21 @@ const intentLabel = (slug: string) =>
   INTENTS.find((i) => i.slug === slug)?.label.split(' — ')[0] ?? slug
 type Usage = { input_tokens: number; output_tokens: number }
 type SourceResult = { items: SourceItem[]; model: string; usage: Usage }
-type ExtractResult = { title: string | null; text: string; length: number }
+type ExtractResult = {
+  title: string | null
+  text: string
+  length: number
+  site?: string | null // og:site_name 매체명 (재배포 전 캐시엔 없음)
+  published?: string | null
+}
+
+// 입력 태그 [출처n: 매체명 날짜] — 콘텐츠 스펙 v0.6 3.2. 출처1 = 주 출처.
+// URL은 넣지 않는다 — 매체명 없이 URL만 주던 때 모델이 도메인(hidomin.com)을 "하이도민"으로 음역해 본문에 썼음.
+function sourceTag(n: number, ex: ExtractResult, u: string): string {
+  const site = ex.site || new URL(u).hostname.replace(/^www\./, '')
+  const date = ex.published?.slice(0, 10)
+  return `[출처${n}: ${site}${date ? ` ${date}` : ''}]`
+}
 type TitlesResult = { titles: string[]; model: string; usage: Usage }
 type GenerateResult = {
   article: string
@@ -221,19 +235,19 @@ function App() {
       const main = await ensureExtract(url)
 
       // 참고 URL은 선택 — 추출 실패하면 건너뛰고 계속
-      const refs: { url: string; text: string }[] = []
+      const refs: { url: string; ex: ExtractResult }[] = []
       const skipped: string[] = []
       for (const r of [ref1, ref2].map((s) => s.trim()).filter(Boolean)) {
         try {
-          refs.push({ url: r, text: (await ensureExtract(r)).text })
+          refs.push({ url: r, ex: await ensureExtract(r) })
         } catch {
           skipped.push(r)
         }
       }
 
       const combined = [
-        `[주 출처] ${url}\n${main.text}`,
-        ...refs.map((r, i) => `[참고 ${i + 1}] ${r.url}\n${r.text}`),
+        `${sourceTag(1, main, url)}\n${main.text}`,
+        ...refs.map((r, i) => `${sourceTag(i + 2, r.ex, r.url)}\n${r.ex.text}`),
       ].join('\n\n---\n\n')
       setSource({ ...main, text: combined, length: combined.length })
       if (skipped.length) {

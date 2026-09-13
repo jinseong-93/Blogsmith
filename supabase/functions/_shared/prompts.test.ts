@@ -42,3 +42,14 @@ Deno.test("기본 의도 유형은 설명형", () => {
   assertEquals(DEFAULT_INTENT, "explain");
   assertEquals(INTENT_BLOCKS[DEFAULT_INTENT].label, "설명형");
 });
+
+Deno.test("출처 표기 v0.6 — 입력 태그는 [출처n], 본문 언론사명·메모 금지가 공통부에 있다", () => {
+  const sys = buildSystemPrompt("cause");
+  assertStringIncludes(sys, "언론사명은 본문에 절대 쓰지 않는다");
+  assertStringIncludes(sys, "원고 밖 메모·주석 금지");
+  assertStringIncludes(sys, "[사실·정직성]보다 우선한다");
+  assert(!sys.includes("○○ 기준 A, △△ 기준 B"));
+  const u = buildUserPrompt({ keyword: "k", title: "t", intent: "cause", sourceText: "s" });
+  assertStringIncludes(u, "[출처n: 매체명 날짜]");
+  assert(!u.includes("[주 출처]"));
+});

@@ -1,5 +1,5 @@
 // URL 본문 추출 엔드포인트 — 주소를 받아 서버가 fetch 후 기사 본문만 평문으로 반환 (LLM 프롬프트용 RAG 입력)
-import { extract } from "@extractus/article-extractor";
+import { extractFromHtml } from "@extractus/article-extractor";
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
 
 const FETCH_TIMEOUT_MS = 12_000;
@@ -29,6 +29,15 @@ function htmlToText(html: string): string {
     .trim();
 }
 
+// og:site_name → 매체명(스펙 v0.6 3.2 입력 태그용). article-extractor의 source는 도메인만 줘서 직접 뽑는다.
+// 속성 순서가 사이트마다 달라 둘 다 본다. 없으면 도메인.
+function siteName(html: string, url: string): string {
+  const m =
+    html.match(/<meta[^>]+property=["']og:site_name["'][^>]*content=["']([^"']+)["']/i) ??
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:site_name["']/i);
+  return m?.[1].trim() || new URL(url).hostname.replace(/^www\./, "");
+}
+
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
@@ -49,11 +58,14 @@ Deno.serve(async (req) => {
   try {
     // ponytail: 본문 크기 상한 없음 — 개인용. 악성/거대 페이지 대비하려면 content-length 체크 추가.
     // ponytail: res.text()는 UTF-8 고정 — EUC-KR 등 레거시 인코딩 한국 사이트는 깨짐. 2026년엔 드물어 보류.
-    const article = await extract(
-      url,
-      {},
-      { headers: { "user-agent": UA }, signal: ctrl.signal },
-    );
+    // og:site_name을 읽으려고 HTML은 직접 받고, 본문 추출만 라이브러리에 맡긴다.
+    const res = await fetch(url, {
+      headers: { "user-agent": UA },
+      signal: ctrl.signal,
+    });
+    if (!res.ok) return json({ error: "extraction failed" }, 422);
+    const html = await res.text();
+    const article = await extractFromHtml(html, res.url || url);
     if (!article?.content) return json({ error: "extraction failed" }, 422);
 
     const text = htmlToText(article.content);
@@ -62,6 +74,7 @@ Deno.serve(async (req) => {
       title: article.title ?? null,
       text,
       length: text.length,
+      site: siteName(html, res.url || url),
       byline: article.author ?? null,
       published: article.published ?? null,
     });

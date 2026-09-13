@@ -41,9 +41,9 @@
   - [x] DEVLOG·architecture.md·CLAUDE.md 문서 목록 갱신
 - [ ] 1.6c 본문 매체명 노출·"Note:" 메모 줄 해결 (20대 취업 원고 실측 사고)
   - [x] 콘텐츠 스펙 v0.6 — 본문 출처 주체는 기관·인물만, 매체명은 하단 한 줄 전용, 3.2↔3.6 우선순위, 원고 외 메모 금지
-  - [ ] `extract`가 `og:site_name`으로 매체명(`site`) 반환 (없으면 도메인)
-  - [ ] 입력 태그 `[주 출처]/[참고 N] URL` → `[출처n: 매체명 날짜]` (출처1 = 주 출처)
-  - [ ] `prompts.ts` 공통 프롬프트를 v0.6에 맞춤
+  - [x] `extract`가 `og:site_name`으로 매체명(`site`) 반환 (없으면 도메인)
+  - [x] 입력 태그 `[주 출처]/[참고 N] URL` → `[출처n: 매체명 날짜]` (출처1 = 주 출처)
+  - [x] `prompts.ts` 공통 프롬프트를 v0.6에 맞춤
   - [ ] 안전망 — 렌더러에서 `Note:` 줄 제거, 본문 매체명 잔존 시 UI 경고
   - [ ] `npm test`·build·lint 통과, DEVLOG·architecture.md 갱신
   - [ ] `extract`·`generate` 재배포 (사용자 `supabase login` 필요)
