@@ -1,6 +1,7 @@
 // 제목 추천 엔드포인트 — 키워드 + 출처 본문으로 네이버 검색 노출에 유리한 정보형 제목 3개를 만든다.
 import Anthropic from "@anthropic-ai/sdk";
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
+import { requireUser } from "../_shared/auth.ts";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 500;
@@ -46,6 +47,8 @@ function parseTitles(text: string): string[] | null {
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
+  const denied = await requireUser(req);
+  if (denied) return denied;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);
 

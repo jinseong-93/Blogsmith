@@ -46,7 +46,10 @@
   DB·로그인은 `@supabase/supabase-js`(`src/supabase.ts`) — 2026-09-14 도입.
 - 인증: Supabase Auth **카카오** provider(닉네임만, "Allow users without an email"). OAuth 콜백 `https://glrgrifahpayfdpiiemc.supabase.co/auth/v1/callback`,
   로그인 후 `window.location.origin`으로 복귀 → Site URL·Redirect URLs에 `http://localhost:5173` 등록 필요(Vercel 도메인은 2단계 때 추가).
-  앱은 로그인 필수(UI 게이트). **Edge Function은 아직 anon 키만으로 호출 가능** — 사용자 JWT 검증은 별도 과제.
+  앱은 로그인 필수(UI 게이트).
+- **함수 인증(2026-09-14)**: health 외 5개 함수가 `_shared/auth.ts` `requireUser`로 **사용자 JWT만** 통과(프로젝트 JWKS ES256,
+  issuer `…/auth/v1`, aud `authenticated`, `jose`). 게이트웨이 `verify_jwt=true`는 publishable 키도 통과시켜서 함수 안에서 재검사.
+  프론트 `callFn`은 세션 `access_token`을 Bearer로 보낸다. 실측: publishable 키·키 없음·위조 JWT 모두 401.
 
 | 함수 | 역할 | 상태 |
 |---|---|---|

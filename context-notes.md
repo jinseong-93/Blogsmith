@@ -2,6 +2,24 @@
 
 > 작업 중 내린 결정과 그 이유. 계속 추가. 최신 항목을 위로.
 
+## 2026-09-14 — Edge Function 사용자 JWT 검증 + Vercel 배포 준비
+
+- **순서 = 보호 먼저, 배포 나중(사용자 결정).** 공개 URL이 생기면 번들에 든 publishable 키로 누구나 generate·source·related·
+  titles(Anthropic 비용)를 부를 수 있음. Vercel은 GitHub 연동(대시보드 Import)으로 — push to main 자동 배포.
+
+- **게이트웨이 verify_jwt만으론 부족.** 앞서 extract에 `Bearer sb_publishable_…`를 보내도 함수 코드까지 들어갔음(400 invalid url).
+  그래서 함수 안에서 `role=authenticated`·`sub` 있는 사용자 JWT인지 다시 확인.
+
+- **검증 = JWKS 로컬 검증(jose).** 프로젝트 JWKS가 ES256 공개키라 호출마다 Auth 서버에 `getUser` 왕복할 필요 없음.
+  issuer `${SUPABASE_URL}/auth/v1`, audience `authenticated`. supabase-js를 함수에 들이지 않아 import 1개(`npm:jose@6`)로 끝.
+  대칭키(HS256)로 되돌리면 이 검증이 전부 실패하니 키 방식 바꿀 때 주의.
+
+- **extract도 막음.** LLM 비용은 없지만 임의 URL을 서버가 대신 fetch하는 릴레이라(config.toml 주석의 SSRF 우려) 같은 기준 적용.
+  health만 공개.
+
+- **프론트는 세션 토큰 전송.** `callFn`이 `supabase.auth.getSession()`의 access_token을 Bearer로. 세션이 없으면 요청 전에 에러.
+  supabase-js가 만료 전 자동 갱신하므로 별도 재시도 로직은 두지 않음.
+
 ## 2026-09-14 — 카카오 로그인 + 원고 저장 + 마이페이지 (Phase 3 앞당김)
 
 - **로드맵 순서 변경.** 설계문서 7장은 1단계(관통) → 2단계(Vercel) → 3단계(DB)인데, 원고 품질이 확인된 시점에서

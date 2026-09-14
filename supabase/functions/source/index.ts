@@ -1,6 +1,7 @@
 // 이슈 소싱 엔드포인트 — 동아일보 최신 뉴스 RSS를 훑어 정보형 블로그 키워드 5개 + 근거 기사 URL + 의도 유형을 뽑는다.
 import Anthropic from "@anthropic-ai/sdk";
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
+import { requireUser } from "../_shared/auth.ts";
 import {
   DEFAULT_INTENT,
   INTENT_GUIDE,
@@ -126,6 +127,8 @@ function parseItems(text: string, allowedUrls: Set<string>) {
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
+  const denied = await requireUser(req);
+  if (denied) return denied;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);
 

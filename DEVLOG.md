@@ -2,6 +2,20 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-14 — Edge Function 로그인 사용자만 호출 (JWKS 검증) + 재배포
+
+무엇을: `supabase/functions/_shared/auth.ts` `requireUser` — Bearer 토큰을 프로젝트 JWKS(ES256)로 검증(issuer·aud·role·sub),
+실패 시 401 `login required`. extract·generate·source·related·titles에 적용(deno.json에 `jose` 추가), health 제외.
+프론트 `callFn`은 anon 키 대신 세션 access_token 전송. 5개 함수 재배포. architecture.md·checklist·context-notes 갱신.
+
+검증: `npm test` 18/18, 빌드·린트 통과. 배포 후 curl — 5개 함수 모두 publishable 키만 401, 키 없음 401, 위조 JWT 401,
+OPTIONS 204, health 200. 로그인 사용자 토큰 경로는 로컬 앱에서 사용자 확인 필요.
+
+왜: Vercel로 공개 배포하기 전에 비용이 드는 함수를 막기 위함(사용자 결정). 게이트웨이 verify_jwt는 publishable 키도 통과시킴.
+
+트레이드오프: JWKS를 첫 호출 때 받아 캐시 — 콜드 스타트마다 JWKS fetch 1회. 대칭키 서명으로 바꾸면 검증 로직 교체 필요.
+세션 만료 직후 요청은 401이 날 수 있음(supabase-js 자동 갱신에 의존).
+
 ## 2026-09-14 — 카카오 로그인 설정 확정: KOE205 → 비즈 앱 전환, 로그인·프로필 생성 확인
 
 무엇을: 카카오 앱·Supabase Kakao provider 설정(사용자). 첫 로그인에서 KOE205 — Supabase `/auth/v1/authorize` 리다이렉트를
