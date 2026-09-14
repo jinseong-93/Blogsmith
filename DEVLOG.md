@@ -2,6 +2,15 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-14 — index.html lang="en" → "ko" (크롬 자동 번역으로 등급 A/B가 "에이/비"로 보이던 문제)
+
+무엇을: `index.html`의 `<html lang>`을 Vite 템플릿 기본값 `en`에서 `ko`로.
+
+왜: 사용자 제보 — 키워드 추천 카드의 등급 배지가 "에이·비"로 표시. `source`는 grade를 A/B/C로 정규화해 반환하므로(`source/index.ts`)
+데이터 문제가 아님. 페이지가 영어로 선언돼 크롬이 한국어로 자동 번역하며 단일 알파벳을 음역한 것으로 판단.
+
+트레이드오프: 없음. `<title>vite-scaffold`도 템플릿 잔재지만 이번 범위 밖이라 그대로 둠.
+
 ## 2026-09-14 — Edge Function 로그인 사용자만 호출 (JWKS 검증) + 재배포
 
 무엇을: `supabase/functions/_shared/auth.ts` `requireUser` — Bearer 토큰을 프로젝트 JWKS(ES256)로 검증(issuer·aud·role·sub),
