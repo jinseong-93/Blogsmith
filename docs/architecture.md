@@ -42,7 +42,11 @@
 - 함수 URL 형식: `https://glrgrifahpayfdpiiemc.supabase.co/functions/v1/<함수명>`
 - 시크릿: `ANTHROPIC_API_KEY` (`supabase secrets set` — generate가 사용)
 - CORS: `_shared/cors.ts` — 브라우저 직접 호출용. 현재 오리진 `*` (개인용). Vercel 도메인 확정 시 제한.
-- 프론트 환경변수: `.env` (gitignore) `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`. 함수는 raw `fetch`로 호출(supabase-js 미도입).
+- 프론트 환경변수: `.env.local` (gitignore) `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`. 함수는 raw `fetch`로 호출.
+  DB·로그인은 `@supabase/supabase-js`(`src/supabase.ts`) — 2026-09-14 도입.
+- 인증: Supabase Auth **카카오** provider(닉네임만, "Allow users without an email"). OAuth 콜백 `https://glrgrifahpayfdpiiemc.supabase.co/auth/v1/callback`,
+  로그인 후 `window.location.origin`으로 복귀 → Site URL·Redirect URLs에 `http://localhost:5173` 등록 필요(Vercel 도메인은 2단계 때 추가).
+  앱은 로그인 필수(UI 게이트). **Edge Function은 아직 anon 키만으로 호출 가능** — 사용자 JWT 검증은 별도 과제.
 
 | 함수 | 역할 | 상태 |
 |---|---|---|

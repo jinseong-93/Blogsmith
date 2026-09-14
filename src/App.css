@@ -326,3 +326,70 @@ pre.article {
     color: #f7b0b0;
   }
 }
+
+/* 로그인 게이트 · 상단 바 · 마이페이지 */
+
+.topbar {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.topbar .who {
+  margin-right: auto;
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.topbar button {
+  margin-top: 0;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.login {
+  text-align: center;
+  padding-top: 6rem;
+}
+
+.login-desc {
+  color: #555;
+  margin-bottom: 2rem;
+}
+
+.kakao-btn {
+  background: #fee500;
+  color: #191919;
+  padding: 0.75rem 1.5rem;
+}
+
+.ok {
+  margin-top: 1rem;
+  color: #2a7a3b;
+  font-size: 0.9rem;
+}
+
+.empty {
+  color: #888;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.75rem;
+}
+
+.cards .date {
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.sources {
+  margin: 0 0 0.75rem;
+  padding-left: 1.1rem;
+  font-size: 0.8rem;
+  word-break: break-all;
+}

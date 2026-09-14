@@ -2,6 +2,22 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-14 — 카카오 로그인 게이트 + 원고 자동 저장 + 마이페이지(닉네임·원고 목록·보기)
+
+무엇을: `@supabase/supabase-js` 도입(`src/supabase.ts`), `src/db.ts`(profiles·articles 조회·저장). `App`을 로그인 게이트 +
+상단 바(닉네임·원고 작성·마이페이지·로그아웃)로 바꾸고 기존 작성 화면은 `Writer`로. 생성 성공 직후 `articles` 자동 insert,
+결과 영역에 저장 성공/실패 표시. `components/Login.tsx`(카카오로 시작하기), `components/MyPage.tsx`(닉네임 수정, 내 원고
+목록 → 보기: 메타·출처 URL·미리보기·원문·서식째 복사). 미리보기·원문·복사 UI는 `components/ArticleView.tsx`로 빼서 공유,
+`INTENTS`는 `src/intents.ts`로 이동.
+
+검증: `npm test` 18/18, 빌드·린트 통과. 카카오 provider 설정 전이라 로그인→저장→재열람 E2E는 미검증.
+
+왜: 사용자 요청 — 카카오 로그인(간단정보), 마이페이지(닉네임만 수정), 원고 생성 시 원고·키워드·제목 저장. 질의로 목록+보기,
+로그인 필수, 의도 유형·출처 URL·모델·토큰 비용 추가 저장 확정.
+
+트레이드오프: 라우터 없이 state 전환 — 새로고침하면 작성 화면으로 돌아감. 작성 화면은 `hidden`으로 숨겨 마이페이지에 다녀와도
+입력·결과 유지. 저장은 프론트 insert라 생성 중 창을 닫으면 저장 안 됨. 로그인 필수는 UI만 — Edge Function 직접 호출은 여전히 가능.
+
 ## 2026-09-14 — DB 스키마: profiles(닉네임) + articles(생성 원고), RLS 본인만
 
 무엇을: `supabase/migrations/20260914000000_profiles_articles.sql` 작성·원격 적용(`supabase link` → `db push --linked`).
