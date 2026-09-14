@@ -2,6 +2,21 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-14 — 카카오 로그인 설정 확정: KOE205 → 비즈 앱 전환, 로그인·프로필 생성 확인
+
+무엇을: 카카오 앱·Supabase Kakao provider 설정(사용자). 첫 로그인에서 KOE205 — Supabase `/auth/v1/authorize` 리다이렉트를
+확인하니 scope가 `account_email+profile_image+profile_nickname`로 고정. 카카오 비즈 앱 전환 후 이메일·프로필 사진을
+"선택 동의"로 설정해 해결. checklist·context-notes 기록.
+
+검증: `supabase db query --linked` — auth.users 1, profiles 1(닉네임이 기본값이 아닌 카카오 닉네임), identity provider kakao.
+원고 자동 저장(articles)은 아직 0건 — 로그인 상태 생성 E2E 미확인.
+
+왜: Supabase 문서는 이메일 동의항목을 생략하고 "Allow users without an email"만 켜면 된다고 했지만, supabase/auth kakao
+provider가 이메일 scope를 항상 요청해 카카오가 거부.
+
+트레이드오프: "닉네임만" 방향에서 벗어나 이메일을 선택 동의로 요청 — 동의 시 auth.users에만 저장되고 앱은 쓰지 않는다.
+닉네임만 받으려면 Edge Function으로 code→id_token 교환 후 signInWithIdToken 구현이 필요(대안 B, 보류).
+
 ## 2026-09-14 — 카카오 로그인 게이트 + 원고 자동 저장 + 마이페이지(닉네임·원고 목록·보기)
 
 무엇을: `@supabase/supabase-js` 도입(`src/supabase.ts`), `src/db.ts`(profiles·articles 조회·저장). `App`을 로그인 게이트 +

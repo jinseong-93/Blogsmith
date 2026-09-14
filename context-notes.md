@@ -16,6 +16,10 @@
   `account_email profile_image profile_nickname`을 항상 넣는다. 동의항목에 없는 scope 요청 시 카카오 KOE205가 날 수 있음 —
   문서는 생략 가능하다고 하니 실제 로그인으로 확인. 막히면 동의항목 설정(비즈 앱 전환 포함)으로 대응.
   profile_image도 기본 scope라 동의항목은 켜 두되 앱에선 쓰지 않는다.
+  → **실측(2026-09-14): KOE205 발생.** `/auth/v1/authorize?provider=kakao` 리다이렉트의 scope가
+  `account_email+profile_image+profile_nickname` — "Allow users without an email"을 켜도 이메일 scope는 빠지지 않음(문서와 다름).
+  대안 A(카카오 비즈 앱 전환 + 이메일 "선택 동의") vs B(Edge Function으로 code→id_token 교환 후 `signInWithIdToken`, 닉네임만)
+  중 사용자가 A 선택 — 코드 변경 없음. 이메일은 사용자가 동의하면 `auth.users`에만 남고 앱·`profiles`에선 쓰지 않는다.
 
 - **닉네임 초기값 = `raw_user_meta_data->>'name'`.** `kakao.go`가 카카오 `profile.nickname`을 `name`·`preferred_username`·
   `full_name`·`user_name`에 넣음(소스 확인). `auth.users` insert 트리거로 `profiles` 행 생성, 비어 있으면 '사용자'.

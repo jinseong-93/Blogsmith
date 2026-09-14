@@ -70,8 +70,9 @@
 - [x] 3.1 스키마 — `profiles`(닉네임) + `articles`(원고·키워드·제목·의도 유형·출처 URL·모델·토큰·비용), RLS 본인만
       (`publish_history`·`keywords`·`source_urls` 별도 테이블은 보류 — context-notes)
 - [x] 3.2 마이그레이션 원격 적용 (`supabase db push --linked` — CLI 로그인만으로 비밀번호 불필요, RLS curl 확인)
-- [ ] 3.3 카카오 로그인 — 사용자 설정: Kakao Developers 앱·REST 키·Client Secret·Redirect URI·동의항목 /
+- [x] 3.3 카카오 로그인 — 사용자 설정: Kakao Developers 앱·REST 키·Client Secret·Redirect URI·동의항목 /
       Supabase Kakao provider·"이메일 없는 사용자 허용"·Site URL·Redirect URLs
+      KOE205(이메일 scope 강제) → 카카오 비즈 앱 전환 + 이메일·프로필 사진 "선택 동의"로 해결. 로그인·profiles 트리거 확인(2026-09-14)
 - [x] 3.4 프론트 로그인 게이트 — `@supabase/supabase-js`, 비로그인 시 로그인 화면만, 헤더에 닉네임·마이페이지·로그아웃
 - [x] 3.5 원고 자동 저장 — 생성 성공 직후 `articles` insert, 저장 성공/실패 표시
 - [x] 3.6 마이페이지 — 닉네임 수정 + 내 원고 목록(키워드·제목·날짜) + 보기(미리보기·원문·서식째 복사)
