@@ -1,0 +1,58 @@
+// DB 접근 — profiles(닉네임)·articles(생성 원고). 본인 행만 보이는 건 RLS가 보장한다(마이그레이션 참조).
+import { supabase } from './supabase.ts'
+
+export type Profile = { id: string; nickname: string }
+
+export type Article = {
+  id: string
+  keyword: string
+  title: string
+  body: string
+  intent_type: string
+  source_urls: string[]
+  model: string
+  input_tokens: number
+  output_tokens: number
+  cost_usd: number
+  created_at: string
+}
+
+export type NewArticle = Omit<Article, 'id' | 'created_at'>
+export type ArticleSummary = Pick<Article, 'id' | 'keyword' | 'title' | 'intent_type' | 'created_at'>
+
+export const NICKNAME_MAX = 20
+
+export async function getProfile(userId: string): Promise<Profile> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, nickname')
+    .eq('id', userId)
+    .single()
+  if (error) throw new Error(error.message)
+  return data
+}
+
+export async function updateNickname(userId: string, nickname: string): Promise<void> {
+  const { error } = await supabase.from('profiles').update({ nickname }).eq('id', userId)
+  if (error) throw new Error(error.message)
+}
+
+export async function saveArticle(a: NewArticle): Promise<void> {
+  const { error } = await supabase.from('articles').insert(a)
+  if (error) throw new Error(error.message)
+}
+
+export async function listArticles(): Promise<ArticleSummary[]> {
+  const { data, error } = await supabase
+    .from('articles')
+    .select('id, keyword, title, intent_type, created_at')
+    .order('created_at', { ascending: false })
+  if (error) throw new Error(error.message)
+  return data
+}
+
+export async function getArticle(id: string): Promise<Article> {
+  const { data, error } = await supabase.from('articles').select('*').eq('id', id).single()
+  if (error) throw new Error(error.message)
+  return data
+}

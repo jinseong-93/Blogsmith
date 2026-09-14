@@ -1,22 +1,17 @@
-// 관통 테스트 화면 — 소싱(키워드 추천) → extract → generate → 규칙 엔진 미리보기.
+// 앱 셸 + 작성 화면 — 로그인 게이트 → 소싱(키워드 추천) → extract → generate → 자동 저장 → 규칙 엔진 미리보기.
 import { useEffect, useRef, useState } from 'react'
+import type { User } from '@supabase/supabase-js'
 import './App.css'
-import { renderToHtml, renderToPlain } from './renderer/index.ts'
 import { findMediaInBody } from './renderer/lint.ts'
-import { attachCopyHandler, copyFormatted } from './clipboard.ts'
+import { supabase } from './supabase.ts'
+import { getProfile, saveArticle } from './db.ts'
+import { INTENTS, intentLabel } from './intents.ts'
+import { ArticleView } from './components/ArticleView.tsx'
+import { Login } from './components/Login.tsx'
+import { MyPage } from './components/MyPage.tsx'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
-
-// prompts.ts 의 의도 유형 슬러그와 일치시킨다.
-const INTENTS = [
-  { slug: 'explain', label: '설명형 — ○○이 뭐야?' },
-  { slug: 'news', label: '사건·속보형 — ○○ 무슨 일?' },
-  { slug: 'cause', label: '원인·전망형 — ○○ 왜 올라/떨어져?' },
-  { slug: 'howto', label: '방법·정보형 — ○○ 신청/받는 법' },
-  { slug: 'person', label: '인물·화제형 — ○○ 누구?' },
-  { slug: 'compare', label: '비교·논쟁형 — A vs B' },
-]
 
 async function callFn<T>(name: string, body: unknown): Promise<T> {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, {
@@ -41,8 +36,6 @@ type SourceItem = {
   refs: string[]
 }
 
-const intentLabel = (slug: string) =>
-  INTENTS.find((i) => i.slug === slug)?.label.split(' — ')[0] ?? slug
 type Usage = { input_tokens: number; output_tokens: number }
 type SourceResult = { items: SourceItem[]; model: string; usage: Usage }
 type ExtractResult = {
@@ -92,7 +85,7 @@ function UsageMeta({ model, usage }: { model: string; usage: Usage }) {
   )
 }
 
-function App() {
+function Writer() {
   // 소싱
   const [topic, setTopic] = useState('')
   const [sourcing, setSourcing] = useState(false)
@@ -124,31 +117,9 @@ function App() {
   const [source, setSource] = useState<ExtractResult | null>(null)
   const [result, setResult] = useState<GenerateResult | null>(null)
   const [media, setMedia] = useState<string[]>([]) // 이번 생성에 쓴 출처 매체명 — 본문 잔존 검사용
-  const [view, setView] = useState<'preview' | 'raw'>('preview')
-  const [copied, setCopied] = useState(false)
-  const previewRef = useRef<HTMLDivElement>(null)
+  const [saveMsg, setSaveMsg] = useState('') // 자동 저장 결과
 
-  // 미리보기 HTML/평문 — 원고가 바뀔 때만 새로 렌더
-  const html = result ? renderToHtml(result.article) : ''
-  const plain = result ? renderToPlain(result.article) : ''
   const mediaInBody = result ? findMediaInBody(result.article, media) : []
-
-  // 드래그 + Ctrl+C 도 서식째 복사되게 copy 이벤트 가로채기
-  useEffect(() => {
-    const el = previewRef.current
-    if (!el) return
-    return attachCopyHandler(el, html, plain)
-  }, [html, plain, view])
-
-  async function copy() {
-    try {
-      await copyFormatted(html, plain)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    } catch {
-      setError('복사 실패 — 미리보기에서 직접 드래그해 Ctrl+C 하세요')
-    }
-  }
 
   // url별 extract 결과 캐시 — 제목 추천·원고 생성이 본문을 한 번만 추출
   const extractCache = useRef<Record<string, ExtractResult>>({})
@@ -234,6 +205,7 @@ function App() {
     setError('')
     setSource(null)
     setResult(null)
+    setSaveMsg('')
     try {
       setBusy('extract')
       const main = await ensureExtract(url)
@@ -268,6 +240,25 @@ function App() {
       })
       setResult(gen)
       setSpent((s) => s + usd(gen.usage, gen.model))
+
+      // 생성 직후 자동 저장 — 실패해도 원고는 화면에 남는다.
+      setSaveMsg('저장 중…')
+      try {
+        await saveArticle({
+          keyword,
+          title,
+          body: gen.article,
+          intent_type: intent,
+          source_urls: [url, ...refs.map((r) => r.url)],
+          model: gen.model,
+          input_tokens: gen.usage.input_tokens,
+          output_tokens: gen.usage.output_tokens,
+          cost_usd: usd(gen.usage, gen.model),
+        })
+        setSaveMsg('마이페이지에 저장됐어요 ✓')
+      } catch (e) {
+        setSaveMsg(`⚠ 저장 실패 — ${e instanceof Error ? e.message : String(e)}`)
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -441,41 +432,66 @@ function App() {
             </span>
             <span>≈ ${usd(result.usage, result.model).toFixed(4)}</span>
           </div>
+          {saveMsg && (
+            <p className={saveMsg.startsWith('⚠') ? 'error' : 'ok'}>{saveMsg}</p>
+          )}
           {mediaInBody.length > 0 && (
             <p className="error">
               ⚠ 본문에 매체명이 남아 있어요: {mediaInBody.join(', ')} — 붙여넣기 전에 "보도에 따르면" 등으로
               고쳐 주세요 (맨 아래 "출처:" 줄은 괜찮아요)
             </p>
           )}
-          <div className="view-toggle">
-            <button
-              className={view === 'preview' ? '' : 'ghost'}
-              onClick={() => setView('preview')}
-            >
-              미리보기
-            </button>
-            <button
-              className={view === 'raw' ? '' : 'ghost'}
-              onClick={() => setView('raw')}
-            >
-              원문
-            </button>
-            <button className="copy-btn" onClick={copy}>
-              {copied ? '복사됨 ✓' : '서식째 복사'}
-            </button>
-          </div>
-          {view === 'preview' ? (
-            <div
-              ref={previewRef}
-              className="preview"
-              dangerouslySetInnerHTML={{ __html: html }}
-            />
-          ) : (
-            <pre className="article">{result.article}</pre>
-          )}
+          <ArticleView article={result.article} />
         </section>
       )}
     </main>
+  )
+}
+
+// 로그인 게이트 + 상단 바. 작성 화면은 마이페이지에 다녀와도 입력·결과가 남도록 숨기기만 한다.
+function App() {
+  const [user, setUser] = useState<User | null | undefined>(undefined) // undefined = 세션 확인 중
+  const [nickname, setNickname] = useState('')
+  const [page, setPage] = useState<'write' | 'mypage'>('write')
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  useEffect(() => {
+    if (!user) return
+    getProfile(user.id)
+      .then((p) => setNickname(p.nickname))
+      .catch(() => setNickname('사용자'))
+  }, [user])
+
+  if (user === undefined) return null
+  if (!user) return <Login />
+
+  return (
+    <>
+      <nav className="topbar">
+        <span className="who">{nickname}님</span>
+        <button className={page === 'write' ? '' : 'ghost'} onClick={() => setPage('write')}>
+          원고 작성
+        </button>
+        <button className={page === 'mypage' ? '' : 'ghost'} onClick={() => setPage('mypage')}>
+          마이페이지
+        </button>
+        <button className="ghost" onClick={() => supabase.auth.signOut()}>
+          로그아웃
+        </button>
+      </nav>
+      <div hidden={page !== 'write'}>
+        <Writer />
+      </div>
+      {page === 'mypage' && (
+        <MyPage userId={user.id} nickname={nickname} onNicknameChange={setNickname} />
+      )}
+    </>
   )
 }
 

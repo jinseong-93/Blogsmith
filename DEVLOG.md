@@ -2,6 +2,53 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-14 — 카카오 로그인 설정 확정: KOE205 → 비즈 앱 전환, 로그인·프로필 생성 확인
+
+무엇을: 카카오 앱·Supabase Kakao provider 설정(사용자). 첫 로그인에서 KOE205 — Supabase `/auth/v1/authorize` 리다이렉트를
+확인하니 scope가 `account_email+profile_image+profile_nickname`로 고정. 카카오 비즈 앱 전환 후 이메일·프로필 사진을
+"선택 동의"로 설정해 해결. checklist·context-notes 기록.
+
+검증: `supabase db query --linked` — auth.users 1, profiles 1(닉네임이 기본값이 아닌 카카오 닉네임), identity provider kakao.
+원고 자동 저장(articles)은 아직 0건 — 로그인 상태 생성 E2E 미확인.
+
+왜: Supabase 문서는 이메일 동의항목을 생략하고 "Allow users without an email"만 켜면 된다고 했지만, supabase/auth kakao
+provider가 이메일 scope를 항상 요청해 카카오가 거부.
+
+트레이드오프: "닉네임만" 방향에서 벗어나 이메일을 선택 동의로 요청 — 동의 시 auth.users에만 저장되고 앱은 쓰지 않는다.
+닉네임만 받으려면 Edge Function으로 code→id_token 교환 후 signInWithIdToken 구현이 필요(대안 B, 보류).
+
+## 2026-09-14 — 카카오 로그인 게이트 + 원고 자동 저장 + 마이페이지(닉네임·원고 목록·보기)
+
+무엇을: `@supabase/supabase-js` 도입(`src/supabase.ts`), `src/db.ts`(profiles·articles 조회·저장). `App`을 로그인 게이트 +
+상단 바(닉네임·원고 작성·마이페이지·로그아웃)로 바꾸고 기존 작성 화면은 `Writer`로. 생성 성공 직후 `articles` 자동 insert,
+결과 영역에 저장 성공/실패 표시. `components/Login.tsx`(카카오로 시작하기), `components/MyPage.tsx`(닉네임 수정, 내 원고
+목록 → 보기: 메타·출처 URL·미리보기·원문·서식째 복사). 미리보기·원문·복사 UI는 `components/ArticleView.tsx`로 빼서 공유,
+`INTENTS`는 `src/intents.ts`로 이동.
+
+검증: `npm test` 18/18, 빌드·린트 통과. 카카오 provider 설정 전이라 로그인→저장→재열람 E2E는 미검증.
+
+왜: 사용자 요청 — 카카오 로그인(간단정보), 마이페이지(닉네임만 수정), 원고 생성 시 원고·키워드·제목 저장. 질의로 목록+보기,
+로그인 필수, 의도 유형·출처 URL·모델·토큰 비용 추가 저장 확정.
+
+트레이드오프: 라우터 없이 state 전환 — 새로고침하면 작성 화면으로 돌아감. 작성 화면은 `hidden`으로 숨겨 마이페이지에 다녀와도
+입력·결과 유지. 저장은 프론트 insert라 생성 중 창을 닫으면 저장 안 됨. 로그인 필수는 UI만 — Edge Function 직접 호출은 여전히 가능.
+
+## 2026-09-14 — DB 스키마: profiles(닉네임) + articles(생성 원고), RLS 본인만
+
+무엇을: `supabase/migrations/20260914000000_profiles_articles.sql` 작성·원격 적용(`supabase link` → `db push --linked`).
+`profiles`는 `auth.users` insert 트리거로 생성(카카오 닉네임 = `raw_user_meta_data.name`), 클라이언트는 `nickname` 컬럼만
+update. `articles`는 원고·키워드·제목·의도 유형·출처 URL·모델·토큰·비용, 본인 select·insert만. architecture.md 5장·
+설계문서 6장·CLAUDE.md 디렉토리 구조 갱신.
+
+검증: `migration list` 로컬=원격. publishable 키만(비로그인)으로 curl — profiles·articles select 빈 배열, articles insert
+401(RLS 위반), profiles insert 401(권한 없음). 로그인 사용자 경로는 카카오 설정 후 E2E에서.
+
+왜: 사용자 결정으로 3단계(DB)를 Vercel 배포보다 먼저 — 카카오 로그인 사용자별 원고 저장·재열람. 추가 저장 항목(의도 유형·
+출처 URL·모델·토큰 비용)도 사용자 선택.
+
+트레이드오프: 설계 후보 4테이블을 `articles` 하나로 줄임(조인 불필요한 범위). 발행 이력·키워드 중복 방지 때 분리 필요.
+update·delete 권한을 아예 안 줘서 원고 삭제 기능이 생기면 정책 추가 마이그레이션이 필요.
+
 ## 2026-09-13 — extract·generate 재배포 (매체명 site·프롬프트 v0.6)
 
 무엇을: `supabase functions deploy extract generate --project-ref glrgrifahpayfdpiiemc --use-api`. architecture.md 상태 갱신.
