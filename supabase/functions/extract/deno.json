@@ -1,5 +1,6 @@
 {
   "imports": {
-    "@extractus/article-extractor": "npm:@extractus/article-extractor@8"
+    "@extractus/article-extractor": "npm:@extractus/article-extractor@8",
+    "jose": "npm:jose@6"
   }
 }

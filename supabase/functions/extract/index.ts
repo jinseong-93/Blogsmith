@@ -1,6 +1,7 @@
 // URL 본문 추출 엔드포인트 — 주소를 받아 서버가 fetch 후 기사 본문만 평문으로 반환 (LLM 프롬프트용 RAG 입력)
 import { extractFromHtml } from "@extractus/article-extractor";
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
+import { requireUser } from "../_shared/auth.ts";
 
 const FETCH_TIMEOUT_MS = 12_000;
 const UA =
@@ -41,6 +42,8 @@ function siteName(html: string, url: string): string {
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
+  const denied = await requireUser(req);
+  if (denied) return denied;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 
   let url: string;

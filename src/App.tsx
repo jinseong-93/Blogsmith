@@ -11,13 +11,16 @@ import { Login } from './components/Login.tsx'
 import { MyPage } from './components/MyPage.tsx'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
-const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
 
+// Edge Function 호출 — 로그인 사용자 토큰으로. 함수가 사용자 JWT만 통과시킨다(_shared/auth.ts).
 async function callFn<T>(name: string, body: unknown): Promise<T> {
+  const { data: auth } = await supabase.auth.getSession()
+  const token = auth.session?.access_token
+  if (!token) throw new Error('로그인이 필요해요 — 새로고침 후 다시 로그인해 주세요')
   const res = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${ANON_KEY}`,
+      Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),

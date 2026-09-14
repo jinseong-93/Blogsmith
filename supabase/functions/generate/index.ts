@@ -8,6 +8,7 @@ import {
   isIntentType,
 } from "../_shared/prompts.ts";
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
+import { requireUser } from "../_shared/auth.ts";
 
 const MODEL = "claude-sonnet-5";
 const MAX_TOKENS = 8000;
@@ -23,6 +24,8 @@ const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
+  const denied = await requireUser(req);
+  if (denied) return denied;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);
 

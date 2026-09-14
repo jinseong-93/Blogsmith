@@ -80,7 +80,7 @@
 - [ ] 3.8 architecture.md 5장 + 설계문서 6장 동기화, DEVLOG
 - [ ] 원고 삭제 (요청 없음 — 필요해지면)
 - [ ] 키워드 중복 방지
-- [ ] Edge Function 로그인 사용자만 호출 (지금은 UI 게이트만 — anon 키로 직접 호출은 여전히 가능)
+- [x] Edge Function 로그인 사용자만 호출 — `_shared/auth.ts` JWKS 검증, 5개 함수 재배포, 비로그인 401 확인 (2026-09-14)
 
 ## Phase 4 — 소싱 고도화
 
