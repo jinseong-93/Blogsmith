@@ -65,12 +65,21 @@
 - [ ] CORS·허용 도메인
 - [ ] 다른 기기에서 E2E 동작 확인
 
-## Phase 3 — DB
+## Phase 3 — DB (Phase 1 마무리·Phase 2보다 앞당김, 2026-09-14 사용자 결정)
 
-- [ ] 스키마 확정 (`articles` / `publish_history` / `keywords` / `source_urls`)
-- [ ] 원고 저장 / 재열람
+- [x] 3.1 스키마 — `profiles`(닉네임) + `articles`(원고·키워드·제목·의도 유형·출처 URL·모델·토큰·비용), RLS 본인만
+      (`publish_history`·`keywords`·`source_urls` 별도 테이블은 보류 — context-notes)
+- [x] 3.2 마이그레이션 원격 적용 (`supabase db push --linked` — CLI 로그인만으로 비밀번호 불필요, RLS curl 확인)
+- [ ] 3.3 카카오 로그인 — 사용자 설정: Kakao Developers 앱·REST 키·Client Secret·Redirect URI·동의항목 /
+      Supabase Kakao provider·"이메일 없는 사용자 허용"·Site URL·Redirect URLs
+- [ ] 3.4 프론트 로그인 게이트 — `@supabase/supabase-js`, 비로그인 시 로그인 화면만, 헤더에 닉네임·마이페이지·로그아웃
+- [ ] 3.5 원고 자동 저장 — 생성 성공 직후 `articles` insert, 저장 성공/실패 표시
+- [ ] 3.6 마이페이지 — 닉네임 수정 + 내 원고 목록(키워드·제목·날짜) + 보기(미리보기·원문·서식째 복사)
+- [ ] 3.7 `npm test`·build·lint, 카카오 로그인→생성→저장→마이페이지 재열람 E2E 1회
+- [ ] 3.8 architecture.md 5장 + 설계문서 6장 동기화, DEVLOG
+- [ ] 원고 삭제 (요청 없음 — 필요해지면)
 - [ ] 키워드 중복 방지
-- [ ] architecture.md 5장 + 설계문서 6장 동기화
+- [ ] Edge Function 로그인 사용자만 호출 (지금은 UI 게이트만 — anon 키로 직접 호출은 여전히 가능)
 
 ## Phase 4 — 소싱 고도화
 

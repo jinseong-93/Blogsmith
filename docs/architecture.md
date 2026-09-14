@@ -68,9 +68,17 @@
 
 ## 5. 데이터 모델 (Supabase / Postgres)
 
-*Phase 3에서 스키마 확정 시 기입. 설계문서 6장과 동기화.*
+- 마이그레이션: `supabase/migrations/20260914000000_profiles_articles.sql` — `supabase db push --linked`로 적용(2026-09-14).
+- 접근: 프론트가 publishable 키 + 카카오 로그인 세션으로 직접 조회·저장. **RLS로 본인 행만** (비로그인 select는 빈 배열,
+  insert는 401 — 적용 후 curl로 확인).
 
-- 후보 테이블: `articles`, `publish_history`, `keywords`, `source_urls`
+| 테이블 | 컬럼 | 권한 |
+|---|---|---|
+| `profiles` | `id`(= auth.users.id), `nickname`(1~20자), `created_at`, `updated_at` | 본인 select · `nickname` 컬럼만 update. 행 생성은 `auth.users` insert 트리거 `handle_new_user`(카카오 닉네임 `raw_user_meta_data.name`, 없으면 '사용자') |
+| `articles` | `id`, `user_id`(default auth.uid()), `keyword`, `title`, `body`(원고 원문), `intent_type`, `source_urls text[]`, `model`, `input_tokens`, `output_tokens`, `cost_usd`(생성 시점 추정치), `created_at` | 본인 select · insert. update·delete 권한 없음 |
+
+- 설계 후보였던 `publish_history`·`keywords`·`source_urls` 별도 테이블은 보류 — 저장·재열람 범위엔 `articles` 컬럼으로 충분.
+  발행 이력·키워드 중복 방지가 필요해질 때 분리.
 
 ## 6. 범위 밖
 

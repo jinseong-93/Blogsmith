@@ -2,6 +2,46 @@
 
 > 작업 중 내린 결정과 그 이유. 계속 추가. 최신 항목을 위로.
 
+## 2026-09-14 — 카카오 로그인 + 원고 저장 + 마이페이지 (Phase 3 앞당김)
+
+- **로드맵 순서 변경.** 설계문서 7장은 1단계(관통) → 2단계(Vercel) → 3단계(DB)인데, 원고 품질이 확인된 시점에서
+  사용자가 DB·로그인을 먼저 붙이기로 결정. Phase 1 잔여(네이버 붙여넣기 확인·1.9·public 전환)와 Phase 2는 뒤로.
+  영향: 카카오 Redirect URI·Supabase Site URL을 지금은 localhost로 잡고, Vercel 도메인이 생기면 추가해야 함.
+
+- **사용자 결정 (2026-09-14 질의).** ① 마이페이지에 원고 목록+보기 포함 ② 로그인해야 앱 사용 ③ 원고·키워드·제목 외에
+  의도 유형·출처 URL·모델·토큰 비용도 저장. 마이페이지 수정 항목은 닉네임만, 프로필 이미지 미사용.
+
+- **카카오 = 닉네임만, 이메일 없음.** Supabase 문서: `account_email` 동의항목은 비즈 앱만 가능 → 받지 않고 Supabase Kakao
+  provider의 "Allow users without an email"을 켠다. **리스크**: supabase/auth `kakao.go`(master)는 기본 scope에
+  `account_email profile_image profile_nickname`을 항상 넣는다. 동의항목에 없는 scope 요청 시 카카오 KOE205가 날 수 있음 —
+  문서는 생략 가능하다고 하니 실제 로그인으로 확인. 막히면 동의항목 설정(비즈 앱 전환 포함)으로 대응.
+  profile_image도 기본 scope라 동의항목은 켜 두되 앱에선 쓰지 않는다.
+
+- **닉네임 초기값 = `raw_user_meta_data->>'name'`.** `kakao.go`가 카카오 `profile.nickname`을 `name`·`preferred_username`·
+  `full_name`·`user_name`에 넣음(소스 확인). `auth.users` insert 트리거로 `profiles` 행 생성, 비어 있으면 '사용자'.
+
+- **스키마 단순화.** 설계문서 Phase 3 후보 `articles / publish_history / keywords / source_urls` 중 `articles` 하나에
+  `keyword`·`source_urls text[]` 컬럼으로 담는다. 요청 범위(저장·재열람)에 조인 테이블은 과함. 발행 이력·키워드 중복 방지가
+  필요해질 때 분리. 비용은 토큰과 함께 `cost_usd`로 생성 시점 추정치를 박제(PRICE 표가 바뀌어도 당시 값 유지).
+
+- **보안 = RLS 본인 행만.** 클라이언트가 publishable 키 + 사용자 세션으로 직접 insert/select. `articles.user_id`는
+  `default auth.uid()` + 정책 `with check (user_id = auth.uid())`. `profiles`는 select/update 본인만, insert는 트리거(security definer).
+  UPDATE 정책은 닉네임만 바뀌도록 컬럼 권한(`grant update (nickname)`)으로 제한.
+
+- **저장 위치 = 프론트 insert.** `generate` 함수 안에서 저장하면 창을 닫아도 저장되지만, 함수가 사용자 JWT를 검증하고
+  DB 클라이언트를 들여야 해서 범위가 커진다. 지금은 생성 직후 프론트가 insert, 실패하면 화면에 알림(원고는 화면에 남음).
+
+- **로그인 강제는 UI 게이트까지.** Edge Function은 여전히 anon 키만으로 호출 가능 — 사용자 JWT 검증은 별도 과제로 체크리스트에 남김.
+
+- **`@supabase/supabase-js` 도입.** 지금까지 raw fetch였지만 OAuth(PKCE)·세션 저장·토큰 갱신을 직접 짜는 건 과함.
+  Edge Function 호출(`callFn`)은 기존 raw fetch 그대로 둔다(외과적 수정).
+
+- **라우터 미도입.** 화면이 "작성 / 마이페이지" 둘뿐이라 React state로 전환. OAuth 콜백은 루트로 돌아오고 supabase-js가
+  URL의 code를 처리. 새로고침 시 마이페이지 유지 같은 요구가 생기면 그때 도입.
+
+- **원고 보기 UI 재사용.** 생성 결과 영역(미리보기·원문·서식째 복사)을 `ArticleView` 컴포넌트로 빼서 작성 화면과
+  마이페이지가 같이 쓴다. 매체명 경고는 이번 생성의 출처 매체명이 있을 때만(작성 화면) 표시.
+
 ## 2026-09-13 — 본문 매체명 노출 해결 (1.6c)
 
 - **사고.** "20대 취업자 감소" 원고에서 "하이도민 보도에 따르면"·"참고 매체 하이도민과 비즈니스포스트 보도에

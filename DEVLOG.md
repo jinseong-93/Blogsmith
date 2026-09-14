@@ -2,6 +2,22 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-14 — DB 스키마: profiles(닉네임) + articles(생성 원고), RLS 본인만
+
+무엇을: `supabase/migrations/20260914000000_profiles_articles.sql` 작성·원격 적용(`supabase link` → `db push --linked`).
+`profiles`는 `auth.users` insert 트리거로 생성(카카오 닉네임 = `raw_user_meta_data.name`), 클라이언트는 `nickname` 컬럼만
+update. `articles`는 원고·키워드·제목·의도 유형·출처 URL·모델·토큰·비용, 본인 select·insert만. architecture.md 5장·
+설계문서 6장·CLAUDE.md 디렉토리 구조 갱신.
+
+검증: `migration list` 로컬=원격. publishable 키만(비로그인)으로 curl — profiles·articles select 빈 배열, articles insert
+401(RLS 위반), profiles insert 401(권한 없음). 로그인 사용자 경로는 카카오 설정 후 E2E에서.
+
+왜: 사용자 결정으로 3단계(DB)를 Vercel 배포보다 먼저 — 카카오 로그인 사용자별 원고 저장·재열람. 추가 저장 항목(의도 유형·
+출처 URL·모델·토큰 비용)도 사용자 선택.
+
+트레이드오프: 설계 후보 4테이블을 `articles` 하나로 줄임(조인 불필요한 범위). 발행 이력·키워드 중복 방지 때 분리 필요.
+update·delete 권한을 아예 안 줘서 원고 삭제 기능이 생기면 정책 추가 마이그레이션이 필요.
+
 ## 2026-09-13 — extract·generate 재배포 (매체명 site·프롬프트 v0.6)
 
 무엇을: `supabase functions deploy extract generate --project-ref glrgrifahpayfdpiiemc --use-api`. architecture.md 상태 갱신.
