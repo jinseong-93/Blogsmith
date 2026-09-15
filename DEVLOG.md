@@ -2,6 +2,19 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-15 — prompts.test.ts를 node 실행 가능하게 전환 + npm test 커버리지 확장
+
+무엇을: `supabase/functions/_shared/prompts.test.ts`가 `jsr:@std/assert` + `Deno.test`를 써서
+`npm test`(순수 node)로는 안 돌아가던 것을, `node:test`/`node:assert`(`renderer.test.ts`와 같은
+패턴)로 전환. `package.json`의 `test` 스크립트에 `supabase/functions/**/*.test.ts`도 포함해
+이 파일이 실제로 매번 검증되게 함.
+
+검증: `npm test` 24/24 통과(기존 18 + 이 파일 6). 빌드·린트 통과.
+
+왜: 카드 이미지 기능(`docs/card-image-plan.md` §3.1~3.2)에서 `_shared/`에 순수 함수(`splitCards`
+등)를 추가하고 테스트할 예정 — 그 전에 이 디렉토리의 테스트가 실제로 실행되게 먼저 고쳐야 함.
+(로컬 deno 미설치라 지금까지 이 파일은 커밋만 되고 실행 확인 없이 방치돼 있었음.)
+
 ## 2026-09-14 — 카드 이미지 구현 계획 문서 + 카드 스펙 추가
 
 무엇을: 사용자가 추가한 `카드-이미지-자동화-스펙.md` v0.1을 커밋하고, 이 프로젝트에 맞게 조정한 실행 계획
