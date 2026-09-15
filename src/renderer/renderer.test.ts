@@ -164,3 +164,14 @@ test('"Note:" 메모 줄은 통째로 삭제 — html·plain 양쪽 (콘텐츠 �
   }
   assert.equal(renderToPlain(md), '본문이에요.\n\n출처: 동아일보 외')
 })
+
+test('결론부터 중간의 이미지 자리표시자는 결론 인용 박스 뒤로 — 박스가 쪼개지지 않고 본문 인용도 유지', () => {
+  const md =
+    '## 🔍 결론부터\n\n20대 취업자가 줄었어요.\n\n[이미지: 데이터카드]\n\n외환위기 이후 최대 폭이에요.\n\n## 반응\n\n문단이에요.\n\n> 교수 발언'
+  const html = renderToHtml(md)
+  assert.equal((html.match(/<blockquote/g) ?? []).length, 2)
+  assert.match(html, /<blockquote[^>]*>20대 취업자가 줄었어요\.<br>외환위기 이후 최대 폭이에요\.<\/blockquote>/)
+  assert.ok(html.indexOf('📷') > html.indexOf('외환위기'), '자리표시자가 결론 인용 박스 뒤에 있어야 함')
+  assert.ok(html.indexOf('📷') < html.indexOf('반응'), '자리표시자는 다음 소제목보다 앞')
+  assert.match(html, /<blockquote[^>]*>교수 발언<\/blockquote>/)
+})
