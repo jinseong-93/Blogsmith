@@ -3,20 +3,21 @@ import { useEffect, useRef, useState } from 'react'
 import { renderToHtml, renderToPlain } from '../renderer/index.ts'
 import { attachCopyHandler, copyFormatted } from '../clipboard.ts'
 import type { Cards } from '../db.ts'
+import { CardExport } from './cards/CardExport.tsx'
+import { ThumbnailCard } from './cards/ThumbnailCard.tsx'
+import { DataCard } from './cards/DataCard.tsx'
 
-// 카드 데이터 요약 표시 — 실제 카드 이미지·PNG 저장은 I.5에서 컴포넌트로 대체될 임시 표시.
+// 카드 2장 — 썸네일(항상) + 데이터카드(있으면). 각각 PNG 저장·이미지 복사 버튼 포함.
 function CardsPreview({ cards }: { cards: Cards }) {
   return (
-    <div className="meta" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
-      <div>
-        📷 썸네일 — [{cards.thumb.category}] {cards.thumb.title}
-        {cards.thumb.amount ? ` · ${cards.thumb.amount}` : ''}
-      </div>
+    <div className="result">
+      <CardExport filename="thumbnail.png">
+        <ThumbnailCard thumb={cards.thumb} />
+      </CardExport>
       {cards.data && (
-        <div>
-          📊 데이터카드 — {cards.data.title}:{' '}
-          {cards.data.rows.map((r) => `${r.name} ${r.amount ?? r.count ?? ''}`).join(', ')}
-        </div>
+        <CardExport filename="data-card.png">
+          <DataCard data={cards.data} />
+        </CardExport>
       )}
     </div>
   )

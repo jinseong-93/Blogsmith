@@ -2,6 +2,20 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-15 — 카드 이미지 I.5 — 카드 컴포넌트 2종 + PNG 저장·복사
+
+무엇을: `html2canvas` 설치. `src/components/cards/`에 `ThumbnailCard`(카테고리 배지+💡 노랑 포인트,
+제목·핵심 수치·부제·캡션)·`DataCard`(제목+막대 그래프 행, `value` 기준 폭 비율)·`CardExport`(카드를
+ref로 감싸 `html2canvas(scale:2)`로 캡처 → `canvas.toDataURL`로 다운로드 저장 / `canvas.toBlob` →
+`ClipboardItem`으로 이미지 복사)·`pngExport.ts`(캡처 공통 함수). 폭 760px 고정, 색은 소제목과 같은
+파랑(#1a73c2)으로 통일하고 전구 아이콘만 노랑(2026-09-15 색 통일 결정 반영). 모바일에서 이미지가
+축소돼 보이는 점을 고려해 폰트를 크게(제목 44px·핵심수치 56px) 잡음. `ArticleView`의 I.4 임시 텍스트
+요약(`CardsPreview`)을 실제 카드 렌더링으로 교체. `npm test`(34개, 변동 없음)·build·lint 통과.
+왜: 사용자가 네이버에 붙일 이미지를 앱 안에서 바로 만들어야 자리표시자 워크플로가 완성된다.
+트레이드오프: 실제 브라우저 렌더링·PNG 캡처 육안 확인은 아직 안 함(로컬 dev 서버+클립보드 권한이
+필요해 I.7 E2E로 미룸) — 카드 레이아웃·색상은 코드 리뷰 수준 확인까지만. 코드 스플리팅은 안 함
+(html2canvas가 번들에 합류해 청크 500KB 경고가 뜨지만, 개인용 앱이라 지금은 투자 안 함).
+
 ## 2026-09-15 — 카드 이미지 I.4 — DB `articles.cards` + 프론트 배선
 
 무엇을: 마이그레이션 `20260915000000_articles_cards.sql` — `articles`에 `cards jsonb`(nullable) 추가,

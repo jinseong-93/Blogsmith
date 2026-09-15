@@ -98,7 +98,9 @@
       서식 스펙 v0.2→v0.3(파일명 리네임) 5장 매핑표 반영
 - [x] I.4 DB `articles.cards jsonb` 마이그레이션(적용 완료) + `db.ts` 타입(`Cards` 계열 미러링)·
       `saveArticle`/`GenerateResult`에 `cards` 배선, `ArticleView`에 임시 요약 표시(실제 카드 UI는 I.5)
-- [ ] I.5 카드 컴포넌트 2종(760px, 파랑+노랑 전구) + html2canvas PNG 저장·이미지 복사 — 모바일 가독성(큰 폰트) 고려
+- [x] I.5 카드 컴포넌트 2종(760px, 파랑#1a73c2+노랑 전구만) + html2canvas PNG 저장·이미지 복사
+      `src/components/cards/`(ThumbnailCard·DataCard·CardExport·pngExport), 큰 폰트로 모바일 가독성 고려.
+      `ArticleView`의 임시 텍스트 요약을 실제 카드로 교체. 브라우저 육안 확인은 미실시(I.7 몫)
 - [ ] I.6 카드 숫자 본문 대조 경고 (lint)
 - [ ] I.7 E2E — 원고 1편, 카드 렌더·PNG·네이버 붙여넣기 (로그인 필요 — 사용자 브라우저에서)
 
