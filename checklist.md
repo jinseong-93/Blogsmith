@@ -101,7 +101,8 @@
 - [x] I.5 카드 컴포넌트 2종(760px, 파랑#1a73c2+노랑 전구만) + html2canvas PNG 저장·이미지 복사
       `src/components/cards/`(ThumbnailCard·DataCard·CardExport·pngExport), 큰 폰트로 모바일 가독성 고려.
       `ArticleView`의 임시 텍스트 요약을 실제 카드로 교체. 브라우저 육안 확인은 미실시(I.7 몫)
-- [ ] I.6 카드 숫자 본문 대조 경고 (lint)
+- [x] I.6 카드 숫자 본문 대조 경고 — `lint.ts` `findMissingCardNumbers`(숫자 토큰 느슨 비교),
+      생성 결과 화면에 경고 문구. 테스트 4케이스 추가(총 37개)
 - [ ] I.7 E2E — 원고 1편, 카드 렌더·PNG·네이버 붙여넣기 (로그인 필요 — 사용자 브라우저에서)
 
 ## Phase 4 — 소싱 고도화

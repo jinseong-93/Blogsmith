@@ -1,7 +1,8 @@
 // 원고 검수 self-check. 실행: npm test
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { findMediaInBody } from './lint.ts'
+import { findMediaInBody, findMissingCardNumbers } from './lint.ts'
+import type { Cards } from '../db.ts'
 
 test('본문 매체명 감지 — 하단 "출처:" 줄은 제외, 중복 제거', () => {
   const article =
@@ -13,4 +14,30 @@ test('본문 매체명 감지 — 하단 "출처:" 줄은 제외, 중복 제거'
 
 test('매체명이 하단 줄에만 있으면 경고 없음', () => {
   assert.deepEqual(findMediaInBody('국가데이터처에 따르면 줄었어요.\n\n출처: 동아일보 외', ['동아일보']), [])
+})
+
+const cards: Cards = {
+  thumb: { category: '이슈 분석', title: '제목', amount: '11만원' },
+  data: {
+    title: '비교',
+    rows: [
+      { name: 'A', amount: '2380원' },
+      { name: 'B', count: '15', value: 15 },
+    ],
+  },
+}
+
+test('카드 숫자 대조 — 본문에 없으면 경고, 있으면 통과 (카드 이미지 스펙 §3.6)', () => {
+  const body = '올해 11만원까지 늘었다. A는 2380원, B는 15건이었다.'
+  assert.deepEqual(findMissingCardNumbers(body, cards), [])
+  assert.deepEqual(findMissingCardNumbers('전혀 다른 본문.', cards), ['11', '2380', '15'])
+})
+
+test('카드 숫자 대조 — "11" vs "11만원" 같은 표기 차이는 부분 포함으로 통과', () => {
+  // value=15는 문자열 "15"만 뽑아 대조 — 본문에 "15건"처럼 붙어 있어도 부분 포함으로 통과.
+  assert.deepEqual(findMissingCardNumbers('11만원, 2380원, 15건 모두 본문에 있다.', cards), [])
+})
+
+test('cards가 null이면 경고 없음', () => {
+  assert.deepEqual(findMissingCardNumbers('아무 본문', null), [])
 })

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import './App.css'
-import { findMediaInBody } from './renderer/lint.ts'
+import { findMediaInBody, findMissingCardNumbers } from './renderer/lint.ts'
 import { supabase } from './supabase.ts'
 import { getProfile, saveArticle, type Cards } from './db.ts'
 import { INTENTS, intentLabel } from './intents.ts'
@@ -124,6 +124,7 @@ function Writer() {
   const [saveMsg, setSaveMsg] = useState('') // 자동 저장 결과
 
   const mediaInBody = result ? findMediaInBody(result.article, media) : []
+  const missingCardNumbers = result ? findMissingCardNumbers(result.article, result.cards) : []
 
   // url별 extract 결과 캐시 — 제목 추천·원고 생성이 본문을 한 번만 추출
   const extractCache = useRef<Record<string, ExtractResult>>({})
@@ -444,6 +445,12 @@ function Writer() {
             <p className="error">
               ⚠ 본문에 매체명이 남아 있어요: {mediaInBody.join(', ')} — 붙여넣기 전에 "보도에 따르면" 등으로
               고쳐 주세요 (맨 아래 "출처:" 줄은 괜찮아요)
+            </p>
+          )}
+          {missingCardNumbers.length > 0 && (
+            <p className="error">
+              ⚠ 카드에만 있고 본문엔 없는 숫자예요: {missingCardNumbers.join(', ')} — 카드가 본문에 없는
+              수치를 지어냈을 수 있어요
             </p>
           )}
           <ArticleView article={result.article} cards={result.cards} />
