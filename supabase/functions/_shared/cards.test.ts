@@ -77,3 +77,12 @@ test("rows 5개 초과면 5개로 자른다", () => {
   const { cards } = splitCards(raw);
   assert.equal(cards?.data?.rows.length, 5);
 });
+
+test("JSON 블록이 아예 없으면 cards null + 데이터카드 자리표시자 제거, 썸네일 자리는 유지", () => {
+  const raw = "[이미지: 썸네일]\n도입이에요.\n\n[이미지: 데이터카드]\n\n출처: 동아일보 외";
+  const { article, cards } = splitCards(raw);
+  assert.equal(cards, null);
+  assert.ok(!article.includes("[이미지: 데이터카드]"), article);
+  assert.ok(article.startsWith("[이미지: 썸네일]"));
+  assert.ok(article.endsWith("출처: 동아일보 외"));
+});

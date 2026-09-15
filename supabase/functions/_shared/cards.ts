@@ -89,16 +89,18 @@ function parseCards(jsonText: string): Cards | null {
 
 // generate 응답 원문 → { article(카드 JSON 뗀 순수 원고), cards }.
 // 파싱 실패·블록 없음 → cards:null, 원고는 최대한 그대로 살린다.
+// 데이터카드가 없으면(블록 없음 포함) 데이터카드 자리표시자도 지운다 — 붙여넣을 카드가 없는 자리를 남기지 않는다.
 export function splitCards(raw: string): { article: string; cards: Cards | null } {
   const startIdx = raw.lastIndexOf(FENCE_START);
-  if (startIdx === -1) return { article: raw.trim(), cards: null };
+  let before = raw;
+  let cards: Cards | null = null;
+  if (startIdx !== -1) {
+    before = raw.slice(0, startIdx).trimEnd();
+    const afterStart = raw.slice(startIdx + FENCE_START.length);
+    const endIdx = afterStart.indexOf(FENCE_END);
+    cards = parseCards(endIdx === -1 ? afterStart : afterStart.slice(0, endIdx));
+  }
 
-  const before = raw.slice(0, startIdx).trimEnd();
-  const afterStart = raw.slice(startIdx + FENCE_START.length);
-  const endIdx = afterStart.indexOf(FENCE_END);
-  const jsonText = endIdx === -1 ? afterStart : afterStart.slice(0, endIdx);
-
-  const cards = parseCards(jsonText);
   const article = cards?.data
     ? before
     : before.replace(DATA_CARD_LINE, "");
