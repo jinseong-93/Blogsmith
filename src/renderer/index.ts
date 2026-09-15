@@ -119,19 +119,27 @@ function parseBlocks(src: string): Block[] {
 }
 
 // 🔍 결론부터 섹션의 문단·인용을 blockquote 하나로 합친다. 제목은 소제목 그대로 박스 밖 (스펙 §3.2).
+// 섹션 중간의 이미지 자리표시자는 인용 박스를 가르지 않게 박스 뒤로 옮긴다(생성 스펙 v0.8 한 문단 한 문장 + v0.7 데이터카드 위치).
 function wrapConclusion(blocks: Block[]): Block[] {
   const res: Block[] = []
+  const held: Block[] = []
   let inConclusion = false
   for (const b of blocks) {
-    if (b.t === 'h') inConclusion = b.text.includes('결론부터')
+    if (inConclusion && b.t === 'image') {
+      held.push(b)
+      continue
+    }
     if (inConclusion && (b.t === 'p' || b.t === 'quote')) {
       const last = res[res.length - 1]
       if (last?.t === 'quote') last.lines.push(...b.lines)
       else res.push({ t: 'quote', lines: [...b.lines] })
       continue
     }
+    res.push(...held.splice(0))
+    if (b.t === 'h') inConclusion = b.text.includes('결론부터')
     res.push(b)
   }
+  res.push(...held)
   return res
 }
 
