@@ -93,7 +93,9 @@
       `CARD_CATEGORY` 의도→문구 고정 매핑, `buildSystemPrompt`가 카드 가이드 자동 첨부. self-check 2항목 추가.
 - [x] I.2 generate — 원고/JSON 분리 순수 함수(`_shared/cards.ts` `splitCards`, 테스트 6케이스),
       data null/파싱실패면 데이터카드 자리 제거(썸네일 줄은 유지), 응답에 `cards` 필드, 재배포
-- [ ] I.3 렌더러 — 자리표시자를 안내 문단으로, 서식 스펙 v0.3
+- [x] I.3 렌더러 — `[이미지: 썸네일/데이터카드]` 단독 줄 → 파랑+연파랑 안내 박스(`renderer/index.ts`, `palette.ts`),
+      다른 텍스트와 섞이면 일반 문단, `renderToPlain`은 마커 그대로 유지. 테스트 3케이스 추가(총 34개), build·lint 통과
+      서식 스펙 v0.2→v0.3(파일명 리네임) 5장 매핑표 반영
 - [ ] I.4 DB `articles.cards jsonb` 마이그레이션 + 저장·마이페이지 표시
 - [ ] I.5 카드 컴포넌트 2종(760px, 파랑+노랑 전구) + html2canvas PNG 저장·이미지 복사 — 모바일 가독성(큰 폰트) 고려
 - [ ] I.6 카드 숫자 본문 대조 경고 (lint)

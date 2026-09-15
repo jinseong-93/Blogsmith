@@ -1,5 +1,5 @@
 // 규칙 엔진 (렌더 레이어) — 구조화 텍스트(##, **, 표, > ) → 네이버용 서식 HTML.
-// 규격: `네이버-서식-매핑-규칙엔진-스펙-v0.2.md`. 색은 소제목 1색만, 강조는 볼드만. 네이버가 class·<style>를 지우므로 전부 인라인 style.
+// 규격: `네이버-서식-매핑-규칙엔진-스펙-v0.3.md`. 색은 소제목 1색만, 강조는 볼드만. 네이버가 class·<style>를 지우므로 전부 인라인 style.
 //
 // 네이버 실측(2026-09-11): 붙여넣기 시 span의 color·font-size·background는 살아남지만
 // <p>/<h*>의 margin은 네이버가 자체 블록 간격으로 덮어써 버려서 안 먹는다(진단 페이지로 확인).
@@ -35,6 +35,10 @@ type Block =
   | { t: 'quote'; lines: string[] }
   | { t: 'ul' | 'ol'; items: string[] }
   | { t: 'table'; rows: string[][] }
+  | { t: 'image'; kind: 'thumb' | 'data' }
+
+// 카드 이미지 자리표시자 — 카드 이미지 스펙 §4. 단독 줄만 인정(다른 텍스트와 섞이면 그냥 문단).
+const IMAGE_LINE = /^\[이미지:\s*(썸네일|데이터카드)\]$/
 
 function parseBlocks(src: string): Block[] {
   const lines = src.replace(/\r\n?/g, '\n').split('\n')
@@ -49,6 +53,12 @@ function parseBlocks(src: string): Block[] {
     }
     if (/^#{2,3}\s+/.test(trimmed)) {
       blocks.push({ t: 'h', text: trimmed.replace(/^#{2,3}\s+/, '') })
+      i++
+      continue
+    }
+    const img = trimmed.match(IMAGE_LINE)
+    if (img) {
+      blocks.push({ t: 'image', kind: img[1] === '썸네일' ? 'thumb' : 'data' })
       i++
       continue
     }
@@ -98,7 +108,8 @@ function parseBlocks(src: string): Block[] {
     const ps: string[] = []
     while (i < lines.length && lines[i].trim() !== '') {
       const t = lines[i].trim()
-      if (/^#{2,3}\s+/.test(t) || t.startsWith('|') || t.startsWith('>')) break
+      if (/^#{2,3}\s+/.test(t) || t.startsWith('|') || t.startsWith('>') || IMAGE_LINE.test(t))
+        break
       ps.push(t)
       i++
     }
@@ -163,6 +174,13 @@ export function renderToHtml(article: string, preset: Preset = info): string {
     }
     const kind = lastBody
     lastBody = b.t
+    if (b.t === 'image') {
+      const label = b.kind === 'thumb' ? '대표 이미지(썸네일)' : '데이터 카드 이미지'
+      out.push(
+        `<p style="margin:0"><span style="font-size:16px;font-weight:700;color:${preset.accent};background-color:${preset.imageBg};padding:14px 16px;border:2px dashed ${preset.accent};border-radius:8px;display:inline-block;width:100%;box-sizing:border-box;text-align:center;line-height:1.6">📷 여기에 ${label}를 붙여넣으세요</span></p>`,
+      )
+      continue
+    }
     if (b.t === 'quote') {
       if (quotes >= MAX_QUOTES || kind === 'quote') {
         // 상한 초과·연속 인용은 일반 문단으로 강등

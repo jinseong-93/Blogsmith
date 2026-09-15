@@ -136,6 +136,26 @@ test('renderToPlain — 마커 제거', () => {
   )
 })
 
+test('이미지 자리표시자 — 단독 줄만 인정, 눈에 띄는 박스로, 라벨 구분 (카드 이미지 스펙 §4)', () => {
+  const md = '[이미지: 썸네일]\n## 제목\n\n도입.\n\n## 🔍 결론부터\n\n핵심 답.\n\n[이미지: 데이터카드]\n\n## 본문\n\n내용.'
+  const html = renderToHtml(md)
+  assert.match(html, /📷 여기에 대표 이미지\(썸네일\)를 붙여넣으세요/)
+  assert.match(html, /📷 여기에 데이터 카드 이미지를 붙여넣으세요/)
+  // 박스는 눈에 띄는 색·굵기 — 본문 span(font-weight:400)과 구분된다.
+  assert.match(html, /font-weight:700;color:#1a73c2;background-color:#eef5fc[^"]*">📷/)
+})
+
+test('이미지 자리표시자 — 다른 텍스트와 한 줄에 섞이면 그냥 문단 취급', () => {
+  const html = renderToHtml('앞 문장 [이미지: 썸네일] 뒷 문장')
+  assert.ok(!html.includes('📷'))
+  assert.match(html, /<span style="font-weight:400[^"]*">앞 문장 \[이미지: 썸네일\] 뒷 문장<\/span>/)
+})
+
+test('renderToPlain은 이미지 자리표시자 줄을 그대로 남긴다 (평문 붙여넣기에서도 위치가 보이게)', () => {
+  const plain = renderToPlain('[이미지: 썸네일]\n## 제목\n\n본문.')
+  assert.ok(plain.startsWith('[이미지: 썸네일]'))
+})
+
 test('"Note:" 메모 줄은 통째로 삭제 — html·plain 양쪽 (콘텐츠 스펙 v0.6 3.6)', () => {
   const md = '본문이에요.\n\n출처: 동아일보 외\nNote: 참고 매체로 하이도민, 비즈니스포스트 인용'
   for (const out of [renderToHtml(md), renderToPlain(md)]) {

@@ -17,6 +17,8 @@ export type Preset = {
   para: { wrap: string; text: string } // 문단 — text는 <span>에, wrap은 <p>에
   quote: string // blockquote 인라인 스타일
   table: { wrap: string; th: string; td: string }
+  accent: string // 포인트 색 — 소제목과 이미지 자리표시자가 공유(카드 이미지도 이 색으로 통일, 2026-09-15 결정)
+  imageBg: string // 이미지 자리표시자 배경색
 }
 
 export const info: Preset = {
@@ -35,4 +37,6 @@ export const info: Preset = {
     th: 'border:1px solid #d0dae5;background:#f2f6fb;padding:9px 12px;font-weight:700;text-align:left',
     td: 'border:1px solid #d0dae5;padding:9px 12px',
   },
+  accent: '#1a73c2',
+  imageBg: '#eef5fc',
 }
