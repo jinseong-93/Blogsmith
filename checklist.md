@@ -47,6 +47,13 @@
   - [x] 안전망 — 렌더러에서 `Note:` 줄 제거, 본문 매체명 잔존 시 UI 경고
   - [x] `npm test`·build·lint 통과, DEVLOG·architecture.md 갱신
   - [x] `extract`·`generate` 재배포 (사용자 `supabase login` 필요)
+- [x] 1.6d 가독성 강화 + 태그 출력 (사용자 요청, 2026-09-15)
+  - [x] 프롬프트 스펙 v0.8 — 한 문단 한 문장(긴 기관명·인명 문장은 단독 문단), 섹션당 볼드
+        최소 1개(품질 원칙 #6을 처음 실제 프롬프트 지시로 반영), 소제목 4~5개 상한
+  - [x] `[태그 출력]` 신설 — 핵심 검색어 4~5 + 롱테일 4~5, 본문에 있는 고유명사만, 변형 남발 금지,
+        "출처: ○○ 외" 다음 줄·카드 JSON보다 앞
+  - [x] `prompts.ts` COMMON_SYSTEM·self-check 동기화, `prompts.test.ts` 2케이스 추가(총 39개)
+  - [x] `npm test`·build·lint 통과. `generate` 재배포 완료(2026-09-15)
 - [x] 1.7 클립보드 복사 (`src/clipboard.ts`) — 네이버 붙여넣기 확인
       "서식째 복사" 버튼(`navigator.clipboard.write`, text/html+text/plain) + 미리보기 copy 이벤트 가로채기.
       네이버 실제 붙여넣기 육안 확인은 사용자 몫(원고 생성 비용).

@@ -69,3 +69,20 @@ test("카드 이미지 v0.7 — 자리표시자 규칙 + 의도별 category가 �
   assert.ok(sysCompare.includes(`"category":"${CARD_CATEGORY.compare}"`));
   assert.ok(!sysCompare.includes(`"category":"${CARD_CATEGORY.howto}"`));
 });
+
+test("가독성 강화 v0.8 — 한 문단 한 문장·섹션당 볼드 최소 1개·소제목 상한이 공통부에 있다", () => {
+  const sys = buildSystemPrompt("explain");
+  assert.ok(sys.includes("한 문단에 문장을 두 개 붙이지 않는다"));
+  assert.ok(sys.includes("섹션당 최소 1개, 최대 3개"));
+  assert.ok(sys.includes("소제목은 4~5개를 넘기지 않는다"));
+});
+
+test("태그 출력 v0.8 — 개수·구성·금지 규칙이 공통부에 있고 카드 자리표시자를 밀어내지 않는다", () => {
+  const sys = buildSystemPrompt("news");
+  assert.ok(sys.includes("[태그 출력]"));
+  assert.ok(sys.includes("10개 안팎(최대 12개)"));
+  assert.ok(sys.includes("같은 말의 변형을 여러 개 나열하지 않는다"));
+  // 태그 줄은 카드 JSON보다 앞이라는 순서 지시가 카드 가이드 쪽에도 반영됐다.
+  assert.ok(sys.includes("태그 줄까지가 원고다"));
+  assert.ok(sys.includes("[이미지: 썸네일]"));
+});
