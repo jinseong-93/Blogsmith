@@ -1,5 +1,6 @@
-// 생성 레이어 프롬프트 조립 — 공통 시스템 프롬프트 + 의도 유형 6종 블록.
-// 스펙: 정보형-글-뼈대-프롬프트-정의.md v0.6 §6(공통) · §7(유형 블록) · §8(조립).
+// 생성 레이어 프롬프트 조립 — 공통 시스템 프롬프트 + 의도 유형 6종 블록 + 카드 이미지 데이터.
+// 스펙: 정보형-글-뼈대-프롬프트-정의.md v0.7 §6(공통) · §7(유형 블록) · §8(조립).
+// 카드 이미지: 카드-이미지-자동화-스펙.md §2(JSON 계약) · §4(자리표시자) · §6(생성 규칙).
 // 유형 추가 시 INTENT_BLOCKS에 항목 하나만 추가하면 된다(설계·코드 무변경 지향).
 
 // §6 공통 시스템 프롬프트에서 [입력] 블록만 뺀 고정부. [입력]은 요청마다 바뀌므로 user 메시지로 보낸다.
@@ -56,6 +57,8 @@ export const COMMON_SYSTEM = `[역할] 너는 정보형 블로그 전문 작가�
 - 원인·항목 개수를 출처 없이 억지로 채웠나?
 - 키워드를 넣으려고 출처에 없는 내용을 만들지 않았나?
 - 마무리가 구체적 행동인가? 과장·공포는 없나?
+- 이미지 자리표시자가 맨 첫 줄(썸네일)·핵심 수치 문단 뒤(있으면 데이터카드)에 단독 줄로 있나?
+- 카드 JSON의 숫자·문구가 전부 본문에 있는 값인가? 본문에 없는 걸 새로 만들지 않았나?
 - 걸리는 게 있으면 고쳐서 최종본만 출력한다.`;
 
 // §7 유형별 프롬프트 블록. key = API 슬러그, label = 스펙 한국어 이름.
@@ -111,8 +114,39 @@ export function isIntentType(v: unknown): v is IntentType {
   return typeof v === "string" && v in INTENT_BLOCKS;
 }
 
+// 카드 썸네일 category — 의도 유형에서 고정 파생(LLM 자유 생성 금지, 카드 스펙 §3 open q.3).
+export const CARD_CATEGORY: Record<IntentType, string> = {
+  explain: "알아두면 좋은 정보",
+  news: "오늘의 이슈",
+  cause: "이슈 분석",
+  howto: "지원금·혜택",
+  person: "화제 인물",
+  compare: "비교 정리",
+};
+
+// §6 [이미지 자리표시자] + [카드 데이터] 블록. category는 코드가 고정 결정해 프롬프트에 박아 넣는다
+// (LLM이 표를 보고 스스로 고르게 하지 않음 — 일관성).
+function buildCardGuide(intent: IntentType): string {
+  const category = CARD_CATEGORY[intent];
+  return `[이미지 자리표시자] (위치는 항상 고정, 원고 성격에 따라 바꾸지 않는다)
+- 원고 맨 첫 줄에 [이미지: 썸네일]을 단독 줄로 둔다. 공감 질문 도입보다도 앞이다.
+- 핵심 숫자를 처음 제시하는 문단(보통 🔍 결론부터) 바로 뒤에 [이미지: 데이터카드]를 단독 줄로 둔다.
+  단, 카드로 그릴 만한 비교 수치가 없으면(아래 data:null 조건과 동일) 이 줄 자체를 넣지 않는다.
+- 두 자리표시자 모두 다른 텍스트와 한 줄에 섞지 않는다.
+
+[카드 데이터 — 원고 뒤에 이어서 출력]
+- "출처: ○○ 외" 줄까지가 원고다. 그 뒤에 줄바꿈 하나 두고 \`\`\`json 코드블록 하나를 추가로 출력한다.
+  이 블록은 원고 밖 부록이라 "원고 밖 메모·주석 금지" 규칙과 무관하다(이 블록만 예외).
+- 스키마:
+  {"thumb":{"category":"${category}","title":"...(\\n으로 줄바꿈 가능)","amount":"핵심 수치 한 줄(없으면 생략)","sub":"...","caption":"오늘 이슈, 쉽게 정리"},
+   "data":{"title":"...","subtitle":"...","rows":[{"name":"...","count":"...","amount":"...","unit":"...","value":숫자}],"note":"...","source":"출처: {매체명} 외"} 또는 null}
+- thumb.category는 "${category}"를 그대로 쓴다(바꾸지 않는다).
+- 카드에 쓰는 모든 숫자·문구는 본문에 이미 쓴 값만. 본문에 없는 수치를 카드에서 새로 만들지 않는다.
+- 비교할 만한 구체 수치가 없으면 "data": null. rows는 2~5개, value는 막대 길이 계산용 숫자(비교 의미 없으면 생략).`;
+}
+
 export function buildSystemPrompt(intent: IntentType): string {
-  return `${COMMON_SYSTEM}\n\n[본문 유형 블록]\n${INTENT_BLOCKS[intent].block}`;
+  return `${COMMON_SYSTEM}\n\n[본문 유형 블록]\n${INTENT_BLOCKS[intent].block}\n\n${buildCardGuide(intent)}`;
 }
 
 export function buildUserPrompt(input: {

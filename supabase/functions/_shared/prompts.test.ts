@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   buildSystemPrompt,
   buildUserPrompt,
+  CARD_CATEGORY,
   DEFAULT_INTENT,
   INTENT_BLOCKS,
   isIntentType,
@@ -53,4 +54,18 @@ test("출처 표기 v0.6 — 입력 태그는 [출처n], 본문 언론사명·�
   const u = buildUserPrompt({ keyword: "k", title: "t", intent: "cause", sourceText: "s" });
   assert.ok(u.includes("[출처n: 매체명 날짜]"));
   assert.ok(!u.includes("[주 출처]"));
+});
+
+test("카드 이미지 v0.7 — 자리표시자 규칙 + 의도별 category가 프롬프트에 박힌다", () => {
+  assert.equal(Object.keys(CARD_CATEGORY).length, 6);
+  const sys = buildSystemPrompt("howto");
+  assert.ok(sys.includes("[이미지 자리표시자]"));
+  assert.ok(sys.includes("[이미지: 썸네일]"));
+  assert.ok(sys.includes("[이미지: 데이터카드]"));
+  assert.ok(sys.includes(`"category":"${CARD_CATEGORY.howto}"`));
+  assert.ok(sys.includes(`thumb.category는 "${CARD_CATEGORY.howto}"를 그대로 쓴다`));
+  // 다른 유형을 넣으면 그 유형의 category로 바뀐다 — 하드코딩 아님.
+  const sysCompare = buildSystemPrompt("compare");
+  assert.ok(sysCompare.includes(`"category":"${CARD_CATEGORY.compare}"`));
+  assert.ok(!sysCompare.includes(`"category":"${CARD_CATEGORY.howto}"`));
 });

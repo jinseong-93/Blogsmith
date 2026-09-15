@@ -9,6 +9,7 @@ import {
 } from "../_shared/prompts.ts";
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
+import { splitCards } from "../_shared/cards.ts";
 
 const MODEL = "claude-sonnet-5";
 const MAX_TOKENS = 8000;
@@ -60,13 +61,15 @@ Deno.serve(async (req) => {
         },
       ],
     });
-    const article = msg.content
+    const raw = msg.content
       .filter((b): b is Anthropic.TextBlock => b.type === "text")
       .map((b) => b.text)
       .join("\n")
       .trim();
+    const { article, cards } = splitCards(raw);
     return json({
       article,
+      cards,
       intent_type: intent,
       intent_label: INTENT_BLOCKS[intent].label,
       model: msg.model,

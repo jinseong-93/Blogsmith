@@ -2,6 +2,29 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-15 — 카드 이미지 I.1·I.2 — 생성 스펙 v0.7 + 원고/JSON 분리
+
+무엇을: 착수 전 열린 질문 4개를 사용자와 확정(디자인은 스펙+담당 추천, 썸네일 자리는 원고 맨
+첫 줄 고정, category는 의도 유형에서 코드가 고정 파생, 카드 색은 렌더러 파랑#1a73c2로 통일).
+`정보형-글-뼈대-프롬프트-정의.md` v0.6→v0.7 — §6에 [이미지 자리표시자](썸네일=맨 첫 줄, 데이터카드=
+결론부터 직후·data 있을 때만) + [카드 데이터](원고 뒤 fenced json, thumb 필수·data는 본문 수치
+없으면 null) 신설, self-check 2항목 추가. `prompts.ts`에 `CARD_CATEGORY`(의도→고정 문구 6종)
++ `buildCardGuide`가 `buildSystemPrompt`에 자동 첨부(카테고리 값이 코드에서 프롬프트에 박혀
+LLM이 표를 보고 고르지 않음). `_shared/cards.ts` `splitCards(raw)` — 원고 끝 fenced json 블록을
+떼어 `{thumb, data|null}`로 파싱(thumb.title 없으면 무효, rows 5개 초과 컷), data 없으면
+`[이미지: 데이터카드]` 줄만 제거(썸네일 줄은 유지). `generate/index.ts` 응답에 `cards` 필드 추가,
+재배포.
+
+검증: `npm test` 31/31(카드 관련 12케이스 신규). 빌드·린트 통과. 실제 LLM 호출 검증은
+edge-auth(로그인 사용자 JWT 필수)가 붙어 있어 curl로 못 함 — 사용자가 로그인해서 실제로 확인
+필요.
+
+왜: `docs/card-image-plan.md` §3.1·3.2. 원고를 쓴 모델이 본문 숫자를 이미 알고 있어 같은 호출에서
+카드 데이터까지 뽑는 게 정확도·비용 면에서 유리(2차 호출 대비).
+
+트레이드오프: `splitCards`는 마지막 \`\`\`json 블록만 찾는다(모델이 fenced block을 본문 중간에도
+넣거나 여러 개 낼 가능성은 낮다고 보고 방어 안 함) — 실측에서 문제되면 보강.
+
 ## 2026-09-15 — prompts.test.ts를 node 실행 가능하게 전환 + npm test 커버리지 확장
 
 무엇을: `supabase/functions/_shared/prompts.test.ts`가 `jsr:@std/assert` + `Deno.test`를 써서
