@@ -112,5 +112,5 @@ npm test && npm run build
 ### 같이 읽을 파일
 - `카드-이미지-자동화-스펙.md` — 카드 JSON 계약·카드 역할·기술 메모 원본
 - `정보형-글-뼈대-프롬프트-정의.md` v0.6 · `supabase/functions/_shared/prompts.ts` — 생성 규칙
-- `네이버-서식-매핑-규칙엔진-스펙-v0.2.md` · `src/renderer/` — 서식 규칙 엔진
+- `네이버-서식-매핑-규칙엔진-스펙-v0.3.md` · `src/renderer/` — 서식 규칙 엔진
 - `CLAUDE.md`(작업 규칙: 브랜치·DEVLOG·계획/체크리스트/컨텍스트 노트) · `checklist.md` · `context-notes.md` · `docs/architecture.md`

@@ -2,8 +2,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { renderToHtml, renderToPlain } from '../renderer/index.ts'
 import { attachCopyHandler, copyFormatted } from '../clipboard.ts'
+import type { Cards } from '../db.ts'
+import { CardExport } from './cards/CardExport.tsx'
+import { ThumbnailCard } from './cards/ThumbnailCard.tsx'
+import { DataCard } from './cards/DataCard.tsx'
 
-export function ArticleView({ article }: { article: string }) {
+// 카드 2장 — 썸네일(항상) + 데이터카드(있으면). 각각 PNG 저장·이미지 복사 버튼 포함.
+function CardsPreview({ cards }: { cards: Cards }) {
+  return (
+    <div className="result">
+      <CardExport filename="thumbnail.png">
+        <ThumbnailCard thumb={cards.thumb} />
+      </CardExport>
+      {cards.data && (
+        <CardExport filename="data-card.png">
+          <DataCard data={cards.data} />
+        </CardExport>
+      )}
+    </div>
+  )
+}
+
+export function ArticleView({ article, cards }: { article: string; cards?: Cards | null }) {
   const [view, setView] = useState<'preview' | 'raw'>('preview')
   const [copied, setCopied] = useState(false)
   const [copyErr, setCopyErr] = useState('')
@@ -47,6 +67,7 @@ export function ArticleView({ article }: { article: string }) {
         </button>
       </div>
       {copyErr && <p className="error">⚠ {copyErr}</p>}
+      {cards && <CardsPreview cards={cards} />}
       {view === 'preview' ? (
         <div
           ref={previewRef}

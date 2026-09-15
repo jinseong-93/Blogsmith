@@ -84,14 +84,26 @@
 
 ## 이미지 카드 (계획: `docs/card-image-plan.md`, 스펙: `카드-이미지-자동화-스펙.md`)
 
-- [ ] 착수 전 열린 질문 확인 — 카드 디자인 원본 유무·썸네일 자리 위치·category 값·색 기준 (계획 4장)
-- [ ] I.1 생성 스펙 v0.7 + `prompts.ts` — 자리표시자 `[이미지: 썸네일/데이터카드]` + 원고 뒤 카드 JSON fenced block
-- [ ] I.2 generate — 원고/JSON 분리 순수 함수(테스트), data null이면 데이터카드 자리 제거, 재배포
-- [ ] I.3 렌더러 — 자리표시자를 안내 문단으로, 서식 스펙 v0.3
-- [ ] I.4 DB `articles.cards jsonb` 마이그레이션 + 저장·마이페이지 표시
-- [ ] I.5 카드 컴포넌트 2종(760px, 남색·노랑) + html2canvas PNG 저장·이미지 복사
-- [ ] I.6 카드 숫자 본문 대조 경고 (lint)
-- [ ] I.7 E2E — 원고 1편, 카드 렌더·PNG·네이버 붙여넣기
+- [x] 착수 전 열린 질문 확인 (2026-09-15 사용자 결정)
+      1) 디자인 원본 없음 → 스펙 §3 기준 + 담당(Claude) 추천대로 새로 디자인
+      2) 썸네일 자리는 원고마다 안 바꾸고 고정 — 원고 맨 첫 줄(공감 질문 도입보다 앞)
+      3) `thumb.category`는 자유 문구 아니고 의도 유형 6종에서 코드가 고정 파생(표는 prompts.ts CARD_CATEGORY)
+      4) 카드 색은 남색·노랑 대신 렌더러 파랑(`#1a73c2`)으로 통일, 전구 마크만 노랑 유지
+- [x] I.1 생성 스펙 v0.7 + `prompts.ts` — 자리표시자 `[이미지: 썸네일/데이터카드]` + 원고 뒤 카드 JSON fenced block
+      `CARD_CATEGORY` 의도→문구 고정 매핑, `buildSystemPrompt`가 카드 가이드 자동 첨부. self-check 2항목 추가.
+- [x] I.2 generate — 원고/JSON 분리 순수 함수(`_shared/cards.ts` `splitCards`, 테스트 6케이스),
+      data null/파싱실패면 데이터카드 자리 제거(썸네일 줄은 유지), 응답에 `cards` 필드, 재배포
+- [x] I.3 렌더러 — `[이미지: 썸네일/데이터카드]` 단독 줄 → 파랑+연파랑 안내 박스(`renderer/index.ts`, `palette.ts`),
+      다른 텍스트와 섞이면 일반 문단, `renderToPlain`은 마커 그대로 유지. 테스트 3케이스 추가(총 34개), build·lint 통과
+      서식 스펙 v0.2→v0.3(파일명 리네임) 5장 매핑표 반영
+- [x] I.4 DB `articles.cards jsonb` 마이그레이션(적용 완료) + `db.ts` 타입(`Cards` 계열 미러링)·
+      `saveArticle`/`GenerateResult`에 `cards` 배선, `ArticleView`에 임시 요약 표시(실제 카드 UI는 I.5)
+- [x] I.5 카드 컴포넌트 2종(760px, 파랑#1a73c2+노랑 전구만) + html2canvas PNG 저장·이미지 복사
+      `src/components/cards/`(ThumbnailCard·DataCard·CardExport·pngExport), 큰 폰트로 모바일 가독성 고려.
+      `ArticleView`의 임시 텍스트 요약을 실제 카드로 교체. 브라우저 육안 확인은 미실시(I.7 몫)
+- [x] I.6 카드 숫자 본문 대조 경고 — `lint.ts` `findMissingCardNumbers`(숫자 토큰 느슨 비교),
+      생성 결과 화면에 경고 문구. 테스트 4케이스 추가(총 37개)
+- [ ] I.7 E2E — 원고 1편, 카드 렌더·PNG·네이버 붙여넣기 (로그인 필요 — 사용자 브라우저에서)
 
 ## Phase 4 — 소싱 고도화
 

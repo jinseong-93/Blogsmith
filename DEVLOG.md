@@ -2,6 +2,99 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-15 — 카드 이미지 I.6 — 카드 숫자 본문 대조 경고
+
+무엇을: `renderer/lint.ts`에 `findMissingCardNumbers(article, cards)` 추가 — 카드
+(`thumb.amount`·`data.rows[].amount/count/value`)에서 숫자 토큰만 뽑아 본문에 없는 것만 경고.
+"11" vs "11만원"처럼 표기가 갈릴 수 있어 정규식 부분 포함으로 느슨하게 비교(스펙 §3.6 그대로).
+`App.tsx` 생성 결과 화면에 기존 매체명 경고와 같은 자리에 노출. 테스트 4케이스(대조 통과·경고·
+표기 차이 허용·cards null) 추가 — 총 37개, build·lint 통과.
+왜: 카드에 쓴 숫자가 본문에 실제로 없는 값이면 LLM이 지어낸 수치일 위험이 있다 — 저장 전에
+사람이 한 번 더 보게 하는 안전망.
+트레이드오프: 순수 문자열 포함 검사라 "1500" vs "15,00"처럼 자릿수 구분이 다르면 오탐할 수 있음 —
+느슨한 매칭을 택했으니 과탐지보다 미탐지 쪽으로 치우치는 게 낫다고 판단(경고 피로 방지).
+
+## 2026-09-15 — 카드 이미지 I.5 — 카드 컴포넌트 2종 + PNG 저장·복사
+
+무엇을: `html2canvas` 설치. `src/components/cards/`에 `ThumbnailCard`(카테고리 배지+💡 노랑 포인트,
+제목·핵심 수치·부제·캡션)·`DataCard`(제목+막대 그래프 행, `value` 기준 폭 비율)·`CardExport`(카드를
+ref로 감싸 `html2canvas(scale:2)`로 캡처 → `canvas.toDataURL`로 다운로드 저장 / `canvas.toBlob` →
+`ClipboardItem`으로 이미지 복사)·`pngExport.ts`(캡처 공통 함수). 폭 760px 고정, 색은 소제목과 같은
+파랑(#1a73c2)으로 통일하고 전구 아이콘만 노랑(2026-09-15 색 통일 결정 반영). 모바일에서 이미지가
+축소돼 보이는 점을 고려해 폰트를 크게(제목 44px·핵심수치 56px) 잡음. `ArticleView`의 I.4 임시 텍스트
+요약(`CardsPreview`)을 실제 카드 렌더링으로 교체. `npm test`(34개, 변동 없음)·build·lint 통과.
+왜: 사용자가 네이버에 붙일 이미지를 앱 안에서 바로 만들어야 자리표시자 워크플로가 완성된다.
+트레이드오프: 실제 브라우저 렌더링·PNG 캡처 육안 확인은 아직 안 함(로컬 dev 서버+클립보드 권한이
+필요해 I.7 E2E로 미룸) — 카드 레이아웃·색상은 코드 리뷰 수준 확인까지만. 코드 스플리팅은 안 함
+(html2canvas가 번들에 합류해 청크 500KB 경고가 뜨지만, 개인용 앱이라 지금은 투자 안 함).
+
+## 2026-09-15 — 카드 이미지 I.4 — DB `articles.cards` + 프론트 배선
+
+무엇을: 마이그레이션 `20260915000000_articles_cards.sql` — `articles`에 `cards jsonb`(nullable) 추가,
+`supabase db push --linked`로 원격 적용 완료. `src/db.ts`에 `Cards`/`CardData`/`CardThumb`/`CardRow`
+타입을 `_shared/cards.ts` 계약대로 미러링(프론트가 Deno 함수 코드를 import할 수 없어 타입만 복제)하고
+`Article.cards`에 추가. `App.tsx` `GenerateResult`에 `cards` 필드, 생성 직후 자동 저장에 `gen.cards` 포함.
+`ArticleView`에 `cards` prop과 `CardsPreview`(썸네일·데이터카드 요약 한 줄씩) 추가 — 작성 화면·마이페이지
+양쪽에서 배선. `npm test`(34개)·build·lint 통과.
+왜: I.5(카드 컴포넌트+PNG)를 만들기 전에 저장·재열람 경로부터 뚫어 두면, 실제 로그인 원고 생성으로
+데이터가 잘 왕복하는지 I.5 착수 전에 검증할 수 있다.
+트레이드오프: `CardsPreview`는 진짜 카드 디자인이 아니라 텍스트 한두 줄짜리 임시 표시 — I.5가
+`src/components/cards/`의 실제 컴포넌트로 교체한다. 그 전까지 화면에는 이 텍스트가 그대로 보인다.
+
+## 2026-09-15 — 카드 이미지 I.3 — 렌더러에 이미지 자리표시자 안내 블록 추가
+
+무엇을: `[이미지: 썸네일]`/`[이미지: 데이터카드]` 단독 줄을 감지해(`IMAGE_LINE`) 문단 대신
+"📷 여기에 …를 붙여넣으세요" 안내 박스로 렌더링. 색은 소제목과 같은 파랑(`palette.ts`
+`accent`)+연파랑 배경(`imageBg`)으로 통일 — 실측 확인된 color/background-color/font-size/
+font-weight만으로 눈에 띄게 하고, border·padding·border-radius·display는 살아남으면
+좋고 아니어도 무방한 보너스로 얹었다(네이버 실측 미확인). 다른 텍스트와 한 줄에 섞이면
+그냥 일반 문단으로 취급(스펙 §4). `renderToPlain`은 마커 줄을 그대로 남겨 평문
+붙여넣기에서도 이미지 위치가 보이게 함. `renderer.test.ts`에 3케이스 추가(단독 줄 렌더링,
+혼합 줄은 문단 취급, plain 보존) — 총 34개 통과, build·lint 통과. 서식 스펙 문서도
+v0.2→v0.3(파일명 포함 리네임) — 5장 매핑표·4장 HTML 규격에 자리표시자 행 추가, CLAUDE.md·
+card-image-plan.md·렌더러 헤더 주석의 참조 경로 갱신.
+왜: 카드 PNG는 사용자가 브라우저에서 직접 붙여넣는 수작업(html2canvas는 I.5)이라, 그 전까지
+렌더러 출력만 봐도 어디에 뭘 넣을지 명확해야 한다. 모바일에서도 눈에 띄게(사용자 요청)
+하려면 텍스트 배지보다 색상 박스가 낫다고 판단.
+트레이드오프: border-radius 등 미확인 스타일이 네이버에서 잘려도 기능(위치 안내)엔 지장
+없음 — 육안 확인은 I.7 E2E로 미룸. 이미지 자리표시자 자체를 실제 이미지로 바꾸는 건 I.5 몫.
+
+## 2026-09-15 — 카드 이미지 I.1·I.2 — 생성 스펙 v0.7 + 원고/JSON 분리
+
+무엇을: 착수 전 열린 질문 4개를 사용자와 확정(디자인은 스펙+담당 추천, 썸네일 자리는 원고 맨
+첫 줄 고정, category는 의도 유형에서 코드가 고정 파생, 카드 색은 렌더러 파랑#1a73c2로 통일).
+`정보형-글-뼈대-프롬프트-정의.md` v0.6→v0.7 — §6에 [이미지 자리표시자](썸네일=맨 첫 줄, 데이터카드=
+결론부터 직후·data 있을 때만) + [카드 데이터](원고 뒤 fenced json, thumb 필수·data는 본문 수치
+없으면 null) 신설, self-check 2항목 추가. `prompts.ts`에 `CARD_CATEGORY`(의도→고정 문구 6종)
++ `buildCardGuide`가 `buildSystemPrompt`에 자동 첨부(카테고리 값이 코드에서 프롬프트에 박혀
+LLM이 표를 보고 고르지 않음). `_shared/cards.ts` `splitCards(raw)` — 원고 끝 fenced json 블록을
+떼어 `{thumb, data|null}`로 파싱(thumb.title 없으면 무효, rows 5개 초과 컷), data 없으면
+`[이미지: 데이터카드]` 줄만 제거(썸네일 줄은 유지). `generate/index.ts` 응답에 `cards` 필드 추가,
+재배포.
+
+검증: `npm test` 31/31(카드 관련 12케이스 신규). 빌드·린트 통과. 실제 LLM 호출 검증은
+edge-auth(로그인 사용자 JWT 필수)가 붙어 있어 curl로 못 함 — 사용자가 로그인해서 실제로 확인
+필요.
+
+왜: `docs/card-image-plan.md` §3.1·3.2. 원고를 쓴 모델이 본문 숫자를 이미 알고 있어 같은 호출에서
+카드 데이터까지 뽑는 게 정확도·비용 면에서 유리(2차 호출 대비).
+
+트레이드오프: `splitCards`는 마지막 \`\`\`json 블록만 찾는다(모델이 fenced block을 본문 중간에도
+넣거나 여러 개 낼 가능성은 낮다고 보고 방어 안 함) — 실측에서 문제되면 보강.
+
+## 2026-09-15 — prompts.test.ts를 node 실행 가능하게 전환 + npm test 커버리지 확장
+
+무엇을: `supabase/functions/_shared/prompts.test.ts`가 `jsr:@std/assert` + `Deno.test`를 써서
+`npm test`(순수 node)로는 안 돌아가던 것을, `node:test`/`node:assert`(`renderer.test.ts`와 같은
+패턴)로 전환. `package.json`의 `test` 스크립트에 `supabase/functions/**/*.test.ts`도 포함해
+이 파일이 실제로 매번 검증되게 함.
+
+검증: `npm test` 24/24 통과(기존 18 + 이 파일 6). 빌드·린트 통과.
+
+왜: 카드 이미지 기능(`docs/card-image-plan.md` §3.1~3.2)에서 `_shared/`에 순수 함수(`splitCards`
+등)를 추가하고 테스트할 예정 — 그 전에 이 디렉토리의 테스트가 실제로 실행되게 먼저 고쳐야 함.
+(로컬 deno 미설치라 지금까지 이 파일은 커밋만 되고 실행 확인 없이 방치돼 있었음.)
+
 ## 2026-09-14 — 카드 이미지 구현 계획 문서 + 카드 스펙 추가
 
 무엇을: 사용자가 추가한 `카드-이미지-자동화-스펙.md` v0.1을 커밋하고, 이 프로젝트에 맞게 조정한 실행 계획

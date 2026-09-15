@@ -134,7 +134,7 @@ export function MyPage({
               ))}
             </ul>
           )}
-          <ArticleView article={open.body} />
+          <ArticleView article={open.body} cards={open.cards} />
         </section>
       )}
     </main>

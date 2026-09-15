@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import './App.css'
-import { findMediaInBody } from './renderer/lint.ts'
+import { findMediaInBody, findMissingCardNumbers } from './renderer/lint.ts'
 import { supabase } from './supabase.ts'
-import { getProfile, saveArticle } from './db.ts'
+import { getProfile, saveArticle, type Cards } from './db.ts'
 import { INTENTS, intentLabel } from './intents.ts'
 import { ArticleView } from './components/ArticleView.tsx'
 import { Login } from './components/Login.tsx'
@@ -63,6 +63,7 @@ type GenerateResult = {
   intent_label: string
   model: string
   usage: Usage
+  cards: Cards | null
 }
 
 // [입력 $/1M, 출력 $/1M]. 모르는 모델은 Sonnet 기준으로 추정.
@@ -123,6 +124,7 @@ function Writer() {
   const [saveMsg, setSaveMsg] = useState('') // 자동 저장 결과
 
   const mediaInBody = result ? findMediaInBody(result.article, media) : []
+  const missingCardNumbers = result ? findMissingCardNumbers(result.article, result.cards) : []
 
   // url별 extract 결과 캐시 — 제목 추천·원고 생성이 본문을 한 번만 추출
   const extractCache = useRef<Record<string, ExtractResult>>({})
@@ -257,6 +259,7 @@ function Writer() {
           input_tokens: gen.usage.input_tokens,
           output_tokens: gen.usage.output_tokens,
           cost_usd: usd(gen.usage, gen.model),
+          cards: gen.cards,
         })
         setSaveMsg('마이페이지에 저장됐어요 ✓')
       } catch (e) {
@@ -444,7 +447,13 @@ function Writer() {
               고쳐 주세요 (맨 아래 "출처:" 줄은 괜찮아요)
             </p>
           )}
-          <ArticleView article={result.article} />
+          {missingCardNumbers.length > 0 && (
+            <p className="error">
+              ⚠ 카드에만 있고 본문엔 없는 숫자예요: {missingCardNumbers.join(', ')} — 카드가 본문에 없는
+              수치를 지어냈을 수 있어요
+            </p>
+          )}
+          <ArticleView article={result.article} cards={result.cards} />
         </section>
       )}
     </main>
