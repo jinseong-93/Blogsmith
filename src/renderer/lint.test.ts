@@ -41,3 +41,10 @@ test('카드 숫자 대조 — "11" vs "11만원" 같은 표기 차이는 부분
 test('cards가 null이면 경고 없음', () => {
   assert.deepEqual(findMissingCardNumbers('아무 본문', null), [])
 })
+
+test('태그 줄(#단어 나열)의 매체명은 경고하지 않음 — 본문 문장은 그대로 검사', () => {
+  const tagOnly = '국가데이터처에 따르면 줄었어요.\n\n출처: 동아일보 외\n#20대취업 #동아일보 #고용동향'
+  assert.deepEqual(findMediaInBody(tagOnly, ['동아일보']), [])
+  const inBody = '동아일보 보도에 따르면 줄었어요.\n\n출처: 동아일보 외\n#20대취업'
+  assert.deepEqual(findMediaInBody(inBody, ['동아일보']), ['동아일보'])
+})
