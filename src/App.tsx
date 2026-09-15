@@ -4,7 +4,7 @@ import type { User } from '@supabase/supabase-js'
 import './App.css'
 import { findMediaInBody } from './renderer/lint.ts'
 import { supabase } from './supabase.ts'
-import { getProfile, saveArticle } from './db.ts'
+import { getProfile, saveArticle, type Cards } from './db.ts'
 import { INTENTS, intentLabel } from './intents.ts'
 import { ArticleView } from './components/ArticleView.tsx'
 import { Login } from './components/Login.tsx'
@@ -63,6 +63,7 @@ type GenerateResult = {
   intent_label: string
   model: string
   usage: Usage
+  cards: Cards | null
 }
 
 // [입력 $/1M, 출력 $/1M]. 모르는 모델은 Sonnet 기준으로 추정.
@@ -257,6 +258,7 @@ function Writer() {
           input_tokens: gen.usage.input_tokens,
           output_tokens: gen.usage.output_tokens,
           cost_usd: usd(gen.usage, gen.model),
+          cards: gen.cards,
         })
         setSaveMsg('마이페이지에 저장됐어요 ✓')
       } catch (e) {
@@ -444,7 +446,7 @@ function Writer() {
               고쳐 주세요 (맨 아래 "출처:" 줄은 괜찮아요)
             </p>
           )}
-          <ArticleView article={result.article} />
+          <ArticleView article={result.article} cards={result.cards} />
         </section>
       )}
     </main>

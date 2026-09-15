@@ -2,8 +2,27 @@
 import { useEffect, useRef, useState } from 'react'
 import { renderToHtml, renderToPlain } from '../renderer/index.ts'
 import { attachCopyHandler, copyFormatted } from '../clipboard.ts'
+import type { Cards } from '../db.ts'
 
-export function ArticleView({ article }: { article: string }) {
+// 카드 데이터 요약 표시 — 실제 카드 이미지·PNG 저장은 I.5에서 컴포넌트로 대체될 임시 표시.
+function CardsPreview({ cards }: { cards: Cards }) {
+  return (
+    <div className="meta" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+      <div>
+        📷 썸네일 — [{cards.thumb.category}] {cards.thumb.title}
+        {cards.thumb.amount ? ` · ${cards.thumb.amount}` : ''}
+      </div>
+      {cards.data && (
+        <div>
+          📊 데이터카드 — {cards.data.title}:{' '}
+          {cards.data.rows.map((r) => `${r.name} ${r.amount ?? r.count ?? ''}`).join(', ')}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function ArticleView({ article, cards }: { article: string; cards?: Cards | null }) {
   const [view, setView] = useState<'preview' | 'raw'>('preview')
   const [copied, setCopied] = useState(false)
   const [copyErr, setCopyErr] = useState('')
@@ -47,6 +66,7 @@ export function ArticleView({ article }: { article: string }) {
         </button>
       </div>
       {copyErr && <p className="error">⚠ {copyErr}</p>}
+      {cards && <CardsPreview cards={cards} />}
       {view === 'preview' ? (
         <div
           ref={previewRef}

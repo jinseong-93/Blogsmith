@@ -96,7 +96,8 @@
 - [x] I.3 렌더러 — `[이미지: 썸네일/데이터카드]` 단독 줄 → 파랑+연파랑 안내 박스(`renderer/index.ts`, `palette.ts`),
       다른 텍스트와 섞이면 일반 문단, `renderToPlain`은 마커 그대로 유지. 테스트 3케이스 추가(총 34개), build·lint 통과
       서식 스펙 v0.2→v0.3(파일명 리네임) 5장 매핑표 반영
-- [ ] I.4 DB `articles.cards jsonb` 마이그레이션 + 저장·마이페이지 표시
+- [x] I.4 DB `articles.cards jsonb` 마이그레이션(적용 완료) + `db.ts` 타입(`Cards` 계열 미러링)·
+      `saveArticle`/`GenerateResult`에 `cards` 배선, `ArticleView`에 임시 요약 표시(실제 카드 UI는 I.5)
 - [ ] I.5 카드 컴포넌트 2종(760px, 파랑+노랑 전구) + html2canvas PNG 저장·이미지 복사 — 모바일 가독성(큰 폰트) 고려
 - [ ] I.6 카드 숫자 본문 대조 경고 (lint)
 - [ ] I.7 E2E — 원고 1편, 카드 렌더·PNG·네이버 붙여넣기 (로그인 필요 — 사용자 브라우저에서)

@@ -3,6 +3,13 @@ import { supabase } from './supabase.ts'
 
 export type Profile = { id: string; nickname: string }
 
+// 카드 이미지 데이터 — `_shared/cards.ts`와 동일한 계약(카드 이미지 스펙 §2). 프론트는 Deno 함수 코드를
+// import할 수 없어 타입만 미러링한다.
+export type CardRow = { name: string; count?: string; amount?: string; unit?: string; value?: number }
+export type CardData = { title: string; subtitle?: string; rows: CardRow[]; note?: string; source?: string }
+export type CardThumb = { category: string; title: string; amount?: string; sub?: string; caption?: string }
+export type Cards = { thumb: CardThumb; data: CardData | null }
+
 export type Article = {
   id: string
   keyword: string
@@ -14,6 +21,7 @@ export type Article = {
   input_tokens: number
   output_tokens: number
   cost_usd: number
+  cards: Cards | null
   created_at: string
 }
 

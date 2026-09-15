@@ -2,6 +2,19 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-15 — 카드 이미지 I.4 — DB `articles.cards` + 프론트 배선
+
+무엇을: 마이그레이션 `20260915000000_articles_cards.sql` — `articles`에 `cards jsonb`(nullable) 추가,
+`supabase db push --linked`로 원격 적용 완료. `src/db.ts`에 `Cards`/`CardData`/`CardThumb`/`CardRow`
+타입을 `_shared/cards.ts` 계약대로 미러링(프론트가 Deno 함수 코드를 import할 수 없어 타입만 복제)하고
+`Article.cards`에 추가. `App.tsx` `GenerateResult`에 `cards` 필드, 생성 직후 자동 저장에 `gen.cards` 포함.
+`ArticleView`에 `cards` prop과 `CardsPreview`(썸네일·데이터카드 요약 한 줄씩) 추가 — 작성 화면·마이페이지
+양쪽에서 배선. `npm test`(34개)·build·lint 통과.
+왜: I.5(카드 컴포넌트+PNG)를 만들기 전에 저장·재열람 경로부터 뚫어 두면, 실제 로그인 원고 생성으로
+데이터가 잘 왕복하는지 I.5 착수 전에 검증할 수 있다.
+트레이드오프: `CardsPreview`는 진짜 카드 디자인이 아니라 텍스트 한두 줄짜리 임시 표시 — I.5가
+`src/components/cards/`의 실제 컴포넌트로 교체한다. 그 전까지 화면에는 이 텍스트가 그대로 보인다.
+
 ## 2026-09-15 — 카드 이미지 I.3 — 렌더러에 이미지 자리표시자 안내 블록 추가
 
 무엇을: `[이미지: 썸네일]`/`[이미지: 데이터카드]` 단독 줄을 감지해(`IMAGE_LINE`) 문단 대신
