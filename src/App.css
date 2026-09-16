@@ -335,6 +335,25 @@ h2 {
   font-size: 1.05rem;
 }
 
+/* 카카오 공식 로그인 버튼 브랜드 컬러(#FEE500 배경 · #191919 텍스트/아이콘). */
+.btn-kakao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #fee500;
+  color: #191919;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.btn-kakao:hover {
+  background: #fdd800;
+}
+
 .kicker {
   font-size: 11px;
   font-weight: 600;
