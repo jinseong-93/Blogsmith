@@ -28,7 +28,7 @@
   --radius: 4px;
   --shadow-modal: 0 12px 32px rgba(45, 43, 43, 0.22);
 
-  font: 14px/1.6 var(--font-body);
+  font: 16px/1.6 var(--font-body); /* rem 기준 — 여기가 14px였던 게 "전체적으로 작아 보임"의 원인(2026-09-16) */
   color-scheme: light;
   color: var(--text);
   background: var(--bg);
