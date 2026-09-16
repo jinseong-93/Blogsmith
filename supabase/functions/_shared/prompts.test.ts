@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  BLOG_CATEGORIES,
   buildSystemPrompt,
   buildUserPrompt,
   CARD_CATEGORY,
@@ -85,4 +86,13 @@ test("태그 출력 v0.8 — 개수·구성·금지 규칙이 공통부에 있�
   // 태그 줄은 카드 JSON보다 앞이라는 순서 지시가 카드 가이드 쪽에도 반영됐다.
   assert.ok(sys.includes("태그 줄까지가 원고다"));
   assert.ok(sys.includes("[이미지: 썸네일]"));
+});
+
+test("카테고리 추천 v0.9 — 실제 블로그 카테고리 목록 + 새 카테고리 제안 형식이 공통부에 있다", () => {
+  assert.equal(BLOG_CATEGORIES.length, 4);
+  const sys = buildSystemPrompt("howto");
+  assert.ok(sys.includes("[카테고리 추천]"));
+  for (const c of BLOG_CATEGORIES) assert.ok(sys.includes(c), c);
+  assert.ok(sys.includes("새로 추천:"));
+  assert.ok(sys.includes('"[카테고리] '));
 });

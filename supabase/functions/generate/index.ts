@@ -10,6 +10,7 @@ import {
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { splitCards } from "../_shared/cards.ts";
+import { extractCategory } from "../_shared/category.ts";
 
 const MODEL = "claude-sonnet-5";
 const MAX_TOKENS = 8000;
@@ -66,10 +67,12 @@ Deno.serve(async (req) => {
       .map((b) => b.text)
       .join("\n")
       .trim();
-    const { article, cards } = splitCards(raw);
+    const { article: withCategory, cards } = splitCards(raw);
+    const { article, category } = extractCategory(withCategory);
     return json({
       article,
       cards,
+      category,
       intent_type: intent,
       intent_label: INTENT_BLOCKS[intent].label,
       model: msg.model,

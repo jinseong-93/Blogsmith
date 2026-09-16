@@ -22,6 +22,7 @@ export type Article = {
   output_tokens: number
   cost_usd: number
   cards: Cards | null
+  category: string | null // 생성 시 추천된 네이버 블로그 카테고리
   created_at: string
 }
 

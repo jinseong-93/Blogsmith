@@ -58,7 +58,7 @@
 | source | 동아일보 `total.xml` RSS → **Haiku 4.5**로 키워드 5개 + 유입 등급(A/B/C) + 주 출처 URL + 의도 유형(6종). 스펙 v0.3 §2(유입 공식·등급·롱테일). A등급 먼저 정렬. `verify_jwt=true`. ~10초·~$0.018 | 배포됨 2026-09-09 |
 | related | 키워드 → `web_search_20250305`(basic, 1회)로 같은 주제 언론사·공공기관 기사 URL 최대 2개. 개인 블로그·카페·지식인·위키 도메인은 코드에서 차단. **Haiku 4.5**, `verify_jwt=true`. ~6초·~$0.023 | 배포됨 2026-09-09 |
 | titles | 키워드+출처본문(앞 2000자) → 네이버 노출용 정보형 제목 3개. **Haiku 4.5**, `verify_jwt=true`. ~4초·~$0.001 | 배포됨 2026-09-09 |
-| generate | 키워드+제목+의도유형+출처본문 → 원고. **`claude-sonnet-5`**(품질 게이트), `verify_jwt=true`. 출처본문은 프론트가 주 출처+참고 URL 최대 3개를 `[출처n: 매체명 날짜]` 태그(출처1=주 출처, 스펙 v0.6 3.2)로 합쳐 전달. ~40초·~$0.044 | 배포됨 2026-09-08 (관통 확인 완료) · 프롬프트 v0.6 재배포 2026-09-13 |
+| generate | 키워드+제목+의도유형+출처본문 → 원고 + 카드 JSON(`_shared/cards.ts`) + 카테고리 추천(`_shared/category.ts`). **`claude-sonnet-5`**(품질 게이트), `verify_jwt=true`. 출처본문은 프론트가 주 출처+참고 URL 최대 3개를 `[출처n: 매체명 날짜]` 태그(출처1=주 출처, 스펙 v0.6 3.2)로 합쳐 전달. ~40초·~$0.044 | 배포됨 2026-09-08 (관통 확인 완료) · 프롬프트 v0.9까지 재배포(카드 v0.7·가독성+태그 v0.8·카테고리 추천 v0.9, 2026-09-16) |
 | _shared | `prompts.ts`(공통+의도 6종 조립 + `INTENT_GUIDE` 분류 가이드) / `cors.ts`(브라우저 호출) | 완료 |
 
 **소싱(discovery) 방식**: "지금 뭐가 화제인가"는 쿼리가 아니라 피드가 필요 →
@@ -75,14 +75,16 @@
 
 ## 5. 데이터 모델 (Supabase / Postgres)
 
-- 마이그레이션: `supabase/migrations/20260914000000_profiles_articles.sql` — `supabase db push --linked`로 적용(2026-09-14).
+- 마이그레이션: `20260914000000_profiles_articles.sql`(최초) → `20260915000000_articles_cards.sql`(`cards jsonb`)
+  → `20260916000000_articles_delete_policy.sql`(delete 정책) → `20260916010000_articles_category.sql`(`category`).
+  전부 `supabase db push --linked`로 적용.
 - 접근: 프론트가 publishable 키 + 카카오 로그인 세션으로 직접 조회·저장. **RLS로 본인 행만** (비로그인 select는 빈 배열,
   insert는 401 — 적용 후 curl로 확인).
 
 | 테이블 | 컬럼 | 권한 |
 |---|---|---|
 | `profiles` | `id`(= auth.users.id), `nickname`(1~20자), `created_at`, `updated_at` | 본인 select · `nickname` 컬럼만 update. 행 생성은 `auth.users` insert 트리거 `handle_new_user`(카카오 닉네임 `raw_user_meta_data.name`, 없으면 '사용자') |
-| `articles` | `id`, `user_id`(default auth.uid()), `keyword`, `title`, `body`(원고 원문), `intent_type`, `source_urls text[]`, `model`, `input_tokens`, `output_tokens`, `cost_usd`(생성 시점 추정치), `created_at` | 본인 select · insert. update·delete 권한 없음 |
+| `articles` | `id`, `user_id`(default auth.uid()), `keyword`, `title`, `body`(원고 원문), `intent_type`, `source_urls text[]`, `model`, `input_tokens`, `output_tokens`, `cost_usd`(생성 시점 추정치), `cards jsonb`(카드 이미지 데이터, nullable), `category`(추천 네이버 블로그 카테고리, nullable), `created_at` | 본인 select · insert · delete(2026-09-16, 웹사이트 디자인 적용 G). update 권한 없음 |
 
 - 설계 후보였던 `publish_history`·`keywords`·`source_urls` 별도 테이블은 보류 — 저장·재열람 범위엔 `articles` 컬럼으로 충분.
   발행 이력·키워드 중복 방지가 필요해질 때 분리.

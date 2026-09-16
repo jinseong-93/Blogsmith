@@ -118,6 +118,16 @@ export function ArticlePage({
             <div className="mypage-section">
               <table className="record-table">
                 <tbody>
+                  {article.category && (
+                    <tr>
+                      <td>카테고리</td>
+                      <td
+                        className={`num${article.category.startsWith('새로 추천') ? ' category-new' : ''}`}
+                      >
+                        {article.category}
+                      </td>
+                    </tr>
+                  )}
                   <tr>
                     <td>저장</td>
                     <td className="num">{fmtDate(article.created_at)}</td>

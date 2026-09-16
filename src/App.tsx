@@ -68,6 +68,7 @@ type GenerateResult = {
   model: string
   usage: Usage
   cards: Cards | null
+  category: string | null
 }
 
 // [입력 $/1M, 출력 $/1M]. 모르는 모델은 Sonnet 기준으로 추정.
@@ -350,6 +351,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
           output_tokens: gen.usage.output_tokens,
           cost_usd: usd(gen.usage, gen.model),
           cards: gen.cards,
+          category: gen.category,
         })
         setStage('save', { status: 'done', ms: performance.now() - t })
         setSaveMsg('마이페이지에 저장됐어요 ✓')
@@ -553,6 +555,11 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
               )}
               {result && (
                 <div className="meta">
+                  {result.category && (
+                    <span className={result.category.startsWith('새로 추천') ? 'category-new' : ''}>
+                      카테고리: {result.category}
+                    </span>
+                  )}
                   <span>{result.intent_label}</span>
                   <span>{result.model}</span>
                   <span>
