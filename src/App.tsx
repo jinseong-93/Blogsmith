@@ -553,6 +553,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
               )}
               {result && (
                 <div className="meta">
+                  <span>{result.intent_label}</span>
                   <span>{result.model}</span>
                   <span>
                     in {result.usage.input_tokens.toLocaleString()} / out{' '}
