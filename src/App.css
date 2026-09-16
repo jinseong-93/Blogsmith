@@ -559,11 +559,11 @@ h2 {
 
 .process-cell {
   margin: 0;
-  padding: 14px 20px;
+  padding: 16px 20px;
   font: inherit;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: 17px;
   text-align: left;
   background: transparent;
   color: var(--text);
@@ -612,7 +612,7 @@ h2 {
 }
 
 .writer-brief h2 {
-  font-size: 30px;
+  font-size: 22px;
   font-weight: 400;
   margin: 0;
 }
