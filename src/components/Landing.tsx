@@ -19,6 +19,18 @@ const CHECKS = [
   { n: '03', text: '강조·인용 밀도 — 굵게와 인용 박스를 규칙 안에서만 씁니다.' },
 ]
 
+// 카카오 공식 브랜드 심볼(말풍선). 로그인 버튼에는 카카오 아이콘을 넣는 게 가이드라인이라 인라인 SVG로 둔다.
+function KakaoIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path
+        fill="#191919"
+        d="M9 1C4.03 1 0 4.14 0 8c0 2.52 1.71 4.73 4.27 5.97-.14.5-.9 3.14-.93 3.36 0 0-.02.15.08.21.1.06.22.02.22.02.29-.04 3.36-2.2 3.89-2.57.48.07.98.11 1.47.11 4.97 0 9-3.14 9-7s-4.03-8-9-8Z"
+      />
+    </svg>
+  )
+}
+
 // 서식 미리보기 실물 예시 — 렌더러 그대로 써서 진짜 결과물을 보여준다(디자인 문서 원칙).
 const SAMPLE_HTML = renderToHtml(
   `## 🔍 결론부터
@@ -57,7 +69,8 @@ export function Landing({ onEnter }: { onEnter?: () => void } = {}) {
             <nav className="landing-nav">
               <a href="#how">어떻게 쓰나</a>
               <a href="#rules">서식 규칙</a>
-              <button className="btn-outline-gold" onClick={signIn}>
+              <button className="btn-kakao" onClick={signIn}>
+                <KakaoIcon />
                 카카오로 시작
               </button>
             </nav>
@@ -78,7 +91,8 @@ export function Landing({ onEnter }: { onEnter?: () => void } = {}) {
               카드 이미지까지 붙여 한 편을 끝내세요. 완전 자동은 아니고, 마지막은 사람이 봅니다.
             </p>
             <div className="landing-cta-row">
-              <button className="btn-solid-gold" onClick={go}>
+              <button className={loggedIn ? 'btn-solid-gold' : 'btn-kakao'} onClick={go}>
+                {!loggedIn && <KakaoIcon />}
                 {loggedIn ? '원고 작성하러 가기' : '카카오로 시작하기'}
               </button>
               {!loggedIn && (
@@ -128,7 +142,8 @@ export function Landing({ onEnter }: { onEnter?: () => void } = {}) {
               : '카카오 로그인 후 바로 키워드 추천을 받을 수 있어요. 생성한 원고는 마이페이지에 자동 저장됩니다.'}
           </p>
         </div>
-        <button className="btn-outline-gold btn-lg" onClick={go}>
+        <button className={loggedIn ? 'btn-outline-gold btn-lg' : 'btn-kakao btn-lg'} onClick={go}>
+          {!loggedIn && <KakaoIcon />}
           {loggedIn ? '원고 작성하러 가기' : '카카오로 시작하기'}
         </button>
       </section>
