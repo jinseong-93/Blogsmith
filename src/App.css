@@ -1,4 +1,4 @@
-/* 관통 테스트 화면 스타일 — 단일 컬럼, 최소 */
+/* 앱 화면 스타일 — 토큰은 index.css. 랜딩·작성 화면(마법사)·마이페이지 공용. */
 
 .wrap {
   max-width: 760px;
@@ -12,29 +12,6 @@ h1 {
   font-weight: 600;
   font-size: 1.5rem;
   margin: 0 0 1.5rem;
-}
-
-.tag {
-  font-size: 0.8rem;
-  font-weight: 400;
-  color: #888;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  padding: 2px 6px;
-  vertical-align: middle;
-}
-
-.spent {
-  float: right;
-  font-size: 0.8rem;
-  font-weight: 400;
-  color: #888;
-}
-
-.sourcing {
-  margin-bottom: 2rem;
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid #ddd;
 }
 
 .row {
@@ -150,27 +127,6 @@ label {
   font-size: 0.8rem;
 }
 
-.title-opts {
-  list-style: none;
-  margin: -0.3rem 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.title-opts label {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 400;
-  cursor: pointer;
-}
-
-.title-opts input {
-  width: auto;
-}
-
 input,
 select {
   font: inherit;
@@ -207,21 +163,6 @@ button:disabled {
   color: #a12;
   border-radius: 6px;
   white-space: pre-wrap;
-}
-
-.source {
-  margin-top: 1.5rem;
-  font-size: 0.9rem;
-}
-
-.source summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.src-title {
-  font-weight: 600;
-  margin: 0.75rem 0 0.25rem;
 }
 
 .result {
@@ -609,5 +550,246 @@ h2 {
   .landing-closing {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* 작성 화면 — 4단계 마법사 (1b/3a/3b/4b). 완료는 파생값, 공정 바·"바꾸기"는 viewStep으로 덮어쓴다. */
+
+.writer {
+  max-width: none;
+  padding: 0;
+}
+
+.process-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--bg);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.process-cell {
+  margin: 0;
+  padding: 14px 20px;
+  font: inherit;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13.5px;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  border-left: 1px solid var(--hairline);
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+}
+
+.process-cell:first-child {
+  border-left: 0;
+}
+
+.process-cell.active {
+  background: var(--accent-tint-weak);
+  border-bottom-color: var(--accent);
+}
+
+.process-n {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--accent);
+  margin-right: 0.3rem;
+}
+
+.process-val {
+  font-family: var(--font-body);
+  font-weight: 400;
+  color: #4a4844;
+}
+
+.writer-grid {
+  display: grid;
+  grid-template-columns: 440px minmax(0, 1fr);
+  align-items: start;
+}
+
+.writer-brief {
+  background: var(--bg);
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.writer-brief h2 {
+  font-size: 30px;
+  font-weight: 400;
+  margin: 0;
+}
+
+.brief-desc {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #4a4844;
+  text-align: justify;
+  margin: 0;
+}
+
+.brief-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.brief-n {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.brief-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.brief-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.brief-sub {
+  font-size: 12px;
+  color: #4a4844;
+  word-break: break-all;
+}
+
+.tag-main {
+  color: var(--accent-700);
+  font-weight: 600;
+}
+
+.link-change {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  color: #4a4844;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  align-self: baseline;
+}
+
+.brief-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.brief-item-title .confirmed-title {
+  border-left: 3px solid var(--accent);
+  padding-left: 0.7rem;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.title-candidate {
+  margin-top: 0.4rem;
+  padding-left: 0.7rem;
+  font-size: 13px;
+  color: rgba(32, 31, 29, 0.5);
+}
+
+.brief-generate {
+  border-top: 1px solid var(--hairline);
+}
+
+.brief-generate .row {
+  margin-bottom: 0.5rem;
+}
+
+.brief-hint {
+  font-size: 0.8rem;
+  color: rgba(32, 31, 29, 0.5);
+  margin: 0;
+}
+
+.brief-warn {
+  border: 1px solid var(--accent);
+  border-left: 3px solid var(--accent);
+  background: rgba(182, 130, 53, 0.08);
+  padding: 12px 14px;
+  border-radius: var(--radius);
+}
+
+.brief-warn-title {
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+
+.brief-warn p {
+  font-size: 12.5px;
+  line-height: 1.6;
+  margin: 0.2rem 0 0;
+}
+
+.writer-stage {
+  background: var(--surface);
+  padding: 26px 30px;
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.stage-hint {
+  font-size: 0.9rem;
+  line-height: 1.8;
+  color: #4a4844;
+}
+
+.stage-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.title-cards li {
+  background: #fff;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 0.9rem 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.title-cards li.picked {
+  border-color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .writer-grid {
+    grid-template-columns: 1fr;
+  }
+  .process-bar {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
