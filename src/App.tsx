@@ -4,11 +4,15 @@ import type { User } from '@supabase/supabase-js'
 import './App.css'
 import { findMediaInBody, findMissingCardNumbers } from './renderer/lint.ts'
 import { supabase } from './supabase.ts'
-import { getProfile, saveArticle, type Cards } from './db.ts'
+import { getProfile, listArticles, saveArticle, type Article, type ArticleSummary, type Cards } from './db.ts'
 import { INTENTS, intentLabel } from './intents.ts'
 import { ArticleView } from './components/ArticleView.tsx'
+import { ArticlePage } from './components/ArticlePage.tsx'
 import { Landing } from './components/Landing.tsx'
 import { MyPage } from './components/MyPage.tsx'
+
+// "이 설정으로 새로"(F) — 저장된 원고의 입력값으로 작성 화면을 미리 채운다.
+export type Seed = { keyword: string; url: string; ref1: string; ref2: string; title: string; intent: string }
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 
@@ -103,7 +107,7 @@ const STAGE_DEFS: { key: string; label: string }[] = [
   { key: 'save', label: '마이페이지에 저장' },
 ]
 
-function Writer() {
+function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void }) {
   // 소싱
   const [topic, setTopic] = useState('')
   const [sourcing, setSourcing] = useState(false)
@@ -146,6 +150,20 @@ function Writer() {
 
   const mediaInBody = result ? findMediaInBody(result.article, media) : []
   const missingCardNumbers = result ? findMissingCardNumbers(result.article, result.cards) : []
+
+  // "이 설정으로 새로"(F) — 저장 원고 열람에서 넘어온 시드값을 한 번만 채워 넣는다.
+  useEffect(() => {
+    if (!seed) return
+    setKeyword(seed.keyword)
+    setUrl(seed.url)
+    setRef1(seed.ref1)
+    setRef2(seed.ref2)
+    setTitle(seed.title)
+    setIntent(seed.intent)
+    setViewStep(4)
+    onSeeded()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seed])
 
   // url별 extract 결과 캐시 — 제목 추천·원고 생성이 본문을 한 번만 추출
   const extractCache = useRef<Record<string, ExtractResult>>({})
@@ -707,11 +725,19 @@ function Writer() {
   )
 }
 
+type Page = 'landing' | 'write' | 'mypage' | 'article'
+
 // 로그인 게이트 + 상단 바. 작성 화면은 마이페이지에 다녀와도 입력·결과가 남도록 숨기기만 한다.
 function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined) // undefined = 세션 확인 중
   const [nickname, setNickname] = useState('')
-  const [page, setPage] = useState<'landing' | 'write' | 'mypage'>('write')
+  const [page, setPage] = useState<Page>('write')
+
+  // 마이페이지·저장 원고 열람이 같이 쓰는 목록 — 두 화면 전환마다 새로 받아온다(F).
+  const [list, setList] = useState<ArticleSummary[] | null>(null)
+  const [listErr, setListErr] = useState('')
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [seed, setSeed] = useState<Seed | null>(null)
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -727,8 +753,27 @@ function App() {
       .catch(() => setNickname('사용자'))
   }, [user])
 
+  useEffect(() => {
+    if (!user || (page !== 'mypage' && page !== 'article')) return
+    listArticles()
+      .then(setList)
+      .catch((e: Error) => setListErr(e.message))
+  }, [user, page])
+
   if (user === undefined) return null
   if (!user) return <Landing />
+
+  function openArticle(id: string) {
+    setOpenId(id)
+    setPage('article')
+  }
+
+  // "이 설정으로 새로" — 원고 지시서를 이 원고 값으로 채우고 작성 화면으로.
+  function reuseArticle(a: Article) {
+    const [url = '', ref1 = '', ref2 = ''] = a.source_urls
+    setSeed({ keyword: a.keyword, url, ref1, ref2, title: a.title, intent: a.intent_type })
+    setPage('write')
+  }
 
   return (
     <>
@@ -753,14 +798,27 @@ function App() {
       </nav>
       {page === 'landing' && <Landing onEnter={() => setPage('write')} />}
       <div hidden={page !== 'write'}>
-        <Writer />
+        <Writer seed={seed} onSeeded={() => setSeed(null)} />
       </div>
       {page === 'mypage' && (
         <MyPage
           userId={user.id}
+          list={list}
+          listErr={listErr}
           nickname={nickname}
           onNicknameChange={setNickname}
           onNewArticle={() => setPage('write')}
+          onOpen={openArticle}
+        />
+      )}
+      {page === 'article' && openId && (
+        <ArticlePage
+          key={openId}
+          list={list ?? []}
+          id={openId}
+          onOpen={openArticle}
+          onBack={() => setPage('mypage')}
+          onReuse={reuseArticle}
         />
       )}
     </>

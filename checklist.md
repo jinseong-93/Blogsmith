@@ -163,8 +163,19 @@
       `cost_usd`·`cards` 추가(요약·카드 수 열에 필요). 내 것 때문에 죽은 CSS(`.form`·`.cards .date`·
       `.wrap`) 제거. `npm test` 42/42·build·lint 통과. **실제 로그인 + 실제 저장된 원고로 확인** —
       요약 수치·필터·원고 보기·카드 렌더(ThumbnailCard/DataCard)까지 전부 정상 동작.
-- [ ] F. 저장 원고 열람 독립 화면 (2b) — 마이페이지 인라인 `open` 상태를 `page:'article'` 전체 화면으로 승격,
-      브레드크럼(← 내 원고) + 이전/다음 페이징, 탭(서식 미리보기/원문/카드), 카드는 기존 컴포넌트 50% 축소 표시
+- [x] F. 저장 원고 열람 독립 화면 (2b) — `ArticlePage.tsx` 신규, `page:'article'`로 승격(마이페이지
+      인라인 `open` 상태·`.mypage-open` 제거). 브레드크럼(← 내 원고 + 키워드·의도 태그 + "N편 중
+      K번째" + ←/→, `list`에서 인덱스 계산) + 그리드 340px/1fr. 좌측: 제목·출처(주 표시)·생성 기록
+      표·"서식째 복사"(clipboard.ts 직접 호출)·"카드 PNG"(카드 탭으로 이동)·"이 설정으로 새로"
+      (`Seed` 만들어 `page:'write'`, Writer가 `seed` prop으로 소비 후 `onSeeded`로 리셋).
+      우측: 탭(서식 미리보기/원문/카드, `renderToHtml`/`renderToPlain` 직접 호출 — `ArticleView`는
+      안 건드림, Writer가 계속 씀). 카드는 `CardExport`에 `scale` prop 추가해 50% 축소 —
+      `transform`(레이아웃 크기 안 바꿈, PNG 캡처 안전) + `useLayoutEffect`로 실측한 높이의 프레임
+      으로 잘림 방지(zoom은 캡처 해상도를 깨뜨려서 안 씀). `list`·`listErr`를 App으로 올려 마이페이지·
+      저장 원고 열람이 공유. `npm test` 42/42·build·lint 통과(react-hooks set-state-in-effect 경고는
+      `key={openId}` 리마운트로 해결 — 이펙트에서 직접 리셋 안 함). **실제 로그인 + 실제 원고로
+      확인** — 브레드크럼·탭 전환(카드 탭 두 카드 50% 축소 안 잘리고 표시)·"이 설정으로 새로"(4단계
+      전부 프리필돼 04에서 바로 생성 가능한 상태) 정상 동작.
 - [ ] G. 원고 삭제 (신규 기능, 2026-09-16 사용자 결정 — 이번에 같이 함)
       - [ ] 마이그레이션 — `articles` RLS에 `delete` 정책(본인 행만) 추가
       - [ ] `db.ts`에 `deleteArticle(id)` 추가

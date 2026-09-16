@@ -1,16 +1,7 @@
-// 마이페이지 — 요약 4칸 + 계정(닉네임·연결·의도 유형별) + 내 원고(필터·검색·표) + 원고 보기(2a).
-import { useEffect, useMemo, useState } from 'react'
-import {
-  getArticle,
-  listArticles,
-  NICKNAME_MAX,
-  updateNickname,
-  type Article,
-  type ArticleSummary,
-  type Cards,
-} from '../db.ts'
+// 마이페이지 — 요약 4칸 + 계정(닉네임·연결·의도 유형별) + 내 원고(필터·검색·표). 원고 보기는 독립 화면(F, ArticlePage).
+import { useMemo, useState } from 'react'
+import { NICKNAME_MAX, updateNickname, type ArticleSummary, type Cards } from '../db.ts'
 import { INTENTS, intentLabel } from '../intents.ts'
-import { ArticleView } from './ArticleView.tsx'
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
@@ -27,32 +18,27 @@ type Filter = 'all' | 'cards' | 'month'
 
 export function MyPage({
   userId,
+  list,
+  listErr,
   nickname,
   onNicknameChange,
   onNewArticle,
+  onOpen,
 }: {
   userId: string
+  list: ArticleSummary[] | null
+  listErr: string
   nickname: string
   onNicknameChange: (n: string) => void
   onNewArticle: () => void
+  onOpen: (id: string) => void
 }) {
   const [draft, setDraft] = useState(nickname)
   const [saving, setSaving] = useState(false)
   const [nickMsg, setNickMsg] = useState('')
 
-  const [list, setList] = useState<ArticleSummary[] | null>(null)
-  const [listErr, setListErr] = useState('')
-  const [open, setOpen] = useState<Article | null>(null)
-  const [openErr, setOpenErr] = useState('')
-
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
-
-  useEffect(() => {
-    listArticles()
-      .then(setList)
-      .catch((e: Error) => setListErr(e.message))
-  }, [])
 
   const trimmed = draft.trim()
   const canSave = !saving && trimmed.length > 0 && trimmed !== nickname
@@ -68,15 +54,6 @@ export function MyPage({
       setNickMsg(`⚠ ${e instanceof Error ? e.message : String(e)}`)
     } finally {
       setSaving(false)
-    }
-  }
-
-  async function openArticle(id: string) {
-    setOpenErr('')
-    try {
-      setOpen(await getArticle(id))
-    } catch (e) {
-      setOpenErr(e instanceof Error ? e.message : String(e))
     }
   }
 
@@ -249,7 +226,7 @@ export function MyPage({
                     <td className="num">
                       <button
                         className={i === 0 ? 'btn-outline-gold' : 'ghost'}
-                        onClick={() => openArticle(a.id)}
+                        onClick={() => onOpen(a.id)}
                       >
                         원고 보기 →
                       </button>
@@ -258,36 +235,6 @@ export function MyPage({
                 ))}
               </tbody>
             </table>
-          )}
-          {openErr && <p className="error">⚠ {openErr}</p>}
-
-          {open && (
-            <section className="result mypage-open">
-              <h2>{open.title}</h2>
-              <div className="meta">
-                <span>{open.keyword}</span>
-                <span>{intentLabel(open.intent_type)}</span>
-                <span>{open.model}</span>
-                <span>
-                  in {open.input_tokens.toLocaleString()} / out{' '}
-                  {open.output_tokens.toLocaleString()} 토큰
-                </span>
-                <span>≈ ${Number(open.cost_usd).toFixed(4)}</span>
-                <span>{fmtDate(open.created_at)}</span>
-              </div>
-              {open.source_urls.length > 0 && (
-                <ul className="sources">
-                  {open.source_urls.map((u) => (
-                    <li key={u}>
-                      <a href={u} target="_blank" rel="noreferrer">
-                        {u}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <ArticleView article={open.body} cards={open.cards} />
-            </section>
           )}
         </section>
       </div>
