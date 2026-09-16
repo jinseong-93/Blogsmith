@@ -4,11 +4,15 @@ import type { User } from '@supabase/supabase-js'
 import './App.css'
 import { findMediaInBody, findMissingCardNumbers } from './renderer/lint.ts'
 import { supabase } from './supabase.ts'
-import { getProfile, saveArticle, type Cards } from './db.ts'
+import { getProfile, listArticles, saveArticle, type Article, type ArticleSummary, type Cards } from './db.ts'
 import { INTENTS, intentLabel } from './intents.ts'
 import { ArticleView } from './components/ArticleView.tsx'
-import { Login } from './components/Login.tsx'
+import { ArticlePage } from './components/ArticlePage.tsx'
+import { Landing } from './components/Landing.tsx'
 import { MyPage } from './components/MyPage.tsx'
+
+// "이 설정으로 새로"(F) — 저장된 원고의 입력값으로 작성 화면을 미리 채운다.
+export type Seed = { keyword: string; url: string; ref1: string; ref2: string; title: string; intent: string }
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 
@@ -89,7 +93,21 @@ function UsageMeta({ model, usage }: { model: string; usage: Usage }) {
   )
 }
 
-function Writer() {
+// 4단계 공정 — 완료는 파생값(값이 채워졌는가)으로 판단, 별도 상태로 안 둔다(디자인 문서 State Management).
+type Step = 1 | 2 | 3 | 4
+
+// 생성 진행 로그(3b) — run()이 단계마다 갱신한다.
+type StageStatus = 'pending' | 'active' | 'done' | 'error'
+type StageRow = { key: string; label: string; status: StageStatus; ms?: number; detail?: string }
+const STAGE_DEFS: { key: string; label: string }[] = [
+  { key: 'main', label: '주 출처 본문 추출' },
+  { key: 'refs', label: '참고 추출' },
+  { key: 'gen', label: '원고 생성 — 정보형 뼈대 + 카드 JSON' },
+  { key: 'check', label: '서식 입히기 · 붙여넣기 전 검사' },
+  { key: 'save', label: '마이페이지에 저장' },
+]
+
+function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void }) {
   // 소싱
   const [topic, setTopic] = useState('')
   const [sourcing, setSourcing] = useState(false)
@@ -122,9 +140,30 @@ function Writer() {
   const [result, setResult] = useState<GenerateResult | null>(null)
   const [media, setMedia] = useState<string[]>([]) // 이번 생성에 쓴 출처 매체명 — 본문 잔존 검사용
   const [saveMsg, setSaveMsg] = useState('') // 자동 저장 결과
+  const [log, setLog] = useState<StageRow[] | null>(null) // 생성 진행 로그(3b) — run() 호출마다 새로 만든다
+  const [excludedRefs, setExcludedRefs] = useState<string[]>([]) // 본문 추출 실패로 제외된 참고 URL
+
+  // 지금 보고 있는 단계 — 명시적 이동(공정 바·바꾸기 클릭, 추천 선택·생성 시작 같은 "확정" 행동)에서만 바뀐다.
+  // done(파생값)으로 매 렌더 다시 계산하면 타이핑 한 글자에 값이 채워지자마자 입력창이 접혀버리는 문제가 있었다
+  // (완료=파생값이라는 원칙과, "지금 편집 중인 단계"는 서로 다른 것이었다 — 2026-09-16 실기기 확인으로 발견·수정).
+  const [viewStep, setViewStep] = useState<Step>(1)
 
   const mediaInBody = result ? findMediaInBody(result.article, media) : []
   const missingCardNumbers = result ? findMissingCardNumbers(result.article, result.cards) : []
+
+  // "이 설정으로 새로"(F) — 저장 원고 열람에서 넘어온 시드값을 한 번만 채워 넣는다.
+  useEffect(() => {
+    if (!seed) return
+    setKeyword(seed.keyword)
+    setUrl(seed.url)
+    setRef1(seed.ref1)
+    setRef2(seed.ref2)
+    setTitle(seed.title)
+    setIntent(seed.intent)
+    setViewStep(4)
+    onSeeded()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seed])
 
   // url별 extract 결과 캐시 — 제목 추천·원고 생성이 본문을 한 번만 추출
   const extractCache = useRef<Record<string, ExtractResult>>({})
@@ -161,7 +200,30 @@ function Writer() {
     setTitleOpts(null)
     setTitleErr('')
     setRelErr('')
-    window.scrollTo({ top: document.body.scrollHeight / 3, behavior: 'smooth' })
+    setViewStep(3) // 키워드·출처가 한 번에 채워지니 다음은 03 제목
+  }
+
+  // 04 "새 원고" — 전부 비우고 01부터 다시.
+  function resetAll() {
+    setTopic('')
+    setSrcRes(null)
+    setSourceErr('')
+    setUrl('')
+    setRef1('')
+    setRef2('')
+    setKeyword('')
+    setTitle('')
+    setIntent('explain')
+    setTitleOpts(null)
+    setTitleErr('')
+    setRelErr('')
+    setError('')
+    setSource(null)
+    setResult(null)
+    setSaveMsg('')
+    setLog(null)
+    setExcludedRefs([])
+    setViewStep(1)
   }
 
   async function findRefs() {
@@ -206,24 +268,48 @@ function Writer() {
     }
   }
 
-  async function run() {
+  // opts.skipRefs — "참고 URL 없이 생성"(3b 실패 상태 재시도용). 지시서 입력값은 절대 안 지운다.
+  async function run(opts?: { skipRefs?: boolean }) {
     setError('')
     setSource(null)
     setResult(null)
     setSaveMsg('')
+    setExcludedRefs([])
+    setViewStep(4) // 원고·카드 판으로 이동해 진행 로그를 보여준다
+    const rows = STAGE_DEFS.map((d) => ({ ...d, status: 'pending' as StageStatus }))
+    setLog(rows)
+    const setStage = (key: string, patch: Partial<StageRow>) =>
+      setLog((l) => l?.map((s) => (s.key === key ? { ...s, ...patch } : s)) ?? null)
+
     try {
       setBusy('extract')
+      setStage('main', { status: 'active' })
+      let t = performance.now()
       const main = await ensureExtract(url)
+      setStage('main', { status: 'done', ms: performance.now() - t, detail: `${main.length.toLocaleString()}자` })
 
-      // 참고 URL은 선택 — 추출 실패하면 건너뛰고 계속
+      // 참고 URL은 선택 — 추출 실패하면 건너뛰고 계속. skipRefs면 아예 안 붙인다.
+      const refUrls = opts?.skipRefs ? [] : [ref1, ref2].map((s) => s.trim()).filter(Boolean)
       const refs: { url: string; ex: ExtractResult }[] = []
       const skipped: string[] = []
-      for (const r of [ref1, ref2].map((s) => s.trim()).filter(Boolean)) {
-        try {
-          refs.push({ url: r, ex: await ensureExtract(r) })
-        } catch {
-          skipped.push(r)
+      if (refUrls.length) {
+        setStage('refs', { status: 'active' })
+        t = performance.now()
+        for (const r of refUrls) {
+          try {
+            refs.push({ url: r, ex: await ensureExtract(r) })
+          } catch {
+            skipped.push(r)
+          }
         }
+        setStage('refs', {
+          status: 'done',
+          ms: performance.now() - t,
+          detail: `${refs.length}건 성공${skipped.length ? ` · ${skipped.length}건 실패(제외)` : ''}`,
+        })
+        setExcludedRefs(skipped)
+      } else {
+        setStage('refs', { status: 'done', detail: opts?.skipRefs ? '참고 URL 없이 생성' : '없음' })
       }
 
       const combined = [
@@ -232,22 +318,26 @@ function Writer() {
       ].join('\n\n---\n\n')
       setSource({ ...main, text: combined, length: combined.length })
       setMedia([siteOf(main, url), ...refs.map((r) => siteOf(r.ex, r.url))])
-      if (skipped.length) {
-        setError(`참고 URL ${skipped.length}개는 본문 추출 실패로 제외됨`)
-      }
 
       setBusy('generate')
+      setStage('gen', { status: 'active' })
+      t = performance.now()
       const gen = await callFn<GenerateResult>('generate', {
         keyword,
         title,
         intent_type: intent,
         source_text: combined,
       })
+      setStage('gen', { status: 'done', ms: performance.now() - t })
       setResult(gen)
       setSpent((s) => s + usd(gen.usage, gen.model))
 
+      setStage('check', { status: 'done' })
+
       // 생성 직후 자동 저장 — 실패해도 원고는 화면에 남는다.
+      setStage('save', { status: 'active' })
       setSaveMsg('저장 중…')
+      t = performance.now()
       try {
         await saveArticle({
           keyword,
@@ -261,12 +351,16 @@ function Writer() {
           cost_usd: usd(gen.usage, gen.model),
           cards: gen.cards,
         })
+        setStage('save', { status: 'done', ms: performance.now() - t })
         setSaveMsg('마이페이지에 저장됐어요 ✓')
       } catch (e) {
+        setStage('save', { status: 'error', detail: '저장 실패' })
         setSaveMsg(`⚠ 저장 실패 — ${e instanceof Error ? e.message : String(e)}`)
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      const msg = e instanceof Error ? e.message : String(e)
+      setError(msg)
+      setLog((l) => l?.map((s) => (s.status === 'active' ? { ...s, status: 'error', detail: msg } : s)) ?? null)
     } finally {
       setBusy('')
     }
@@ -274,197 +368,376 @@ function Writer() {
 
   const canRun = url.trim() && keyword.trim() && title.trim() && !busy
 
+  // 완료 = 값이 채워졌는가(파생값) — 왼쪽 필드를 접을지 결정할 때만 쓴다. 지금 보는 단계는 viewStep.
+  const done = { k: !!keyword.trim(), u: !!url.trim(), t: !!title.trim(), r: !!result }
+  const step = viewStep
+  const refCount = [ref1, ref2].filter((r) => r.trim()).length
+  const warnCount = mediaInBody.length + missingCardNumbers.length
+
   return (
-    <main className="wrap">
-      <h1>
-        Blogsmith <span className="tag">관통 테스트</span>
-        {spent > 0 && (
-          <span className="spent">이번 세션 ≈ ${spent.toFixed(4)}</span>
-        )}
-      </h1>
-
-      <section className="sourcing">
-        <div className="row">
-          <input
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            placeholder="분야 (선택) — 예: 경제, IT, 재테크"
-          />
-          <button onClick={recommend} disabled={sourcing}>
-            {sourcing ? '이슈 검색 중…' : '키워드 추천받기'}
+    <main className="writer">
+      <div className="process-bar">
+        {(
+          [
+            { n: 1, label: '키워드', val: keyword },
+            { n: 2, label: '출처', val: done.u ? `출처 ${1 + refCount}건` : '' },
+            { n: 3, label: '제목', val: done.t ? '확정' : '' },
+            { n: 4, label: '원고·카드', val: '' },
+          ] as { n: Step; label: string; val: string }[]
+        ).map((c) => (
+          <button
+            key={c.n}
+            className={`process-cell${step === c.n ? ' active' : ''}`}
+            onClick={() => setViewStep(c.n)}
+          >
+            <span className="process-n">0{c.n}</span> {c.label}
+            {c.val && <span className="process-val"> — {c.val}</span>}
           </button>
-        </div>
-        {sourceErr && <p className="error">⚠ {sourceErr}</p>}
-        {srcRes && (
-          <>
-            <UsageMeta model={srcRes.model} usage={srcRes.usage} />
-            <ul className="cards">
-              {srcRes.items.map((it, i) => (
-                <li key={i}>
-                  <div className="kw">
-                    <span className={`grade grade-${it.grade}`}>{it.grade}</span>
-                    {it.keyword}
-                    <span className="itag">{intentLabel(it.intent_type)}</span>
-                  </div>
-                  <div className="why">{it.why}</div>
-                  <a href={it.url} target="_blank" rel="noreferrer">
-                    {it.url}
-                  </a>
-                  <button className="ghost" onClick={() => pick(it)}>
-                    이 키워드 쓰기 →
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
-
-      <div className="form">
-        <label>
-          기사 URL (주 출처)
-          <input
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://..."
-          />
-        </label>
-        <label>
-          <span className="label-row">
-            참고 URL (선택, 최대 2개)
-            <button
-              type="button"
-              className="ghost"
-              onClick={findRefs}
-              disabled={finding || !keyword.trim()}
-            >
-              {finding ? '기사 찾는 중…' : '참고 기사 찾기'}
-            </button>
-          </span>
-          <input
-            value={ref1}
-            onChange={(e) => setRef1(e.target.value)}
-            placeholder="https://... — 원고에 함께 참고할 기사"
-          />
-          <input
-            value={ref2}
-            onChange={(e) => setRef2(e.target.value)}
-            placeholder="https://..."
-          />
-        </label>
-        {relErr && <p className="error">⚠ {relErr}</p>}
-        <label>
-          키워드
-          <input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="예: 기준금리 인하"
-          />
-        </label>
-        <label>
-          <span className="label-row">
-            제목
-            <button
-              type="button"
-              className="ghost"
-              onClick={suggestTitles}
-              disabled={titling || !url.trim() || !keyword.trim()}
-            >
-              {titling ? '제목 뽑는 중…' : '제목 추천'}
-            </button>
-          </span>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="직접 입력하거나 '제목 추천'을 눌러 고르세요"
-          />
-        </label>
-        {titleErr && <p className="error">⚠ {titleErr}</p>}
-        {titleOpts && (
-          <ul className="title-opts">
-            {titleOpts.map((t, i) => (
-              <li key={i}>
-                <label>
-                  <input
-                    type="radio"
-                    name="title-opt"
-                    checked={title === t}
-                    onChange={() => setTitle(t)}
-                  />
-                  {t}
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
-        <label>
-          의도 유형
-          <select value={intent} onChange={(e) => setIntent(e.target.value)}>
-            {INTENTS.map((i) => (
-              <option key={i.slug} value={i.slug}>
-                {i.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <button onClick={run} disabled={!canRun}>
-          {busy === 'extract'
-            ? '본문 추출 중…'
-            : busy === 'generate'
-              ? '원고 생성 중…'
-              : '원고 생성'}
-        </button>
+        ))}
       </div>
 
-      {error && <p className="error">⚠ {error}</p>}
+      <div className="writer-grid">
+        <aside className="writer-brief">
+          <h2>원고 지시서</h2>
+          <p className="brief-desc">
+            키워드를 고르고 기사 URL을 붙이면 아래 지시서가 그대로 생성 요청이 됩니다. 완료된 단계는
+            한 줄로 접혀요.
+          </p>
 
-      {source && (
-        <details className="source">
-          <summary>추출된 본문 ({source.length.toLocaleString()}자)</summary>
-          <p className="src-title">{source.title}</p>
-          <pre>{source.text}</pre>
-        </details>
-      )}
+          {done.k && step !== 1 ? (
+            <div className="brief-item">
+              <span className="brief-n">01</span>
+              <div className="brief-body">
+                <div className="brief-title">{keyword}</div>
+                <div className="brief-sub">{intentLabel(intent)}</div>
+              </div>
+              <button className="link-change" onClick={() => setViewStep(1)}>
+                바꾸기
+              </button>
+            </div>
+          ) : (
+            <label className="brief-field">
+              키워드
+              <input
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                onFocus={() => setViewStep(1)}
+                placeholder="예: 기준금리 인하"
+              />
+            </label>
+          )}
 
-      {result && (
-        <section className="result">
-          <div className="meta">
-            <span>{result.intent_label}</span>
-            <span>{result.model}</span>
-            <span>
-              in {result.usage.input_tokens.toLocaleString()} / out{' '}
-              {result.usage.output_tokens.toLocaleString()} 토큰
-            </span>
-            <span>≈ ${usd(result.usage, result.model).toFixed(4)}</span>
+          {done.u && step !== 2 ? (
+            <div className="brief-item">
+              <span className="brief-n">02</span>
+              <div className="brief-body">
+                <div className="brief-title">출처 {1 + refCount}건</div>
+                {[url, ref1, ref2]
+                  .filter((u) => u.trim())
+                  .map((u, i) => (
+                    <div className="brief-sub" key={i}>
+                      {u}
+                      {i === 0 && <span className="tag-main"> 주</span>}
+                    </div>
+                  ))}
+              </div>
+              <button className="link-change" onClick={() => setViewStep(2)}>
+                바꾸기
+              </button>
+            </div>
+          ) : (
+            <div className="brief-field">
+              <label>
+                기사 URL (주 출처)
+                <input
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  onFocus={() => setViewStep(2)}
+                  placeholder="https://..."
+                />
+              </label>
+              <label>
+                <span className="label-row">
+                  참고 URL (선택, 최대 2개)
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={findRefs}
+                    disabled={finding || !keyword.trim()}
+                  >
+                    {finding ? '기사 찾는 중…' : '참고 기사 찾기'}
+                  </button>
+                </span>
+                <input
+                  value={ref1}
+                  onChange={(e) => setRef1(e.target.value)}
+                  onFocus={() => setViewStep(2)}
+                  placeholder="https://... — 원고에 함께 참고할 기사"
+                />
+              </label>
+              <input
+                value={ref2}
+                onChange={(e) => setRef2(e.target.value)}
+                onFocus={() => setViewStep(2)}
+                placeholder="https://..."
+              />
+              {relErr && <p className="error">⚠ {relErr}</p>}
+              <label>
+                의도 유형
+                <select
+                  value={intent}
+                  onChange={(e) => setIntent(e.target.value)}
+                  onFocus={() => setViewStep(2)}
+                >
+                  {INTENTS.map((i) => (
+                    <option key={i.slug} value={i.slug}>
+                      {i.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+
+          {done.t && step !== 3 ? (
+            <div className="brief-item brief-item-title">
+              <span className="brief-n">03</span>
+              <div className="brief-body">
+                <div className="confirmed-title">{title}</div>
+                {titleOpts
+                  ?.filter((t) => t !== title)
+                  .map((t, i) => (
+                    <div className="title-candidate" key={i}>
+                      {t}
+                    </div>
+                  ))}
+              </div>
+              <button className="link-change" onClick={() => setViewStep(3)}>
+                바꾸기
+              </button>
+            </div>
+          ) : (
+            <label className="brief-field">
+              제목
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                onFocus={() => setViewStep(3)}
+                placeholder="오른쪽에서 고르거나, 여기 직접 쓰세요"
+                disabled={!url.trim() || !keyword.trim()}
+              />
+            </label>
+          )}
+
+          <div className="brief-item brief-generate">
+            <span className="brief-n">04</span>
+            <div className="brief-body">
+              <div className="row">
+                <button onClick={() => run()} disabled={!canRun}>
+                  {busy === 'extract'
+                    ? '본문 추출 중…'
+                    : busy === 'generate'
+                      ? '원고 생성 중…'
+                      : result
+                        ? '다시 생성'
+                        : '원고 생성'}
+                </button>
+                {result && (
+                  <button className="ghost" onClick={resetAll}>
+                    새 원고
+                  </button>
+                )}
+              </div>
+              {!canRun && !busy && (
+                <p className="brief-hint">키워드 · 주 출처 · 제목이 채워지면 열립니다</p>
+              )}
+              {result && (
+                <div className="meta">
+                  <span>{result.model}</span>
+                  <span>
+                    in {result.usage.input_tokens.toLocaleString()} / out{' '}
+                    {result.usage.output_tokens.toLocaleString()} 토큰
+                  </span>
+                  <span>≈ ${usd(result.usage, result.model).toFixed(4)}</span>
+                  <span>세션 누적 ${spent.toFixed(4)}</span>
+                </div>
+              )}
+              {saveMsg && <p className={saveMsg.startsWith('⚠') ? 'error' : 'ok'}>{saveMsg}</p>}
+            </div>
           </div>
-          {saveMsg && (
-            <p className={saveMsg.startsWith('⚠') ? 'error' : 'ok'}>{saveMsg}</p>
+
+          {warnCount > 0 && (
+            <div className="brief-warn">
+              <div className="brief-warn-title">붙여넣기 전 확인 {warnCount}</div>
+              {mediaInBody.length > 0 && (
+                <p>본문에 매체명이 남아 있어요: {mediaInBody.join(', ')}</p>
+              )}
+              {missingCardNumbers.length > 0 && (
+                <p>카드에만 있고 본문엔 없는 숫자예요: {missingCardNumbers.join(', ')}</p>
+              )}
+            </div>
           )}
-          {mediaInBody.length > 0 && (
-            <p className="error">
-              ⚠ 본문에 매체명이 남아 있어요: {mediaInBody.join(', ')} — 붙여넣기 전에 "보도에 따르면" 등으로
-              고쳐 주세요 (맨 아래 "출처:" 줄은 괜찮아요)
+        </aside>
+
+        <section className="writer-stage">
+          {step === 1 && (
+            <>
+              <div className="row">
+                <input
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  placeholder="분야 (선택) — 예: 경제, IT, 재테크"
+                />
+                <button onClick={recommend} disabled={sourcing}>
+                  {sourcing ? '이슈 검색 중…' : '키워드 추천받기'}
+                </button>
+              </div>
+              {sourceErr && <p className="error">⚠ {sourceErr}</p>}
+              {srcRes && (
+                <>
+                  <UsageMeta model={srcRes.model} usage={srcRes.usage} />
+                  <ul className="cards">
+                    {srcRes.items.map((it, i) => (
+                      <li key={i}>
+                        <div className="kw">
+                          <span className={`grade grade-${it.grade}`}>{it.grade}</span>
+                          {it.keyword}
+                          <span className="itag">{intentLabel(it.intent_type)}</span>
+                        </div>
+                        <div className="why">{it.why}</div>
+                        <a href={it.url} target="_blank" rel="noreferrer">
+                          {it.url}
+                        </a>
+                        <button className="ghost" onClick={() => pick(it)}>
+                          이 키워드 쓰기 →
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
+
+          {step === 2 && (
+            <p className="stage-hint">
+              키워드를 고르면 출처가 자동으로 채워져요. 직접 붙인 URL이면 왼쪽에 그대로 두고, 참고
+              기사가 필요하면 "참고 기사 찾기"를 써보세요.
+              {source && (
+                <>
+                  <br />
+                  <br />
+                  방금 추출한 본문: <strong>{source.title}</strong> ({source.length.toLocaleString()}자)
+                </>
+              )}
             </p>
           )}
-          {missingCardNumbers.length > 0 && (
-            <p className="error">
-              ⚠ 카드에만 있고 본문엔 없는 숫자예요: {missingCardNumbers.join(', ')} — 카드가 본문에 없는
-              수치를 지어냈을 수 있어요
-            </p>
+
+          {step === 3 && (
+            <>
+              <div className="stage-toolbar">
+                <span className="kicker">네이버 노출용 제목 3안</span>
+                <button className="ghost" onClick={suggestTitles} disabled={titling}>
+                  {titleOpts ? '다시 뽑기' : titling ? '뽑는 중…' : '제목 추천받기'}
+                </button>
+              </div>
+              {titleErr && <p className="error">⚠ {titleErr}</p>}
+              {titleOpts && (
+                <ul className="title-cards">
+                  {titleOpts.map((t, i) => (
+                    <li
+                      key={i}
+                      className={title === t ? 'picked' : ''}
+                      onClick={() => {
+                        setTitle(t)
+                        setViewStep(4)
+                      }}
+                    >
+                      <input type="radio" checked={title === t} readOnly />
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
           )}
-          <ArticleView article={result.article} cards={result.cards} />
+
+          {step === 4 && (
+            <>
+              {log && !result && (
+                <div className="progress-log-wrap">
+                  <ul className="progress-log">
+                    {log.map((s) => (
+                      <li key={s.key} className={`log-${s.status}`}>
+                        <span className="log-glyph">
+                          {s.status === 'done'
+                            ? '✓'
+                            : s.status === 'error'
+                              ? '✕'
+                              : s.status === 'active'
+                                ? '●'
+                                : '○'}
+                        </span>
+                        <span className="log-label">
+                          {s.label}
+                          {s.detail ? ` — ${s.detail}` : ''}
+                        </span>
+                        {s.ms != null && <span className="log-time">{(s.ms / 1000).toFixed(1)}s</span>}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="progress-track">
+                    <div
+                      className="progress-fill"
+                      style={{
+                        width: `${(log.filter((s) => s.status === 'done').length / log.length) * 100}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+              {error && (
+                <div className="fail-box">
+                  <div className="fail-title">원고 생성이 중간에 끊겼어요</div>
+                  <p>{error}</p>
+                  {excludedRefs.length > 0 && (
+                    <p className="fail-excluded">{excludedRefs.join(', ')} — 추출 실패로 제외됨</p>
+                  )}
+                  <div className="row">
+                    <button onClick={() => run()}>다시 생성</button>
+                    {(ref1.trim() || ref2.trim()) && (
+                      <button className="ghost" onClick={() => run({ skipRefs: true })}>
+                        참고 URL 없이 생성
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+              {result && <ArticleView article={result.article} cards={result.cards} />}
+              {!result && !busy && !error && !log && (
+                <p className="empty">아직 생성된 원고가 없어요. 왼쪽에서 "원고 생성"을 눌러보세요.</p>
+              )}
+            </>
+          )}
         </section>
-      )}
+      </div>
     </main>
   )
 }
+
+type Page = 'landing' | 'write' | 'mypage' | 'article'
 
 // 로그인 게이트 + 상단 바. 작성 화면은 마이페이지에 다녀와도 입력·결과가 남도록 숨기기만 한다.
 function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined) // undefined = 세션 확인 중
   const [nickname, setNickname] = useState('')
-  const [page, setPage] = useState<'write' | 'mypage'>('write')
+  const [page, setPage] = useState<Page>('write')
+
+  // 마이페이지·저장 원고 열람이 같이 쓰는 목록 — 두 화면 전환마다 새로 받아온다(F).
+  const [list, setList] = useState<ArticleSummary[] | null>(null)
+  const [listErr, setListErr] = useState('')
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [seed, setSeed] = useState<Seed | null>(null)
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -480,28 +753,79 @@ function App() {
       .catch(() => setNickname('사용자'))
   }, [user])
 
+  useEffect(() => {
+    if (!user || (page !== 'mypage' && page !== 'article')) return
+    listArticles()
+      .then(setList)
+      .catch((e: Error) => setListErr(e.message))
+  }, [user, page])
+
   if (user === undefined) return null
-  if (!user) return <Login />
+  if (!user) return <Landing />
+
+  function openArticle(id: string) {
+    setOpenId(id)
+    setPage('article')
+  }
+
+  // "이 설정으로 새로" — 원고 지시서를 이 원고 값으로 채우고 작성 화면으로.
+  function reuseArticle(a: Article) {
+    const [url = '', ref1 = '', ref2 = ''] = a.source_urls
+    setSeed({ keyword: a.keyword, url, ref1, ref2, title: a.title, intent: a.intent_type })
+    setPage('write')
+  }
+
+  // 원고 삭제(G) 성공 후 — 서버는 이미 지워졌으니 목록에서만 지운다(재조회 안 함).
+  function handleDeleted(id: string) {
+    setList((l) => l?.filter((a) => a.id !== id) ?? l)
+  }
 
   return (
     <>
       <nav className="topbar">
+        <button className="brand-link" onClick={() => setPage('landing')}>
+          Blogsmith
+        </button>
         <span className="who">{nickname}님</span>
-        <button className={page === 'write' ? '' : 'ghost'} onClick={() => setPage('write')}>
-          원고 작성
-        </button>
-        <button className={page === 'mypage' ? '' : 'ghost'} onClick={() => setPage('mypage')}>
-          마이페이지
-        </button>
+        {page !== 'write' && (
+          <a href="#write" onClick={(e) => (e.preventDefault(), setPage('write'))}>
+            원고 작성
+          </a>
+        )}
+        {page !== 'mypage' && (
+          <a href="#mypage" onClick={(e) => (e.preventDefault(), setPage('mypage'))}>
+            마이페이지
+          </a>
+        )}
         <button className="ghost" onClick={() => supabase.auth.signOut()}>
           로그아웃
         </button>
       </nav>
+      {page === 'landing' && <Landing onEnter={() => setPage('write')} />}
       <div hidden={page !== 'write'}>
-        <Writer />
+        <Writer seed={seed} onSeeded={() => setSeed(null)} />
       </div>
       {page === 'mypage' && (
-        <MyPage userId={user.id} nickname={nickname} onNicknameChange={setNickname} />
+        <MyPage
+          userId={user.id}
+          list={list}
+          listErr={listErr}
+          nickname={nickname}
+          onNicknameChange={setNickname}
+          onNewArticle={() => setPage('write')}
+          onOpen={openArticle}
+          onDeleted={handleDeleted}
+        />
+      )}
+      {page === 'article' && openId && (
+        <ArticlePage
+          key={openId}
+          list={list ?? []}
+          id={openId}
+          onOpen={openArticle}
+          onBack={() => setPage('mypage')}
+          onReuse={reuseArticle}
+        />
       )}
     </>
   )

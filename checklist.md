@@ -117,6 +117,74 @@
   - (보류) 자리표시자 박스 인라인 span 점선 테두리 — 네이버 실측표상 사라지는 서식이나 사용자 확인상 쓰는 데 문제없음
 - [ ] I.7 E2E — 원고 1편, 카드 렌더·PNG·네이버 붙여넣기 (로그인 필요 — 사용자 브라우저에서)
 
+## 웹사이트 디자인 적용 (Classical — `design_handoff_blogsmith_web/` 참고, 2026-09-16 착수)
+
+> 디자인 소스: `design_handoff_blogsmith_web/README.md`(색·타이포·화면별 스펙) + `Blogsmith 웹 디자인.dc.html` + `screenshots/`.
+> 원칙: `src/renderer/`·`src/components/cards/`의 실제 출력 스타일(파랑 #1a73c2 등)은 손대지 않는다 — 네이버에 붙이는 결과물이라 앱 크롬과 다른 세계.
+> 단계마다 브랜치 하나. A→B→C 순서 권장(토큰 없이 다음 단계 가면 색값 또 하드코딩하게 됨). D·E·F·G는 순서 무관.
+
+- [x] A. 디자인 토큰 — Google Fonts 4종 로드(`index.html`) + 타이틀 "Blogsmith"로 수정,
+      `src/index.css`에 색·타이포·모양 CSS 변수(다크모드 어댑티브 제거 — 고정 라이트 디자인),
+      `.plate` 유틸(8px 지면톤 매트+1px outline)로 렌더러 미리보기·카드 감쌈(컴포넌트 내부는 안 건드림,
+      카드는 PNG 캡처 대상 밖에서만 감싸 캡처엔 안 들어감), h1/h2·`.meta`에 폰트 토큰 적용.
+      `npm test` 42/42·build·lint 통과, 브라우저로 폰트·배경 로드 확인
+- [x] B-1. 로그인 후 "메인"(랜딩) 복귀 (사용자 요청, 2026-09-16) — 상단바 브랜드를 클릭 가능한 버튼으로,
+      누르면 `page:'landing'`. `Landing`에 `onEnter` prop 추가 — 있으면 CTA가 `signIn` 대신 `onEnter`로,
+      다크 상단바는 생략(App 상단바랑 중복이라). 로그인 상태 CTA 문구도 "원고 작성하러 가기"로 교체.
+      실제 로그인해서 브랜드 클릭·중복 상단바 없음·CTA 동작 확인.
+- [x] B. 앱 셸 — 로그인 후 상단바를 다크로 재스킨. 랜딩 페이지 신규(`Landing.tsx`, 4a) —
+      비로그인 화면은 랜딩 하나뿐(2026-09-16 결정, 디자인 문서 state 모델과 일치), CTA가 곧
+      `signIn()` 호출 → `Login.tsx`는 은퇴(삭제, 1c 디자인은 참고만). 3단 섹션(공정 4열,
+      "붙여넣기 전에 걸러주는 것" + 실제 renderer로 렌더링한 서식 샘플, 닫는 CTA) 구현.
+      카카오 버튼은 아직 텍스트뿐(공식 에셋 교체는 별건). `npm test` 42/42·build·lint 통과,
+      브라우저로 레이아웃·색·폰트 확인(디자인 스크린샷과 근접 일치)
+- [x] C. 작성 화면 마법사 — 4단계 공정 바(3a/4b) + 좌측 "원고 지시서"(완료 필드는 한 줄 요약+바꾸기,
+      미완료는 기존 입력창 그대로) + 우측 단계별 판(01 키워드 추천/02 출처 힌트/03 제목 후보 카드/
+      04 원고+카드). `step = viewStep ?? derivedStep`(파생값: keyword/url/title/result 채워졌는가) —
+      공정 바·바꾸기 클릭이 `viewStep`을 덮어씀, pick()·run()·제목 확정 시 null로 리셋해 자동 진행.
+      "새 원고"(`resetAll`) 신규 추가. 기존 핸들러(recommend/pick/findRefs/suggestTitles/run) 로직은
+      안 건드림 — 레이아웃·상태 파생만 추가. 내 것 때문에 죽은 CSS(`.tag`·`.spent`·`.sourcing`·
+      `.title-opts`·`.source`·`.src-title`) 제거. `npm test` 42/42·build·lint 통과.
+  - [x] **실기기 버그 수정(2026-09-16, 사용자 로그인 후 발견)** — `step`을 매 렌더 `done`에서 다시
+        계산했더니 타이핑 한 글자에 값이 채워지자마자 그 입력창이 접혀버림(포커스 튕김, 이어지는
+        키 입력 유실). `viewStep`을 파생값이 아니라 유일한 소스로 바꾸고(기본값 1), 각 입력에
+        `onFocus={() => setViewStep(n)}` 추가해 "지금 편집 중인 단계"가 포커스를 따라가게 함.
+        브라우저 재확인(실제 로그인) — 키워드·URL 연속 입력, 공정 바 클릭 이동, 완료 필드 접힘
+        (URL+"주" 배지 정상 표시) 전부 정상 동작 확인.
+- [x] D. 생성 진행 로그 + 실패 재설계 (3b) — `run(opts?: {skipRefs})`이 `log`(단계별 상태·소요시간·상세)를
+      갱신하며 진행. 5단계(주 출처 추출/참고 추출/생성/서식·검사/저장), `performance.now()` 기반 소요시간,
+      진행 바. 실패 시 `error` + `excludedRefs`로 "다시 생성"(`run()`)/"참고 URL 없이 생성"(`run({skipRefs:true})`)
+      분리 버튼. 지시서 입력값은 그대로 보존(`resetAll` 호출 안 함). `busy` 상태는 그대로 유지(버튼 텍스트용).
+      `npm test` 42/42(변동 없음)·build·lint 통과. C단계 실기기 버그 수정 때 마법사 자체는 로그인해서
+      확인했지만, **진행 로그·실패 재시도는 실제 원고 생성(API 비용 발생)을 안 돌려봐서 미확인**
+- [x] E. 마이페이지 리디자인 — 요약 4칸(저장 원고 수·이번 달·누적 비용·마지막 저장, `list`에서
+      `useMemo` 계산) + 좌측 "계정"(닉네임·카카오 연결 표시·의도 유형별 집계·"새 원고 작성 →") +
+      우측 "내 원고"(필터 칩 전체/카드 있는 것/이번 달 + 검색, `article-table`). `ArticleSummary`에
+      `cost_usd`·`cards` 추가(요약·카드 수 열에 필요). 내 것 때문에 죽은 CSS(`.form`·`.cards .date`·
+      `.wrap`) 제거. `npm test` 42/42·build·lint 통과. **실제 로그인 + 실제 저장된 원고로 확인** —
+      요약 수치·필터·원고 보기·카드 렌더(ThumbnailCard/DataCard)까지 전부 정상 동작.
+- [x] F. 저장 원고 열람 독립 화면 (2b) — `ArticlePage.tsx` 신규, `page:'article'`로 승격(마이페이지
+      인라인 `open` 상태·`.mypage-open` 제거). 브레드크럼(← 내 원고 + 키워드·의도 태그 + "N편 중
+      K번째" + ←/→, `list`에서 인덱스 계산) + 그리드 340px/1fr. 좌측: 제목·출처(주 표시)·생성 기록
+      표·"서식째 복사"(clipboard.ts 직접 호출)·"카드 PNG"(카드 탭으로 이동)·"이 설정으로 새로"
+      (`Seed` 만들어 `page:'write'`, Writer가 `seed` prop으로 소비 후 `onSeeded`로 리셋).
+      우측: 탭(서식 미리보기/원문/카드, `renderToHtml`/`renderToPlain` 직접 호출 — `ArticleView`는
+      안 건드림, Writer가 계속 씀). 카드는 `CardExport`에 `scale` prop 추가해 50% 축소 —
+      `transform`(레이아웃 크기 안 바꿈, PNG 캡처 안전) + `useLayoutEffect`로 실측한 높이의 프레임
+      으로 잘림 방지(zoom은 캡처 해상도를 깨뜨려서 안 씀). `list`·`listErr`를 App으로 올려 마이페이지·
+      저장 원고 열람이 공유. `npm test` 42/42·build·lint 통과(react-hooks set-state-in-effect 경고는
+      `key={openId}` 리마운트로 해결 — 이펙트에서 직접 리셋 안 함). **실제 로그인 + 실제 원고로
+      확인** — 브레드크럼·탭 전환(카드 탭 두 카드 50% 축소 안 잘리고 표시)·"이 설정으로 새로"(4단계
+      전부 프리필돼 04에서 바로 생성 가능한 상태) 정상 동작.
+- [x] G. 원고 삭제 (신규 기능, 2026-09-16 사용자 결정 — 이번에 같이 함)
+      - [x] 마이그레이션 — `articles` RLS에 `delete` 정책(본인 행만) + `grant delete` 추가, 원격 적용 완료
+      - [x] `db.ts`에 `deleteArticle(id)` 추가
+      - [x] 마이페이지 테이블 — 평소 숨김(`visibility:hidden`), 행 hover 시에만 "삭제" 텍스트 링크 노출(4c)
+      - [x] 확인 모달(그대로 두기/삭제, `DeleteModal`) + 삭제 후 좌측 금색 바 알림 줄
+      - [x] `list`는 App이 들고 있어 삭제 성공 시 재조회 없이 `filter`로만 갱신(`onDeleted`)
+      - [x] `npm test` 42/42·build·lint 통과. **실제 삭제 클릭은 미실시** — 유일한 실제 저장 원고를
+            지우게 되므로 코드 리뷰까지만, 실제 클릭 확인은 사용자 몫
+
 ## Phase 4 — 소싱 고도화
 
 - [ ] 검색량·경쟁도 데이터 연동
