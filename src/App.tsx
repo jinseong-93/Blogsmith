@@ -7,7 +7,7 @@ import { supabase } from './supabase.ts'
 import { getProfile, saveArticle, type Cards } from './db.ts'
 import { INTENTS, intentLabel } from './intents.ts'
 import { ArticleView } from './components/ArticleView.tsx'
-import { Login } from './components/Login.tsx'
+import { Landing } from './components/Landing.tsx'
 import { MyPage } from './components/MyPage.tsx'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
@@ -481,18 +481,23 @@ function App() {
   }, [user])
 
   if (user === undefined) return null
-  if (!user) return <Login />
+  if (!user) return <Landing />
 
   return (
     <>
       <nav className="topbar">
+        <span className="brand">Blogsmith</span>
         <span className="who">{nickname}님</span>
-        <button className={page === 'write' ? '' : 'ghost'} onClick={() => setPage('write')}>
-          원고 작성
-        </button>
-        <button className={page === 'mypage' ? '' : 'ghost'} onClick={() => setPage('mypage')}>
-          마이페이지
-        </button>
+        {page !== 'write' && (
+          <a href="#write" onClick={(e) => (e.preventDefault(), setPage('write'))}>
+            원고 작성
+          </a>
+        )}
+        {page !== 'mypage' && (
+          <a href="#mypage" onClick={(e) => (e.preventDefault(), setPage('mypage'))}>
+            마이페이지
+          </a>
+        )}
         <button className="ghost" onClick={() => supabase.auth.signOut()}>
           로그아웃
         </button>

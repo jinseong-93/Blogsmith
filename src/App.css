@@ -298,44 +298,44 @@ pre.article {
   overflow-x: auto;
 }
 
-/* 로그인 게이트 · 상단 바 · 마이페이지 */
+/* 로그인 후 상단 바 (다크 지면) · 마이페이지 */
 
 .topbar {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 0.75rem 1.25rem 0;
+  background: var(--dark-bg);
+  padding: 20px 30px 14px;
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  justify-content: flex-end;
+  align-items: baseline;
+  gap: 1.5rem;
+}
+
+.topbar .brand {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 27px;
+  color: var(--dark-text);
 }
 
 .topbar .who {
   margin-right: auto;
-  font-size: 0.9rem;
-  color: #555;
+  font-size: 0.85rem;
+  color: rgba(243, 242, 242, 0.6);
 }
 
-.topbar button {
-  margin-top: 0;
-  padding: 0.35rem 0.7rem;
+.topbar a {
+  color: var(--accent-400);
+  text-decoration: underline;
+  text-decoration-color: rgba(225, 173, 102, 0.5);
+  text-underline-offset: 3px;
   font-size: 0.85rem;
 }
 
-.login {
-  text-align: center;
-  padding-top: 6rem;
-}
-
-.login-desc {
-  color: #555;
-  margin-bottom: 2rem;
-}
-
-.kakao-btn {
-  background: #fee500;
-  color: #191919;
-  padding: 0.75rem 1.5rem;
+.topbar button.ghost {
+  margin-top: 0;
+  padding: 0;
+  font-size: 0.85rem;
+  background: transparent;
+  color: rgba(243, 242, 242, 0.6);
+  border: 0;
 }
 
 .ok {
@@ -365,4 +365,249 @@ h2 {
   padding-left: 1.1rem;
   font-size: 0.8rem;
   word-break: break-all;
+}
+
+/* 랜딩 (4a) — 비로그인 진입 화면. design_handoff_blogsmith_web/README.md 참조. */
+
+.btn-outline-gold {
+  margin: 0;
+  padding: 0.5rem 1.1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: transparent;
+  color: var(--accent-400);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.btn-outline-gold:hover {
+  background: rgba(225, 173, 102, 0.12);
+}
+
+.btn-solid-gold {
+  margin: 0;
+  padding: 0.75rem 1.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: rgba(225, 173, 102, 0.12);
+  color: var(--accent-400);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.btn-solid-gold:hover {
+  background: rgba(225, 173, 102, 0.22);
+}
+
+.btn-lg {
+  padding: 0.85rem 1.6rem;
+  font-size: 1.05rem;
+}
+
+.kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-400);
+  margin: 0 0 0.9rem;
+}
+
+.kicker-ink {
+  color: var(--accent-700);
+}
+
+.step-n {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent-400);
+  margin-bottom: 0.4rem;
+}
+
+.step-n-ink {
+  color: var(--accent);
+}
+
+.landing-hero {
+  background: var(--dark-bg);
+  padding-bottom: 64px;
+}
+
+.landing-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 44px;
+}
+
+.landing-topbar .brand {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 28px;
+  color: var(--dark-text);
+}
+
+.landing-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.landing-nav a {
+  color: rgba(243, 242, 242, 0.72);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.landing-hero-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 52px;
+  padding: 32px 44px 0;
+}
+
+.landing-h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 62px;
+  line-height: 1.06;
+  color: var(--dark-text);
+  margin: 0 0 1.2rem;
+}
+
+.landing-body {
+  font-size: 16.5px;
+  line-height: 1.9;
+  color: rgba(243, 242, 242, 0.72);
+  max-width: 44ch;
+  text-align: justify;
+  margin: 0 0 1.6rem;
+}
+
+.landing-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.landing-cta-note {
+  font-size: 12.5px;
+  color: rgba(243, 242, 242, 0.6);
+}
+
+.landing-shot-frame {
+  padding: 6px;
+  background: rgba(243, 242, 242, 0.06);
+  outline: 1px solid rgba(243, 242, 242, 0.16);
+  height: 360px;
+}
+
+.landing-shot-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(243, 242, 242, 0.4);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(243, 242, 242, 0.04),
+    rgba(243, 242, 242, 0.04) 10px,
+    transparent 10px,
+    transparent 20px
+  );
+}
+
+.landing-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--bg);
+}
+
+.landing-step {
+  padding: 34px 26px;
+  border-left: 1px solid var(--hairline);
+}
+
+.landing-step:first-child {
+  border-left: 0;
+}
+
+.landing-step h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 20px;
+  margin: 0 0 0.5rem;
+}
+
+.landing-step p {
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: #4a4844;
+  margin: 0;
+}
+
+.landing-check {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  padding: 44px;
+}
+
+.landing-check h2 {
+  margin: 0 0 1.2rem;
+}
+
+.check-item {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--hairline);
+  margin-top: 0.9rem;
+}
+
+.check-item p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.landing-sample {
+  align-self: start;
+}
+
+.landing-closing {
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 44px;
+}
+
+.landing-closing h2 {
+  font-size: 32px;
+  margin: 0 0 0.5rem;
+}
+
+.landing-closing p {
+  margin: 0;
+  color: #4a4844;
+}
+
+@media (max-width: 860px) {
+  .landing-hero-grid,
+  .landing-steps,
+  .landing-check {
+    grid-template-columns: 1fr;
+  }
+  .landing-h1 {
+    font-size: 42px;
+  }
+  .landing-closing {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
