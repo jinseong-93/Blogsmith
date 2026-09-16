@@ -756,7 +756,12 @@ function App() {
         <Writer />
       </div>
       {page === 'mypage' && (
-        <MyPage userId={user.id} nickname={nickname} onNicknameChange={setNickname} />
+        <MyPage
+          userId={user.id}
+          nickname={nickname}
+          onNicknameChange={setNickname}
+          onNewArticle={() => setPage('write')}
+        />
       )}
     </>
   )

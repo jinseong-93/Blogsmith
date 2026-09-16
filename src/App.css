@@ -1,12 +1,5 @@
 /* 앱 화면 스타일 — 토큰은 index.css. 랜딩·작성 화면(마법사)·마이페이지 공용. */
 
-.wrap {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 2rem 1.25rem 4rem;
-  text-align: left;
-}
-
 h1 {
   font-family: var(--font-display);
   font-weight: 600;
@@ -98,12 +91,6 @@ button.ghost {
   background: transparent;
   color: inherit;
   border: 1px solid #888;
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
 }
 
 label {
@@ -303,11 +290,6 @@ h2 {
   font-weight: 600;
   font-size: 1.15rem;
   margin: 0 0 0.75rem;
-}
-
-.cards .date {
-  font-size: 0.8rem;
-  color: #888;
 }
 
 .sources {
@@ -897,4 +879,216 @@ h2 {
   font-family: var(--font-mono);
   font-size: 0.8rem;
   color: rgba(32, 31, 29, 0.6);
+}
+
+/* 마이페이지 (2a) */
+
+.mypage {
+  max-width: none;
+  padding: 0;
+}
+
+.mypage-h2 {
+  font-size: 28px;
+  font-weight: 400;
+  margin: 0 0 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.mypage-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--bg);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.mypage-summary > div {
+  padding: 18px 26px;
+  border-left: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.mypage-summary > div:first-child {
+  border-left: 0;
+}
+
+.mypage-summary .kicker {
+  font-size: 10.5px;
+  margin: 0;
+}
+
+.stat-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 21px;
+}
+
+.stat-value-sm {
+  font-size: 14px;
+}
+
+.mypage-grid {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  align-items: start;
+}
+
+.mypage-account {
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.mypage-section {
+  padding-top: 1rem;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.kakao-dot-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.kakao-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--kakao-bg);
+  display: inline-block;
+}
+
+.intent-row {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 0.9rem;
+}
+
+.btn-block {
+  width: 100%;
+  text-align: center;
+  padding: 0.85rem;
+}
+
+.mypage-list {
+  padding: 26px 30px;
+}
+
+.mypage-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.filter-chips {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.chip {
+  margin: 0;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.8rem;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+}
+
+.chip-on {
+  border-color: var(--accent);
+  color: var(--accent-700);
+}
+
+.chip-search {
+  width: 180px;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.article-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+}
+
+.article-table th {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: left;
+  font-weight: 600;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(32, 31, 29, 0.3);
+}
+
+.article-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--hairline);
+  vertical-align: top;
+}
+
+.article-table tr:hover {
+  background: rgba(182, 130, 53, 0.06);
+}
+
+.article-table .num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.row-keyword {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.row-title {
+  font-size: 12.5px;
+  color: rgba(32, 31, 29, 0.55);
+  margin-top: 0.2rem;
+}
+
+.cell-cards {
+  color: var(--accent-700);
+}
+
+.cell-empty {
+  color: rgba(32, 31, 29, 0.4);
+}
+
+.article-table button {
+  margin: 0;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8rem;
+}
+
+.mypage-open {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--hairline);
+}
+
+@media (max-width: 900px) {
+  .mypage-grid {
+    grid-template-columns: 1fr;
+  }
+  .mypage-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
