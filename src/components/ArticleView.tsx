@@ -69,11 +69,13 @@ export function ArticleView({ article, cards }: { article: string; cards?: Cards
       {copyErr && <p className="error">⚠ {copyErr}</p>}
       {cards && <CardsPreview cards={cards} />}
       {view === 'preview' ? (
-        <div
-          ref={previewRef}
-          className="preview"
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
+        <div className="plate">
+          <div
+            ref={previewRef}
+            className="preview"
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
+        </div>
       ) : (
         <pre className="article">{article}</pre>
       )}

@@ -8,6 +8,8 @@
 }
 
 h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
   font-size: 1.5rem;
   margin: 0 0 1.5rem;
 }
@@ -230,9 +232,20 @@ button:disabled {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
-  font-size: 0.8rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
   color: #666;
   margin-bottom: 0.75rem;
+}
+
+/* 액자(plate) — 렌더러 미리보기·카드를 지면 톤 매트 + 1px 테두리로 감싼다.
+   렌더러/카드 컴포넌트 자체는 안 건드리고 바깥에서만 감싼다(디자인 스펙 — 색 변경 금지). */
+.plate {
+  padding: 8px;
+  background: var(--bg);
+  outline: 1px solid var(--hairline);
+  outline-offset: -1px;
 }
 
 pre {
@@ -270,61 +283,19 @@ pre.article {
   border: 0;
 }
 
-/* 미리보기는 네이버에 붙일 결과물 그대로 — 항상 흰 배경/검정 글씨 */
+/* 미리보기는 네이버에 붙일 결과물 그대로 — 항상 흰 배경/검정 글씨. word-break는 미리보기 화면 표시용일 뿐
+   (클립보드로 나가는 HTML 문자열엔 영향 없음 — renderToHtml 출력 자체는 그대로).
+   테두리는 바깥 .plate가 담당(액자) — 여기선 흰 배경 + 안쪽 여백만. */
 .preview {
   background: #fff;
   color: #1a1a1a;
-  border: 1px solid #e0e0e0;
-  border-radius: 6px;
   padding: 1.25rem 1.5rem;
+  word-break: keep-all;
 }
 
 .preview table {
   display: block;
   overflow-x: auto;
-}
-
-@media (prefers-color-scheme: dark) {
-  input,
-  select {
-    background: #1e1e1e;
-    color: #eee;
-    border-color: #444;
-  }
-  button {
-    background: #eee;
-    color: #111;
-  }
-  button.ghost {
-    background: transparent;
-    color: #eee;
-    border-color: #666;
-  }
-  .sourcing {
-    border-color: #333;
-  }
-  .cards li {
-    border-color: #333;
-  }
-  .cards .why {
-    color: #999;
-  }
-  .itag {
-    color: #999;
-    border-color: #555;
-  }
-  pre {
-    background: #1a1a1a;
-    border-color: #333;
-  }
-  pre.article {
-    background: #141414;
-  }
-  .error {
-    background: #3a1e1e;
-    border-color: #703;
-    color: #f7b0b0;
-  }
 }
 
 /* 로그인 게이트 · 상단 바 · 마이페이지 */
@@ -378,6 +349,8 @@ pre.article {
 }
 
 h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
   font-size: 1.15rem;
   margin: 0 0 0.75rem;
 }

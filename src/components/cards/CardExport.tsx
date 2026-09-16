@@ -28,7 +28,7 @@ export function CardExport({ children, filename }: { children: ReactNode; filena
   }
 
   return (
-    <div style={{ marginBottom: 20 }}>
+    <div className="plate" style={{ marginBottom: 20, display: 'inline-block' }}>
       <div ref={ref}>{children}</div>
       <div className="row" style={{ marginTop: 8 }}>
         <button className="ghost" onClick={onSave}>

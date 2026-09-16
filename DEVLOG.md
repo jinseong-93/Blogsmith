@@ -2,6 +2,23 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-16 — 웹사이트 디자인 적용 A — 디자인 토큰
+
+무엇을: `index.html`에 Google Fonts 4종(Cormorant Garamond·Lora·Noto Serif KR·IBM Plex Mono) 로드 +
+타이틀을 방치돼 있던 "vite-scaffold"에서 "Blogsmith"로 수정. `src/index.css`를 디자인 핸드오프
+색·타이포·모양 토큰(`--bg`·`--accent`·`--font-display` 등)으로 재작성 — 기존 `prefers-color-scheme:
+dark` 어댑티브 로직은 제거(디자인이 고정 라이트 팔레트라 다크모드 대상 아님). `App.css`에 `.plate`
+유틸(8px 지면톤 매트 + 1px outline) 추가, `ArticleView`의 `.preview`와 `CardExport`의 카드 바깥
+래퍼에 적용 — `src/renderer/`·`src/components/cards/`의 실제 렌더 출력·PNG 캡처 대상(ref) 안쪽은
+안 건드림(카드는 액자를 ref 바깥에 둬서 PNG엔 안 잡힘). h1/h2에 `--font-display`, `.meta`에
+`--font-mono` + tabular-nums 적용. `npm test` 42/42·build·lint 통과, 브라우저로 폰트 로드(Cormorant
+Garamond 타이틀, 한글은 Noto Serif KR 폴백)·배경색 적용 확인.
+왜: 사용자가 Claude Design으로 뽑은 Classical 디자인 핸드오프(`design_handoff_blogsmith_web/`)를
+실제 화면에 반영하는 작업의 첫 단계 — 토큰을 먼저 안 만들면 다음 단계(B: 앱 셸·랜딩)에서 색값을
+또 하드코딩하게 됨.
+트레이드오프: 이번 커밋은 토큰·전역 스타일만 — 화면 레이아웃 자체(랜딩·마법사·마이페이지)는 아직
+옛날 그대로라 앱 크롬은 부분적으로만 새 톤을 입은 상태. B단계부터 화면별로 완성된다.
+
 ## 2026-09-15 — 결론부터 섹션 중간의 이미지 자리표시자를 인용 박스 뒤로
 
 무엇을: `renderer/index.ts` `wrapConclusion` — 결론부터 섹션 안의 이미지 자리표시자 블록을 붙잡아 두었다가 섹션을 벗어날 때
