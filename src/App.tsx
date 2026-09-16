@@ -139,8 +139,10 @@ function Writer() {
   const [log, setLog] = useState<StageRow[] | null>(null) // 생성 진행 로그(3b) — run() 호출마다 새로 만든다
   const [excludedRefs, setExcludedRefs] = useState<string[]>([]) // 본문 추출 실패로 제외된 참고 URL
 
-  // 완료된 단계를 다시 보고 싶을 때(바꾸기·공정 바 클릭)만 파생값을 덮어쓴다. null이면 파생값을 따라간다.
-  const [viewStep, setViewStep] = useState<Step | null>(null)
+  // 지금 보고 있는 단계 — 명시적 이동(공정 바·바꾸기 클릭, 추천 선택·생성 시작 같은 "확정" 행동)에서만 바뀐다.
+  // done(파생값)으로 매 렌더 다시 계산하면 타이핑 한 글자에 값이 채워지자마자 입력창이 접혀버리는 문제가 있었다
+  // (완료=파생값이라는 원칙과, "지금 편집 중인 단계"는 서로 다른 것이었다 — 2026-09-16 실기기 확인으로 발견·수정).
+  const [viewStep, setViewStep] = useState<Step>(1)
 
   const mediaInBody = result ? findMediaInBody(result.article, media) : []
   const missingCardNumbers = result ? findMissingCardNumbers(result.article, result.cards) : []
@@ -180,7 +182,7 @@ function Writer() {
     setTitleOpts(null)
     setTitleErr('')
     setRelErr('')
-    setViewStep(null) // 다음 미완료 단계(보통 03 제목)로 자동 이동
+    setViewStep(3) // 키워드·출처가 한 번에 채워지니 다음은 03 제목
   }
 
   // 04 "새 원고" — 전부 비우고 01부터 다시.
@@ -203,7 +205,7 @@ function Writer() {
     setSaveMsg('')
     setLog(null)
     setExcludedRefs([])
-    setViewStep(null)
+    setViewStep(1)
   }
 
   async function findRefs() {
@@ -255,7 +257,7 @@ function Writer() {
     setResult(null)
     setSaveMsg('')
     setExcludedRefs([])
-    setViewStep(null) // 결과가 나오면 04(원고·카드)로 이동
+    setViewStep(4) // 원고·카드 판으로 이동해 진행 로그를 보여준다
     const rows = STAGE_DEFS.map((d) => ({ ...d, status: 'pending' as StageStatus }))
     setLog(rows)
     const setStage = (key: string, patch: Partial<StageRow>) =>
@@ -348,10 +350,9 @@ function Writer() {
 
   const canRun = url.trim() && keyword.trim() && title.trim() && !busy
 
-  // 완료 = 값이 채워졌는가(파생값). 현재 단계 = 첫 미완료 단계, 다 채워지면 04.
+  // 완료 = 값이 채워졌는가(파생값) — 왼쪽 필드를 접을지 결정할 때만 쓴다. 지금 보는 단계는 viewStep.
   const done = { k: !!keyword.trim(), u: !!url.trim(), t: !!title.trim(), r: !!result }
-  const derivedStep: Step = !done.k ? 1 : !done.u ? 2 : !done.t ? 3 : 4
-  const step = viewStep ?? derivedStep
+  const step = viewStep
   const refCount = [ref1, ref2].filter((r) => r.trim()).length
   const warnCount = mediaInBody.length + missingCardNumbers.length
 
@@ -402,6 +403,7 @@ function Writer() {
               <input
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
+                onFocus={() => setViewStep(1)}
                 placeholder="예: 기준금리 인하"
               />
             </label>
@@ -432,6 +434,7 @@ function Writer() {
                 <input
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
+                  onFocus={() => setViewStep(2)}
                   placeholder="https://..."
                 />
               </label>
@@ -450,14 +453,24 @@ function Writer() {
                 <input
                   value={ref1}
                   onChange={(e) => setRef1(e.target.value)}
+                  onFocus={() => setViewStep(2)}
                   placeholder="https://... — 원고에 함께 참고할 기사"
                 />
               </label>
-              <input value={ref2} onChange={(e) => setRef2(e.target.value)} placeholder="https://..." />
+              <input
+                value={ref2}
+                onChange={(e) => setRef2(e.target.value)}
+                onFocus={() => setViewStep(2)}
+                placeholder="https://..."
+              />
               {relErr && <p className="error">⚠ {relErr}</p>}
               <label>
                 의도 유형
-                <select value={intent} onChange={(e) => setIntent(e.target.value)}>
+                <select
+                  value={intent}
+                  onChange={(e) => setIntent(e.target.value)}
+                  onFocus={() => setViewStep(2)}
+                >
                   {INTENTS.map((i) => (
                     <option key={i.slug} value={i.slug}>
                       {i.label}
@@ -491,6 +504,7 @@ function Writer() {
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                onFocus={() => setViewStep(3)}
                 placeholder="오른쪽에서 고르거나, 여기 직접 쓰세요"
                 disabled={!url.trim() || !keyword.trim()}
               />
@@ -618,7 +632,7 @@ function Writer() {
                       className={title === t ? 'picked' : ''}
                       onClick={() => {
                         setTitle(t)
-                        setViewStep(null)
+                        setViewStep(4)
                       }}
                     >
                       <input type="radio" checked={title === t} readOnly />
