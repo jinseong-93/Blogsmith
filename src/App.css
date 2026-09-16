@@ -249,11 +249,20 @@ pre.article {
   gap: 1.5rem;
 }
 
-.topbar .brand {
+.topbar .brand-link {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 27px;
   color: var(--dark-text);
+  cursor: pointer;
+}
+
+.topbar .brand-link:hover {
+  color: var(--accent-400);
 }
 
 .topbar .who {

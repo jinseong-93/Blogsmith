@@ -1,5 +1,7 @@
 // 랜딩 — 비로그인 사용자에게는 이것만 보인다. 서비스 소개 + 카카오 로그인 유도(4a).
 // 카카오 OAuth 후 이 페이지(루트)로 돌아온다. 로그인 전용 화면은 따로 없다 — CTA가 곧 로그인이다.
+// onEnter가 오면 로그인한 사용자가 로고를 눌러 "메인"으로 온 것 — CTA는 signIn 대신 onEnter로,
+// 다크 상단바는 생략(App의 로그인 후 상단바가 이미 떠 있어 중복이라).
 import { useState } from 'react'
 import { supabase } from '../supabase.ts'
 import { renderToHtml } from '../renderer/index.ts'
@@ -31,8 +33,9 @@ const SAMPLE_HTML = renderToHtml(
 [이미지: 데이터카드]`,
 )
 
-export function Landing() {
+export function Landing({ onEnter }: { onEnter?: () => void } = {}) {
   const [err, setErr] = useState('')
+  const loggedIn = !!onEnter
 
   async function signIn() {
     setErr('')
@@ -43,19 +46,23 @@ export function Landing() {
     if (error) setErr(error.message)
   }
 
+  const go = onEnter ?? signIn
+
   return (
     <main className="landing">
       <div className="landing-hero">
-        <div className="landing-topbar">
-          <span className="brand">Blogsmith</span>
-          <nav className="landing-nav">
-            <a href="#how">어떻게 쓰나</a>
-            <a href="#rules">서식 규칙</a>
-            <button className="btn-outline-gold" onClick={signIn}>
-              카카오로 시작
-            </button>
-          </nav>
-        </div>
+        {!loggedIn && (
+          <div className="landing-topbar">
+            <span className="brand">Blogsmith</span>
+            <nav className="landing-nav">
+              <a href="#how">어떻게 쓰나</a>
+              <a href="#rules">서식 규칙</a>
+              <button className="btn-outline-gold" onClick={signIn}>
+                카카오로 시작
+              </button>
+            </nav>
+          </div>
+        )}
         <div className="landing-hero-grid">
           <div>
             <p className="kicker">키워드 → 원고 → 서식 → 카드</p>
@@ -71,10 +78,12 @@ export function Landing() {
               카드 이미지까지 붙여 한 편을 끝내세요. 완전 자동은 아니고, 마지막은 사람이 봅니다.
             </p>
             <div className="landing-cta-row">
-              <button className="btn-solid-gold" onClick={signIn}>
-                카카오로 시작하기
+              <button className="btn-solid-gold" onClick={go}>
+                {loggedIn ? '원고 작성하러 가기' : '카카오로 시작하기'}
               </button>
-              <span className="landing-cta-note">닉네임만 받아요 · 원고는 내 계정에만</span>
+              {!loggedIn && (
+                <span className="landing-cta-note">닉네임만 받아요 · 원고는 내 계정에만</span>
+              )}
             </div>
             {err && <p className="error">⚠ {err}</p>}
           </div>
@@ -112,11 +121,15 @@ export function Landing() {
 
       <section className="landing-closing">
         <div>
-          <h2>오늘 한 편, 지금 시작</h2>
-          <p>카카오 로그인 후 바로 키워드 추천을 받을 수 있어요. 생성한 원고는 마이페이지에 자동 저장됩니다.</p>
+          <h2>{loggedIn ? '이어서 한 편 더' : '오늘 한 편, 지금 시작'}</h2>
+          <p>
+            {loggedIn
+              ? '왼쪽 위 로고를 누르면 언제든 여기로 돌아와요.'
+              : '카카오 로그인 후 바로 키워드 추천을 받을 수 있어요. 생성한 원고는 마이페이지에 자동 저장됩니다.'}
+          </p>
         </div>
-        <button className="btn-outline-gold btn-lg" onClick={signIn}>
-          카카오로 시작하기
+        <button className="btn-outline-gold btn-lg" onClick={go}>
+          {loggedIn ? '원고 작성하러 가기' : '카카오로 시작하기'}
         </button>
       </section>
     </main>

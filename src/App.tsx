@@ -711,7 +711,7 @@ function Writer() {
 function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined) // undefined = 세션 확인 중
   const [nickname, setNickname] = useState('')
-  const [page, setPage] = useState<'write' | 'mypage'>('write')
+  const [page, setPage] = useState<'landing' | 'write' | 'mypage'>('write')
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -733,7 +733,9 @@ function App() {
   return (
     <>
       <nav className="topbar">
-        <span className="brand">Blogsmith</span>
+        <button className="brand-link" onClick={() => setPage('landing')}>
+          Blogsmith
+        </button>
         <span className="who">{nickname}님</span>
         {page !== 'write' && (
           <a href="#write" onClick={(e) => (e.preventDefault(), setPage('write'))}>
@@ -749,6 +751,7 @@ function App() {
           로그아웃
         </button>
       </nav>
+      {page === 'landing' && <Landing onEnter={() => setPage('write')} />}
       <div hidden={page !== 'write'}>
         <Writer />
       </div>
