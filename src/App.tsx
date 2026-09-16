@@ -92,6 +92,17 @@ function UsageMeta({ model, usage }: { model: string; usage: Usage }) {
 // 4단계 공정 — 완료는 파생값(값이 채워졌는가)으로 판단, 별도 상태로 안 둔다(디자인 문서 State Management).
 type Step = 1 | 2 | 3 | 4
 
+// 생성 진행 로그(3b) — run()이 단계마다 갱신한다.
+type StageStatus = 'pending' | 'active' | 'done' | 'error'
+type StageRow = { key: string; label: string; status: StageStatus; ms?: number; detail?: string }
+const STAGE_DEFS: { key: string; label: string }[] = [
+  { key: 'main', label: '주 출처 본문 추출' },
+  { key: 'refs', label: '참고 추출' },
+  { key: 'gen', label: '원고 생성 — 정보형 뼈대 + 카드 JSON' },
+  { key: 'check', label: '서식 입히기 · 붙여넣기 전 검사' },
+  { key: 'save', label: '마이페이지에 저장' },
+]
+
 function Writer() {
   // 소싱
   const [topic, setTopic] = useState('')
@@ -125,6 +136,8 @@ function Writer() {
   const [result, setResult] = useState<GenerateResult | null>(null)
   const [media, setMedia] = useState<string[]>([]) // 이번 생성에 쓴 출처 매체명 — 본문 잔존 검사용
   const [saveMsg, setSaveMsg] = useState('') // 자동 저장 결과
+  const [log, setLog] = useState<StageRow[] | null>(null) // 생성 진행 로그(3b) — run() 호출마다 새로 만든다
+  const [excludedRefs, setExcludedRefs] = useState<string[]>([]) // 본문 추출 실패로 제외된 참고 URL
 
   // 완료된 단계를 다시 보고 싶을 때(바꾸기·공정 바 클릭)만 파생값을 덮어쓴다. null이면 파생값을 따라간다.
   const [viewStep, setViewStep] = useState<Step | null>(null)
@@ -188,6 +201,8 @@ function Writer() {
     setSource(null)
     setResult(null)
     setSaveMsg('')
+    setLog(null)
+    setExcludedRefs([])
     setViewStep(null)
   }
 
@@ -233,25 +248,48 @@ function Writer() {
     }
   }
 
-  async function run() {
+  // opts.skipRefs — "참고 URL 없이 생성"(3b 실패 상태 재시도용). 지시서 입력값은 절대 안 지운다.
+  async function run(opts?: { skipRefs?: boolean }) {
     setError('')
     setSource(null)
     setResult(null)
     setSaveMsg('')
+    setExcludedRefs([])
     setViewStep(null) // 결과가 나오면 04(원고·카드)로 이동
+    const rows = STAGE_DEFS.map((d) => ({ ...d, status: 'pending' as StageStatus }))
+    setLog(rows)
+    const setStage = (key: string, patch: Partial<StageRow>) =>
+      setLog((l) => l?.map((s) => (s.key === key ? { ...s, ...patch } : s)) ?? null)
+
     try {
       setBusy('extract')
+      setStage('main', { status: 'active' })
+      let t = performance.now()
       const main = await ensureExtract(url)
+      setStage('main', { status: 'done', ms: performance.now() - t, detail: `${main.length.toLocaleString()}자` })
 
-      // 참고 URL은 선택 — 추출 실패하면 건너뛰고 계속
+      // 참고 URL은 선택 — 추출 실패하면 건너뛰고 계속. skipRefs면 아예 안 붙인다.
+      const refUrls = opts?.skipRefs ? [] : [ref1, ref2].map((s) => s.trim()).filter(Boolean)
       const refs: { url: string; ex: ExtractResult }[] = []
       const skipped: string[] = []
-      for (const r of [ref1, ref2].map((s) => s.trim()).filter(Boolean)) {
-        try {
-          refs.push({ url: r, ex: await ensureExtract(r) })
-        } catch {
-          skipped.push(r)
+      if (refUrls.length) {
+        setStage('refs', { status: 'active' })
+        t = performance.now()
+        for (const r of refUrls) {
+          try {
+            refs.push({ url: r, ex: await ensureExtract(r) })
+          } catch {
+            skipped.push(r)
+          }
         }
+        setStage('refs', {
+          status: 'done',
+          ms: performance.now() - t,
+          detail: `${refs.length}건 성공${skipped.length ? ` · ${skipped.length}건 실패(제외)` : ''}`,
+        })
+        setExcludedRefs(skipped)
+      } else {
+        setStage('refs', { status: 'done', detail: opts?.skipRefs ? '참고 URL 없이 생성' : '없음' })
       }
 
       const combined = [
@@ -260,22 +298,26 @@ function Writer() {
       ].join('\n\n---\n\n')
       setSource({ ...main, text: combined, length: combined.length })
       setMedia([siteOf(main, url), ...refs.map((r) => siteOf(r.ex, r.url))])
-      if (skipped.length) {
-        setError(`참고 URL ${skipped.length}개는 본문 추출 실패로 제외됨`)
-      }
 
       setBusy('generate')
+      setStage('gen', { status: 'active' })
+      t = performance.now()
       const gen = await callFn<GenerateResult>('generate', {
         keyword,
         title,
         intent_type: intent,
         source_text: combined,
       })
+      setStage('gen', { status: 'done', ms: performance.now() - t })
       setResult(gen)
       setSpent((s) => s + usd(gen.usage, gen.model))
 
+      setStage('check', { status: 'done' })
+
       // 생성 직후 자동 저장 — 실패해도 원고는 화면에 남는다.
+      setStage('save', { status: 'active' })
       setSaveMsg('저장 중…')
+      t = performance.now()
       try {
         await saveArticle({
           keyword,
@@ -289,12 +331,16 @@ function Writer() {
           cost_usd: usd(gen.usage, gen.model),
           cards: gen.cards,
         })
+        setStage('save', { status: 'done', ms: performance.now() - t })
         setSaveMsg('마이페이지에 저장됐어요 ✓')
       } catch (e) {
+        setStage('save', { status: 'error', detail: '저장 실패' })
         setSaveMsg(`⚠ 저장 실패 — ${e instanceof Error ? e.message : String(e)}`)
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      const msg = e instanceof Error ? e.message : String(e)
+      setError(msg)
+      setLog((l) => l?.map((s) => (s.status === 'active' ? { ...s, status: 'error', detail: msg } : s)) ?? null)
     } finally {
       setBusy('')
     }
@@ -455,7 +501,7 @@ function Writer() {
             <span className="brief-n">04</span>
             <div className="brief-body">
               <div className="row">
-                <button onClick={run} disabled={!canRun}>
+                <button onClick={() => run()} disabled={!canRun}>
                   {busy === 'extract'
                     ? '본문 추출 중…'
                     : busy === 'generate'
@@ -586,10 +632,57 @@ function Writer() {
 
           {step === 4 && (
             <>
-              {error && <p className="error">⚠ {error}</p>}
-              {busy && <p className="ok">{busy === 'extract' ? '본문 추출 중…' : '원고 생성 중…'}</p>}
+              {log && !result && (
+                <div className="progress-log-wrap">
+                  <ul className="progress-log">
+                    {log.map((s) => (
+                      <li key={s.key} className={`log-${s.status}`}>
+                        <span className="log-glyph">
+                          {s.status === 'done'
+                            ? '✓'
+                            : s.status === 'error'
+                              ? '✕'
+                              : s.status === 'active'
+                                ? '●'
+                                : '○'}
+                        </span>
+                        <span className="log-label">
+                          {s.label}
+                          {s.detail ? ` — ${s.detail}` : ''}
+                        </span>
+                        {s.ms != null && <span className="log-time">{(s.ms / 1000).toFixed(1)}s</span>}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="progress-track">
+                    <div
+                      className="progress-fill"
+                      style={{
+                        width: `${(log.filter((s) => s.status === 'done').length / log.length) * 100}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+              {error && (
+                <div className="fail-box">
+                  <div className="fail-title">원고 생성이 중간에 끊겼어요</div>
+                  <p>{error}</p>
+                  {excludedRefs.length > 0 && (
+                    <p className="fail-excluded">{excludedRefs.join(', ')} — 추출 실패로 제외됨</p>
+                  )}
+                  <div className="row">
+                    <button onClick={() => run()}>다시 생성</button>
+                    {(ref1.trim() || ref2.trim()) && (
+                      <button className="ghost" onClick={() => run({ skipRefs: true })}>
+                        참고 URL 없이 생성
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
               {result && <ArticleView article={result.article} cards={result.cards} />}
-              {!result && !busy && !error && (
+              {!result && !busy && !error && !log && (
                 <p className="empty">아직 생성된 원고가 없어요. 왼쪽에서 "원고 생성"을 눌러보세요.</p>
               )}
             </>
