@@ -1,7 +1,7 @@
 // 로그인 사용자 확인 — Authorization Bearer의 Supabase 사용자 JWT를 프로젝트 JWKS(ES256)로 검증. anon/publishable 키만으로는 통과 못 한다.
 // 게이트웨이 verify_jwt는 publishable 키도 통과시켜서(실측) 함수 안에서 한 번 더 막는다. Anthropic 비용·fetch 릴레이 보호.
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { CORS_HEADERS } from "./cors.ts";
+import { corsHeaders } from "./cors.ts";
 
 const ISSUER = `${Deno.env.get("SUPABASE_URL")}/auth/v1`;
 const JWKS = createRemoteJWKSet(new URL(`${ISSUER}/.well-known/jwks.json`));
@@ -25,6 +25,6 @@ export async function requireUser(req: Request): Promise<Response | { userId: st
   }
   return new Response(JSON.stringify({ error: "login required" }), {
     status: 401,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+    headers: { ...corsHeaders(req), "Content-Type": "application/json" },
   });
 }

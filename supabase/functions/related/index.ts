@@ -1,6 +1,6 @@
 // 참고 기사 검색 엔드포인트 — 키워드를 web_search로 검색해 같은 주제의 뉴스 기사 URL을 최대 2개 반환한다.
 import Anthropic from "@anthropic-ai/sdk";
-import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
+import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { requireWriter } from "../_shared/access.ts";
 
@@ -37,12 +37,6 @@ const BLOCKED_HOSTS = [
   "youtu.be",
 ];
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-  });
-
 const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
 
 function parseUrls(text: string): string[] {
@@ -71,9 +65,14 @@ function parseUrls(text: string): string[] {
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+    });
   const auth = await requireUser(req);
   if (auth instanceof Response) return auth;
-  const denied = await requireWriter(auth.userId);
+  const denied = await requireWriter(auth.userId, req);
   if (denied) return denied;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);

@@ -43,7 +43,11 @@
 - Supabase 프로젝트: `Blogsmith` (ref `glrgrifahpayfdpiiemc`, region `ap-northeast-2` 서울)
 - 함수 URL 형식: `https://glrgrifahpayfdpiiemc.supabase.co/functions/v1/<함수명>`
 - 시크릿: `ANTHROPIC_API_KEY` (`supabase secrets set` — generate가 사용)
-- CORS: `_shared/cors.ts` — 브라우저 직접 호출용. 현재 오리진 `*` (개인용). Vercel 도메인 확정 시 제한.
+- CORS(2026-09-16 제한): `_shared/cors.ts` `corsHeaders(req)` — 운영 도메인(`https://blogsmith-amber.vercel.app`)
+  + `http://localhost:*`만 허용, Origin 헤더를 반사(reflect)해 둘 다 통과시킨다(고정 문자열로는 두 오리진을
+  동시에 못 담아서). `json` 헬퍼를 각 함수 핸들러 안으로 옮겨 요청마다 계산 — 실제 보안 경계는 CORS가
+  아니라 `requireUser`/`requireWriter`의 JWT·`can_write` 검증(Bearer 토큰은 동일 출처 정책으로 어차피
+  다른 사이트 JS가 못 읽음), CORS는 위생 차원.
 - 프론트 환경변수: `.env.local` (gitignore) `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`. 함수는 raw `fetch`로 호출.
   DB·로그인은 `@supabase/supabase-js`(`src/supabase.ts`) — 2026-09-14 도입.
 - 인증: Supabase Auth **카카오** provider(닉네임만, "Allow users without an email"). OAuth 콜백 `https://glrgrifahpayfdpiiemc.supabase.co/auth/v1/callback`,

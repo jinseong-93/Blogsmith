@@ -1,18 +1,12 @@
 // URL 본문 추출 엔드포인트 — 주소를 받아 서버가 fetch 후 기사 본문만 평문으로 반환 (LLM 프롬프트용 RAG 입력)
 import { extractFromHtml } from "@extractus/article-extractor";
-import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
+import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { requireWriter } from "../_shared/access.ts";
 
 const FETCH_TIMEOUT_MS = 12_000;
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-  });
 
 // sanitize된 추출 HTML → 평문. article-extractor가 script/style은 이미 제거하므로 태그 제거 + 기본 엔티티만.
 // ponytail: 정규식 태그 제거 + 엔티티 6종. 표/코드 구조 보존이 필요하면 linkedom 도입.
@@ -43,9 +37,14 @@ function siteName(html: string, url: string): string {
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+    });
   const auth = await requireUser(req);
   if (auth instanceof Response) return auth;
-  const denied = await requireWriter(auth.userId);
+  const denied = await requireWriter(auth.userId, req);
   if (denied) return denied;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 

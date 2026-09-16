@@ -1,6 +1,6 @@
 // 이슈 소싱 엔드포인트 — 동아일보 최신 뉴스 RSS를 훑어 정보형 블로그 키워드 5개 + 근거 기사 URL + 의도 유형을 뽑는다.
 import Anthropic from "@anthropic-ai/sdk";
-import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
+import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { checkSearchLimit } from "../_shared/access.ts";
 import {
@@ -52,12 +52,6 @@ ${INTENT_GUIDE}
 - JSON 배열 하나만 출력. 사과·설명·머리말 금지.
 - 각 항목: {"keyword": "검색창에 칠 법한 구체 키워드", "grade": "A|B|C", "url": "목록에 있는 그 기사 URL 그대로", "why": "이 등급인 이유 — 왜 검색되는가/안 되는가 한 줄", "intent_type": "위 6종 슬러그 중 하나"}
 - url은 목록에 나온 URL을 글자 그대로 복사한다. A등급 항목을 배열 앞쪽에 둔다.`;
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-  });
 
 const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
 
@@ -128,9 +122,14 @@ function parseItems(text: string, allowedUrls: Set<string>) {
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+    });
   const auth = await requireUser(req);
   if (auth instanceof Response) return auth;
-  const limited = await checkSearchLimit(auth.userId);
+  const limited = await checkSearchLimit(auth.userId, req);
   if (limited) return limited;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);
