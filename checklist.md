@@ -61,16 +61,23 @@
       완료: 키워드 추천 → [이 키워드 쓰기] → (참고 기사 찾기) → 제목 추천(택1) → generate → 원고 + 토큰·비용.
       주 출처 URL + 참고 URL 2개 → 3개 본문 합쳐 생성(설계문서 3[3] 사용자 추가 URL).
       참고 URL은 `related`(web_search)로 자동 채우거나 직접 붙여넣기. 미리보기 서식·복사는 1.6~1.7 후.
-- [ ] 1.9 API 키 은닉 확인
-- [ ] E2E 관통 1회 + 생성물 품질 육안 합격
+- [x] 1.9 API 키 은닉 확인 (2026-09-16) — `grep -rn ANTHROPIC_API_KEY src/` 결과 없음. 프론트는
+      `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY`만 알고, Anthropic 키·서비스 롤 키는 Supabase
+      Edge Function 환경에만 존재
+- [x] E2E 관통 1회 + 생성물 품질 육안 합격 — Vercel 배포본에서 실제 로그인→소싱→생성→카드→저장→
+      재열람까지 실사용으로 확인됨(2026-09-16, "서울버스노조 16일 파업" 원고)
 - [ ] 저장소 public 전환 + README 설계 의도·트레이드오프 정리
 
 ## Phase 2 — Vercel 배포
 
-- [ ] Vercel ↔ GitHub 연결
-- [ ] 환경변수 프론트/서버 분리
-- [ ] CORS·허용 도메인
-- [ ] 다른 기기에서 E2E 동작 확인
+- [x] Vercel ↔ GitHub 연결 — `https://blogsmith-amber.vercel.app`, `main` push마다 자동 배포(2026-09-16)
+- [x] 환경변수 프론트/서버 분리 — Vercel엔 `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY`만,
+      Anthropic 키·서비스 롤 키는 Supabase 쪽에만
+- [x] CORS·허용 도메인 (2026-09-16) — `corsHeaders(req)`가 운영 도메인 + `localhost:*`만 허용(Origin
+      반사 방식), `json` 헬퍼를 각 함수 핸들러 안으로 이동. 5개 함수 재배포 완료. `npm test` 51/51·
+      build·lint 통과. 실제 브라우저 호출 확인은 미실시(코드 경로로만 확인) — 다음 사용 때 정상
+      동작하는지(CORS 에러 안 뜨는지) 확인 필요
+- [x] 다른 기기에서 E2E 동작 확인 — Vercel 배포본에서 실제 로그인→생성→저장 확인 완료(2026-09-16)
 
 ## Phase 3 — DB (Phase 1 마무리·Phase 2보다 앞당김, 2026-09-14 사용자 결정)
 
@@ -110,7 +117,7 @@
       `ArticleView`의 임시 텍스트 요약을 실제 카드로 교체. 브라우저 육안 확인은 미실시(I.7 몫)
 - [x] I.6 카드 숫자 본문 대조 경고 — `lint.ts` `findMissingCardNumbers`(숫자 토큰 느슨 비교),
       생성 결과 화면에 경고 문구. 테스트 4케이스 추가(총 37개)
-- [ ] I.8 머지 후 점검에서 찾은 문제 수정 (2026-09-15)
+- [x] I.8 머지 후 점검에서 찾은 문제 수정 (2026-09-15)
   - [x] ① 카드 JSON 블록이 아예 없을 때도 `[이미지: 데이터카드]` 줄 제거 (`splitCards`) + generate 재배포
   - [x] ② 태그 줄(`#…`)을 매체명 검사에서 제외 (`findMediaInBody`)
   - [x] ③ 결론부터 섹션 중간의 이미지 자리표시자를 인용 박스 뒤로 이동 (`wrapConclusion`) — 인용 박스 쪼개짐 방지

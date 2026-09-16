@@ -1,6 +1,6 @@
 // 제목 추천 엔드포인트 — 키워드 + 출처 본문으로 네이버 검색 노출에 유리한 정보형 제목 3개를 만든다.
 import Anthropic from "@anthropic-ai/sdk";
-import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
+import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { requireWriter } from "../_shared/access.ts";
 
@@ -20,12 +20,6 @@ const SYSTEM = `너는 네이버 블로그 정보형 글의 제목 카피라이�
 - 3개는 서로 다른 각도로 (예: 개념 설명형 / 이유·배경형 / 실용·방법형).
 
 [출력] 다른 말 없이 JSON 문자열 배열만. 예: ["제목1","제목2","제목3"]`;
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-  });
 
 const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
 
@@ -48,9 +42,14 @@ function parseTitles(text: string): string[] | null {
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+    });
   const auth = await requireUser(req);
   if (auth instanceof Response) return auth;
-  const denied = await requireWriter(auth.userId);
+  const denied = await requireWriter(auth.userId, req);
   if (denied) return denied;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);

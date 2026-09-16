@@ -3,16 +3,16 @@
 // 2026-09-16. SUPABASE_SERVICE_ROLE_KEY로 profiles를 직접 읽고 쓴다 — 클라이언트는 이 컬럼에
 // 접근 권한이 없다(마이그레이션의 컬럼 grant로 차단). 새 계정을 허용하려면 Supabase 대시보드
 // Table Editor에서 profiles.can_write을 true로 바꾸면 된다.
-import { CORS_HEADERS } from "./cors.ts";
+import { corsHeaders } from "./cors.ts";
 
 const DAILY_SEARCH_LIMIT = 5;
 
 type Profile = { can_write: boolean; search_count: number; search_date: string | null };
 
-function json(body: unknown, status: number): Response {
+function json(req: Request, body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+    headers: { ...corsHeaders(req), "Content-Type": "application/json" },
   });
 }
 
@@ -62,20 +62,21 @@ export function todaysCount(profile: Profile | undefined, today: string): number
 }
 
 // 원고 작성 계열(extract/titles/related/generate) — can_write 계정만 통과.
-export async function requireWriter(userId: string): Promise<Response | null> {
+export async function requireWriter(userId: string, req: Request): Promise<Response | null> {
   const profile = await getProfile(userId);
   if (profile?.can_write) return null;
-  return json({ error: "권한이 없어요. 원고 작성은 승인된 계정만 할 수 있어요." }, 403);
+  return json(req, { error: "권한이 없어요. 원고 작성은 승인된 계정만 할 수 있어요." }, 403);
 }
 
 // 키워드 검색(source) — can_write 계정은 무제한, 아니면 하루 3회. 통과할 때 카운트를 올려 기록한다.
-export async function checkSearchLimit(userId: string): Promise<Response | null> {
+export async function checkSearchLimit(userId: string, req: Request): Promise<Response | null> {
   const profile = await getProfile(userId);
   if (profile?.can_write) return null;
   const today = kstDateString();
   const count = todaysCount(profile, today);
   if (count >= DAILY_SEARCH_LIMIT) {
     return json(
+      req,
       { error: `오늘 키워드 검색 ${DAILY_SEARCH_LIMIT}회를 다 썼어요. 내일 다시 시도해 주세요.` },
       429,
     );

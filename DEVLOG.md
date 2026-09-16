@@ -11,6 +11,24 @@ font-size 30px → 22px. 둘 다 단순 값 조정, 레이아웃 구조는 안 �
 지시서" 제목은 30px로 공정 바보다 훨씬 커서 위계가 뒤집혀 보였다 — 시각적 균형을 맞추는 조정.
 트레이드오프: 로그인이 필요한 화면이라 이 세션에서 직접 재현·확인은 못 함 — 실기기 확인 필요.
 
+## 2026-09-16 — CORS를 운영 도메인 + 로컬로 제한
+
+무엇을: `_shared/cors.ts`의 `CORS_HEADERS`(고정 `*`)를 `corsHeaders(req)` 함수로 교체 — Origin
+헤더가 운영 도메인(`https://blogsmith-amber.vercel.app`) 또는 `http://localhost:<포트무관>`이면
+그 값을 그대로 반사(reflect), 아니면 운영 도메인으로 고정(사실상 차단). 고정 문자열 헤더로는
+두 오리진을 동시에 허용할 수 없어서 요청마다 계산하는 함수로 바꿨다. 이 때문에 각 함수의 `json`
+헬퍼(모듈 스코프에서 `CORS_HEADERS`를 캡처하던 것)를 `Deno.serve` 핸들러 안으로 옮겨서 그때그때
+`req`로 계산하게 함(extract·generate·related·source·titles 5개 전부). `_shared/auth.ts`의 401
+응답도 `corsHeaders(req)`로, `_shared/access.ts`의 `requireWriter`·`checkSearchLimit`은 `req`
+파라미터를 추가로 받아 403/429 응답에도 반영(5개 함수 호출부 전부 `, req` 인자 추가). `npm test`
+51/51(변동 없음)·build·lint 통과. 5개 함수 재배포 완료. `docs/architecture.md`·`checklist.md` Phase 2
+갱신 — 이 기회에 이미 끝나 있던 "Vercel 연결"·"환경변수 분리"·"다른 기기 E2E"도 뒤늦게 체크,
+"1.9 API 키 은닉"도 `grep` 결과로 확인 후 체크.
+왜: 계획에 있던 항목이자, 이제 실제 운영 도메인이 생겼으니 와일드카드를 좁힐 수 있게 됐다.
+트레이드오프: 실제 보안 경계는 CORS가 아니라 JWT·`can_write` 검증이라(Bearer 토큰은 동일 출처
+정책으로 어차피 다른 사이트 JS가 못 읽음) 효과는 위생 차원 — 그래도 계획에 있던 걸 미룰 이유는
+없었다. 실제 브라우저 호출로 CORS 에러가 안 뜨는지는 코드 리뷰까지만 확인, 다음 실사용 때 확인 필요.
+
 ## 2026-09-16 — 전역 폰트 크기 수정 — index.css 루트가 14px로 남아있던 문제
 
 무엇을: 사용자 피드백("전체적으로 글씨 크기가 작은 느낌") — 원인은 `src/index.css` `:root`의
