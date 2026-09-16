@@ -40,7 +40,6 @@ type SourceItem = {
   url: string
   why: string
   intent_type: string
-  refs: string[]
 }
 
 type Usage = { input_tokens: number; output_tokens: number }
@@ -135,6 +134,8 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
   const [finding, setFinding] = useState(false)
   const [relErr, setRelErr] = useState('')
 
+  const [pickedItem, setPickedItem] = useState<SourceItem | null>(null) // 03 화면에 그대로 보여줄 선택한 키워드 카드
+
   const [busy, setBusy] = useState<'' | 'extract' | 'generate'>('')
   const [error, setError] = useState('')
   const [source, setSource] = useState<ExtractResult | null>(null)
@@ -194,13 +195,14 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
   function pick(item: SourceItem) {
     setKeyword(item.keyword)
     setUrl(item.url)
-    setRef1(item.refs[0] ?? '')
-    setRef2(item.refs[1] ?? '')
+    setRef1('')
+    setRef2('')
     setIntent(item.intent_type)
     setTitle('')
     setTitleOpts(null)
     setTitleErr('')
     setRelErr('')
+    setPickedItem(item)
     setViewStep(3) // 키워드·출처가 한 번에 채워지니 다음은 03 제목
   }
 
@@ -218,6 +220,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
     setTitleOpts(null)
     setTitleErr('')
     setRelErr('')
+    setPickedItem(null)
     setError('')
     setSource(null)
     setResult(null)
@@ -422,7 +425,10 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
               키워드
               <input
                 value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
+                onChange={(e) => {
+                  setKeyword(e.target.value)
+                  setPickedItem(null)
+                }}
                 onFocus={() => setViewStep(1)}
                 placeholder="예: 기준금리 인하"
               />
@@ -643,12 +649,33 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
 
           {step === 3 && (
             <>
+              {pickedItem && (
+                <ul className="cards">
+                  <li>
+                    <div className="kw">
+                      <span className={`grade grade-${pickedItem.grade}`}>{pickedItem.grade}</span>
+                      {pickedItem.keyword}
+                      <span className="itag">{intentLabel(pickedItem.intent_type)}</span>
+                    </div>
+                    <div className="why">{pickedItem.why}</div>
+                    <a href={pickedItem.url} target="_blank" rel="noreferrer">
+                      {pickedItem.url}
+                    </a>
+                  </li>
+                </ul>
+              )}
               <div className="stage-toolbar">
                 <span className="kicker">네이버 노출용 제목 3안</span>
-                <button className="ghost" onClick={suggestTitles} disabled={titling}>
-                  {titleOpts ? '다시 뽑기' : titling ? '뽑는 중…' : '제목 추천받기'}
-                </button>
+                <div className="row">
+                  <button className="ghost" onClick={findRefs} disabled={finding || !keyword.trim()}>
+                    {finding ? '기사 찾는 중…' : '참고 기사 찾기'}
+                  </button>
+                  <button className="ghost" onClick={suggestTitles} disabled={titling}>
+                    {titleOpts ? '다시 뽑기' : titling ? '뽑는 중…' : '제목 추천받기'}
+                  </button>
+                </div>
               </div>
+              {relErr && <p className="error">⚠ {relErr}</p>}
               {titleErr && <p className="error">⚠ {titleErr}</p>}
               {titleOpts && (
                 <ul className="title-cards">
