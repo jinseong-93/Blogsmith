@@ -185,6 +185,35 @@
       - [x] `npm test` 42/42·build·lint 통과. **실제 삭제 클릭은 미실시** — 유일한 실제 저장 원고를
             지우게 되므로 코드 리뷰까지만, 실제 클릭 확인은 사용자 몫
 
+## 생성 후 보완 기능 (사용자 요청, 2026-09-16 — Vercel 배포 후 실사용 피드백)
+
+- [x] 의도 유형 표시 복원 — C단계 마법사 재구성 때 04(원고·카드) 결과 메타 줄에서 빠졌음(01 요약 줄에는
+      남아있지만 결과 볼 때 바로 안 보임). `result.intent_label`을 04 meta에 다시 노출. build 통과.
+- [x] 제목 복사 버튼 — `clipboard.ts`에 `copyText` 추가, "서식째 복사" 옆에 "제목 복사"(제목만
+      클립보드로). `ArticleView`(작성 화면 결과, `title` prop 추가)와 `ArticlePage`(저장 원고 열람)
+      양쪽에. `npm test` 42/42·build·lint 통과.
+- [x] 카테고리 추천 (신규 기능) — 프롬프트 스펙 v0.9. `prompts.ts`에 `BLOG_CATEGORIES`(4종) 상수 +
+      `[카테고리 추천]` 블록(태그 줄 다음, 카드 JSON 앞 — "[카테고리] 지원금·혜택" 또는 "[카테고리]
+      새로 추천: {제안명}") 신설, `generate` 응답에 얹음(추가 API 호출 없음, 카드·태그와 같은 패턴).
+      `_shared/category.ts` `extractCategory()`(순수 함수, 테스트 3케이스) — 원고에서 카테고리 줄만
+      떼어냄(원고 밖 내부 메모, 클립보드 복사엔 안 남음). `articles.category` 컬럼 추가(마이그레이션
+      원격 적용 완료) + `generate` 재배포 완료. 프론트 — 작성 화면 04 결과 메타에 "카테고리: OOO"
+      표시(새 카테고리 제안이면 강조색), 저장 원고 열람 생성 기록 표에도 표시. `npm test` 46/46·
+      build·lint 통과. **실기기 확인 미실시** — 실제 생성 1회(API 비용 발생)가 필요해 사용자 몫.
+- [x] 접근 제어 (신규 기능, Vercel 공개 배포 후 사용자 요청) — `profiles`에 `can_write`(기본 false,
+      배포 전 기존 계정은 그랜드파더링으로 전부 true) + `search_count`/`search_date`(하루 5회 제한용)
+      컬럼 추가. `_shared/access.ts` — `requireWriter(userId)`(extract/titles/related/generate 게이트,
+      403) / `checkSearchLimit(userId)`(source 게이트, `can_write`면 무제한·아니면 KST 기준 하루 5회,
+      429). `SUPABASE_SERVICE_ROLE_KEY`로 profiles 직접 읽고 쓰기(클라이언트는 컬럼 grant 없어서
+      못 건드림). `requireUser`가 이제 `{userId}` 반환(기존 `Response|null`에서 변경, 5개 함수 호출부
+      전부 수정). 순수 함수(`kstDateString`·`todaysCount`) 테스트 5케이스. 마이그레이션 원격 적용 +
+      5개 함수(extract·generate·related·source·titles) 재배포 완료. `npm test` 51/51·build·lint 통과.
+      프론트 코드 변경 없음 — 기존 에러 처리(`callFn`이 `data.error`를 그대로 throw)가 403/429
+      메시지를 그대로 보여줌. **실제 로그인으로 확인 완료(2026-09-16)** — 그랜드파더링된 본인
+      계정이 정상 통과(서비스 롤 키 자동 주입 가정 맞음 확인). 하루 검색 한도는 착수 직후
+      3 → 5로 변경(사용자 요청) — `source` 재배포 완료.
+      새 계정 승인은 Supabase 대시보드 Table Editor → `profiles.can_write`을 `true`로 수동 변경.
+
 ## Phase 4 — 소싱 고도화
 
 - [ ] 검색량·경쟁도 데이터 연동

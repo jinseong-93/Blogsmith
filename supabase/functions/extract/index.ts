@@ -2,6 +2,7 @@
 import { extractFromHtml } from "@extractus/article-extractor";
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
+import { requireWriter } from "../_shared/access.ts";
 
 const FETCH_TIMEOUT_MS = 12_000;
 const UA =
@@ -42,7 +43,9 @@ function siteName(html: string, url: string): string {
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
-  const denied = await requireUser(req);
+  const auth = await requireUser(req);
+  if (auth instanceof Response) return auth;
+  const denied = await requireWriter(auth.userId);
   if (denied) return denied;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 

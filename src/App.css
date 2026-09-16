@@ -167,6 +167,12 @@ button:disabled {
   margin-bottom: 0.75rem;
 }
 
+/* 새 카테고리 제안 — 기존 4종에 안 맞을 때, 눈에 띄게 (카테고리 추천 기능). */
+.category-new {
+  color: var(--accent-700);
+  font-weight: 700;
+}
+
 /* 액자(plate) — 렌더러 미리보기·카드를 지면 톤 매트 + 1px 테두리로 감싼다.
    렌더러/카드 컴포넌트 자체는 안 건드리고 바깥에서만 감싼다(디자인 스펙 — 색 변경 금지). */
 .plate {

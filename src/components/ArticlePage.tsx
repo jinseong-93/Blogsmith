@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { getArticle, type Article, type ArticleSummary } from '../db.ts'
 import { intentLabel } from '../intents.ts'
 import { renderToHtml, renderToPlain } from '../renderer/index.ts'
-import { copyFormatted } from '../clipboard.ts'
+import { copyFormatted, copyText } from '../clipboard.ts'
 import { CardExport } from './cards/CardExport.tsx'
 import { ThumbnailCard } from './cards/ThumbnailCard.tsx'
 import { DataCard } from './cards/DataCard.tsx'
@@ -30,6 +30,7 @@ export function ArticlePage({
   const [err, setErr] = useState('')
   const [tab, setTab] = useState<Tab>('preview')
   const [copyMsg, setCopyMsg] = useState('')
+  const [titleCopyMsg, setTitleCopyMsg] = useState('')
 
   // id가 바뀌면 App이 key={id}로 이 컴포넌트를 통째로 새로 마운트한다 — article/tab 초기값이 이미 깨끗해서
   // 여기서 따로 리셋할 필요 없다(리셋을 이펙트에서 하면 렌더 캐스케이드가 생김).
@@ -52,6 +53,18 @@ export function ArticlePage({
       setTimeout(() => setCopyMsg(''), 1500)
     } catch {
       setCopyMsg('⚠ 복사 실패 — 판면에서 직접 드래그해 Ctrl+C 하세요')
+    }
+  }
+
+  async function copyTitleOnly() {
+    if (!article) return
+    setTitleCopyMsg('')
+    try {
+      await copyText(article.title)
+      setTitleCopyMsg('복사됨 ✓')
+      setTimeout(() => setTitleCopyMsg(''), 1500)
+    } catch {
+      setTitleCopyMsg('⚠ 실패')
     }
   }
 
@@ -105,6 +118,16 @@ export function ArticlePage({
             <div className="mypage-section">
               <table className="record-table">
                 <tbody>
+                  {article.category && (
+                    <tr>
+                      <td>카테고리</td>
+                      <td
+                        className={`num${article.category.startsWith('새로 추천') ? ' category-new' : ''}`}
+                      >
+                        {article.category}
+                      </td>
+                    </tr>
+                  )}
                   <tr>
                     <td>저장</td>
                     <td className="num">{fmtDate(article.created_at)}</td>
@@ -130,10 +153,18 @@ export function ArticlePage({
             </div>
 
             <div className="mypage-section article-actions">
-              <button className="btn-outline-gold btn-block" onClick={copy}>
-                서식째 복사
-              </button>
+              <div className="row">
+                <button className="btn-outline-gold" onClick={copy}>
+                  서식째 복사
+                </button>
+                <button className="ghost" onClick={copyTitleOnly}>
+                  제목 복사
+                </button>
+              </div>
               {copyMsg && <p className={copyMsg.startsWith('⚠') ? 'error' : 'ok'}>{copyMsg}</p>}
+              {titleCopyMsg && (
+                <p className={titleCopyMsg.startsWith('⚠') ? 'error' : 'ok'}>{titleCopyMsg}</p>
+              )}
               <div className="row">
                 <button className="ghost" disabled={!article.cards} onClick={() => setTab('cards')}>
                   카드 PNG

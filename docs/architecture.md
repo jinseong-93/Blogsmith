@@ -31,8 +31,10 @@
 
 ## 3. 배포 구성
 
-- 호스팅: Vercel (GitHub push → 자동 빌드·배포). *Phase 2에서 연결 후 상세 기입.*
-- 환경변수 위치: *Phase 2에서 기입 (프론트 = Vercel, 서버 시크릿 = Supabase).*
+- 호스팅: Vercel — `https://blogsmith-amber.vercel.app` (GitHub `main` push → 자동 빌드·배포, 2026-09-16 연결).
+- 환경변수: Vercel에 `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY`만(프론트, Production+Preview).
+  Anthropic 키·`SUPABASE_SERVICE_ROLE_KEY`는 Vercel에 두지 않는다 — Supabase Edge Function 쪽에만
+  존재(전자는 `supabase secrets set`, 후자는 플랫폼이 함수마다 자동 주입).
 
 ## 4. Edge Functions
 
@@ -45,11 +47,18 @@
 - 프론트 환경변수: `.env.local` (gitignore) `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`. 함수는 raw `fetch`로 호출.
   DB·로그인은 `@supabase/supabase-js`(`src/supabase.ts`) — 2026-09-14 도입.
 - 인증: Supabase Auth **카카오** provider(닉네임만, "Allow users without an email"). OAuth 콜백 `https://glrgrifahpayfdpiiemc.supabase.co/auth/v1/callback`,
-  로그인 후 `window.location.origin`으로 복귀 → Site URL·Redirect URLs에 `http://localhost:5173` 등록 필요(Vercel 도메인은 2단계 때 추가).
+  로그인 후 `window.location.origin`으로 복귀 → Site URL·Redirect URLs에 등록 필요. Vercel 배포(2026-09-16, `https://blogsmith-amber.vercel.app`)
+  후 Site URL을 그 도메인으로, Redirect URLs에 그 도메인 + `http://localhost:*`(로컬 개발용) 등록.
   앱은 로그인 필수(UI 게이트).
 - **함수 인증(2026-09-14)**: health 외 5개 함수가 `_shared/auth.ts` `requireUser`로 **사용자 JWT만** 통과(프로젝트 JWKS ES256,
   issuer `…/auth/v1`, aud `authenticated`, `jose`). 게이트웨이 `verify_jwt=true`는 publishable 키도 통과시켜서 함수 안에서 재검사.
   프론트 `callFn`은 세션 `access_token`을 Bearer로 보낸다. 실측: publishable 키·키 없음·위조 JWT 모두 401.
+- **접근 제어(2026-09-16)**: Vercel 공개 배포 후 추가 — `requireUser`가 이제 `{userId}`를 반환하고, 5개 함수가
+  `_shared/access.ts`로 한 번 더 게이트한다. `requireWriter`(extract·titles·related·generate) = `profiles.can_write`
+  아니면 403. `checkSearchLimit`(source) = `can_write`면 무제한, 아니면 KST 기준 하루 5회 넘으면 429. 둘 다
+  `SUPABASE_SERVICE_ROLE_KEY`로 `profiles`를 직접 읽고 쓴다(클라이언트는 컬럼 grant가 없어 이 컬럼들에 못 씀).
+  새 계정 승인 = Supabase 대시보드 Table Editor → `profiles.can_write`을 `true`로 수동 변경(승인 요청·알림 흐름은
+  범위 밖).
 
 | 함수 | 역할 | 상태 |
 |---|---|---|
@@ -58,7 +67,7 @@
 | source | 동아일보 `total.xml` RSS → **Haiku 4.5**로 키워드 5개 + 유입 등급(A/B/C) + 주 출처 URL + 의도 유형(6종). 스펙 v0.3 §2(유입 공식·등급·롱테일). A등급 먼저 정렬. `verify_jwt=true`. ~10초·~$0.018 | 배포됨 2026-09-09 |
 | related | 키워드 → `web_search_20250305`(basic, 1회)로 같은 주제 언론사·공공기관 기사 URL 최대 2개. 개인 블로그·카페·지식인·위키 도메인은 코드에서 차단. **Haiku 4.5**, `verify_jwt=true`. ~6초·~$0.023 | 배포됨 2026-09-09 |
 | titles | 키워드+출처본문(앞 2000자) → 네이버 노출용 정보형 제목 3개. **Haiku 4.5**, `verify_jwt=true`. ~4초·~$0.001 | 배포됨 2026-09-09 |
-| generate | 키워드+제목+의도유형+출처본문 → 원고. **`claude-sonnet-5`**(품질 게이트), `verify_jwt=true`. 출처본문은 프론트가 주 출처+참고 URL 최대 3개를 `[출처n: 매체명 날짜]` 태그(출처1=주 출처, 스펙 v0.6 3.2)로 합쳐 전달. ~40초·~$0.044 | 배포됨 2026-09-08 (관통 확인 완료) · 프롬프트 v0.6 재배포 2026-09-13 |
+| generate | 키워드+제목+의도유형+출처본문 → 원고 + 카드 JSON(`_shared/cards.ts`) + 카테고리 추천(`_shared/category.ts`). **`claude-sonnet-5`**(품질 게이트), `verify_jwt=true`. 출처본문은 프론트가 주 출처+참고 URL 최대 3개를 `[출처n: 매체명 날짜]` 태그(출처1=주 출처, 스펙 v0.6 3.2)로 합쳐 전달. ~40초·~$0.044 | 배포됨 2026-09-08 (관통 확인 완료) · 프롬프트 v0.9까지 재배포(카드 v0.7·가독성+태그 v0.8·카테고리 추천 v0.9, 2026-09-16) |
 | _shared | `prompts.ts`(공통+의도 6종 조립 + `INTENT_GUIDE` 분류 가이드) / `cors.ts`(브라우저 호출) | 완료 |
 
 **소싱(discovery) 방식**: "지금 뭐가 화제인가"는 쿼리가 아니라 피드가 필요 →
@@ -75,14 +84,16 @@
 
 ## 5. 데이터 모델 (Supabase / Postgres)
 
-- 마이그레이션: `supabase/migrations/20260914000000_profiles_articles.sql` — `supabase db push --linked`로 적용(2026-09-14).
+- 마이그레이션: `20260914000000_profiles_articles.sql`(최초) → `20260915000000_articles_cards.sql`(`cards jsonb`)
+  → `20260916000000_articles_delete_policy.sql`(delete 정책) → `20260916010000_articles_category.sql`(`category`).
+  전부 `supabase db push --linked`로 적용.
 - 접근: 프론트가 publishable 키 + 카카오 로그인 세션으로 직접 조회·저장. **RLS로 본인 행만** (비로그인 select는 빈 배열,
   insert는 401 — 적용 후 curl로 확인).
 
 | 테이블 | 컬럼 | 권한 |
 |---|---|---|
 | `profiles` | `id`(= auth.users.id), `nickname`(1~20자), `created_at`, `updated_at` | 본인 select · `nickname` 컬럼만 update. 행 생성은 `auth.users` insert 트리거 `handle_new_user`(카카오 닉네임 `raw_user_meta_data.name`, 없으면 '사용자') |
-| `articles` | `id`, `user_id`(default auth.uid()), `keyword`, `title`, `body`(원고 원문), `intent_type`, `source_urls text[]`, `model`, `input_tokens`, `output_tokens`, `cost_usd`(생성 시점 추정치), `created_at` | 본인 select · insert. update·delete 권한 없음 |
+| `articles` | `id`, `user_id`(default auth.uid()), `keyword`, `title`, `body`(원고 원문), `intent_type`, `source_urls text[]`, `model`, `input_tokens`, `output_tokens`, `cost_usd`(생성 시점 추정치), `cards jsonb`(카드 이미지 데이터, nullable), `category`(추천 네이버 블로그 카테고리, nullable), `created_at` | 본인 select · insert · delete(2026-09-16, 웹사이트 디자인 적용 G). update 권한 없음 |
 
 - 설계 후보였던 `publish_history`·`keywords`·`source_urls` 별도 테이블은 보류 — 저장·재열람 범위엔 `articles` 컬럼으로 충분.
   발행 이력·키워드 중복 방지가 필요해질 때 분리.

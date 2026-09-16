@@ -2,6 +2,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
+import { checkSearchLimit } from "../_shared/access.ts";
 import {
   DEFAULT_INTENT,
   INTENT_GUIDE,
@@ -127,8 +128,10 @@ function parseItems(text: string, allowedUrls: Set<string>) {
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
-  const denied = await requireUser(req);
-  if (denied) return denied;
+  const auth = await requireUser(req);
+  if (auth instanceof Response) return auth;
+  const limited = await checkSearchLimit(auth.userId);
+  if (limited) return limited;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);
 
