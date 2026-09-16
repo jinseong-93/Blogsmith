@@ -2,6 +2,23 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-16 — 웹사이트 디자인 적용 G — 원고 삭제 (신규 기능)
+
+무엇을: 마이그레이션 `20260916000000_articles_delete_policy.sql` — `articles`에 `delete` RLS
+정책(본인 행만) + `grant delete on public.articles to authenticated`(이전 마이그레이션이
+`revoke update, delete ... from anon, authenticated`로 원천 차단해뒀던 걸 delete만 되돌림).
+원격 적용 완료. `db.ts` `deleteArticle(id)` 추가. `MyPage.tsx` — 표 행에 "삭제" 텍스트 링크를
+평소엔 `visibility:hidden`으로 숨겨뒀다가 `tr:hover`에서만 노출(4c), 클릭하면 `DeleteModal`
+(제목·본문·저장시각/카드 수 메타·"그대로 두기"/"삭제" 버튼) 오픈. 삭제 성공 시 `onDeleted(id)`로
+App에 알려 App이 들고 있는 `list`를 `filter`로만 갱신(재조회 없음) + 좌측 금색 바 알림 줄
+("원고 1편을 삭제했어요. 저장된 원고 N편"). `npm test` 42/42(변동 없음)·build·lint 통과.
+왜: 디자인에 이미 포함돼 있던 기능이라(4c) 함께 구현하는 게 자연스러웠고, 마이페이지가 계속
+쌓이기만 하는 목록이면 관리가 불편해진다는 사용자 판단(A단계 완료 시점에 결정).
+트레이드오프: **실제 삭제 버튼 클릭은 안 해봄** — 이 세션에서 실제로 저장된 원고가 "서울버스노조
+16일 파업" 한 편뿐이라, 실제로 눌러 지우면 E·F 단계에서 육안 확인에 썼던 유일한 실물 데이터가
+사라진다. 코드 리뷰·타입체크·빌드까지만 확인, 실제 클릭 확인은 사용자가 원할 때 하는 게 안전.
+카드 삭제는 별도 정리가 필요 없음 — `cards`가 `articles` 행의 jsonb 컬럼이라 행 삭제 시 같이 지워짐.
+
 ## 2026-09-16 — 웹사이트 디자인 적용 F — 저장 원고 열람 독립 화면
 
 무엇을: `ArticlePage.tsx` 신규 — 마이페이지 인라인 `open`(E에서 만든 `.mypage-open`)을 `page:'article'`

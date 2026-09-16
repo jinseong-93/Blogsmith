@@ -67,3 +67,8 @@ export async function getArticle(id: string): Promise<Article> {
   if (error) throw new Error(error.message)
   return data
 }
+
+export async function deleteArticle(id: string): Promise<void> {
+  const { error } = await supabase.from('articles').delete().eq('id', id)
+  if (error) throw new Error(error.message)
+}

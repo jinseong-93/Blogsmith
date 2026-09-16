@@ -1,7 +1,57 @@
-// 마이페이지 — 요약 4칸 + 계정(닉네임·연결·의도 유형별) + 내 원고(필터·검색·표). 원고 보기는 독립 화면(F, ArticlePage).
+// 마이페이지 — 요약 4칸 + 계정(닉네임·연결·의도 유형별) + 내 원고(필터·검색·표, 삭제). 원고 보기는 독립 화면(F, ArticlePage).
 import { useMemo, useState } from 'react'
-import { NICKNAME_MAX, updateNickname, type ArticleSummary, type Cards } from '../db.ts'
+import { deleteArticle, NICKNAME_MAX, updateNickname, type ArticleSummary, type Cards } from '../db.ts'
 import { INTENTS, intentLabel } from '../intents.ts'
+
+// 삭제 확인 모달 (4c) — 평소엔 숨어 있다가 행 hover 시에만 "삭제" 링크가 뜨고, 눌러야 여기로 온다.
+function DeleteModal({
+  article,
+  onCancel,
+  onConfirm,
+}: {
+  article: ArticleSummary
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  const [deleting, setDeleting] = useState(false)
+  const [err, setErr] = useState('')
+
+  async function confirm() {
+    setErr('')
+    setDeleting(true)
+    try {
+      await deleteArticle(article.id)
+      onConfirm()
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e))
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={onCancel}>
+      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+        <h2 className="modal-title">이 원고를 삭제할까요?</h2>
+        <p>
+          "{article.title}" — 원고와 저장된 카드가 함께 지워지고, 되돌릴 수 없어요.
+        </p>
+        <div className="meta">
+          <span>{fmtDate(article.created_at)} 저장</span>
+          <span>카드 {cardCount(article.cards)}장</span>
+        </div>
+        {err && <p className="error">⚠ {err}</p>}
+        <div className="modal-actions">
+          <button className="ghost" onClick={onCancel} disabled={deleting}>
+            그대로 두기
+          </button>
+          <button className="btn-danger" onClick={confirm} disabled={deleting}>
+            {deleting ? '삭제 중…' : '삭제'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
@@ -24,6 +74,7 @@ export function MyPage({
   onNicknameChange,
   onNewArticle,
   onOpen,
+  onDeleted,
 }: {
   userId: string
   list: ArticleSummary[] | null
@@ -32,6 +83,7 @@ export function MyPage({
   onNicknameChange: (n: string) => void
   onNewArticle: () => void
   onOpen: (id: string) => void
+  onDeleted: (id: string) => void
 }) {
   const [draft, setDraft] = useState(nickname)
   const [saving, setSaving] = useState(false)
@@ -39,6 +91,8 @@ export function MyPage({
 
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState<ArticleSummary | null>(null)
+  const [deletedMsg, setDeletedMsg] = useState('')
 
   const trimmed = draft.trim()
   const canSave = !saving && trimmed.length > 0 && trimmed !== nickname
@@ -162,6 +216,7 @@ export function MyPage({
 
         <section className="mypage-list">
           <h2 className="mypage-h2">내 원고</h2>
+          {deletedMsg && <p className="delete-notice">{deletedMsg}</p>}
           <div className="mypage-toolbar">
             <div className="filter-chips">
               {(
@@ -223,7 +278,10 @@ export function MyPage({
                     </td>
                     <td className="num">${Number(a.cost_usd).toFixed(4)}</td>
                     <td className="num">{fmtDate(a.created_at)}</td>
-                    <td className="num">
+                    <td className="num action-cell">
+                      <button className="delete-link" onClick={() => setConfirmDelete(a)}>
+                        삭제
+                      </button>
                       <button
                         className={i === 0 ? 'btn-outline-gold' : 'ghost'}
                         onClick={() => onOpen(a.id)}
@@ -238,6 +296,19 @@ export function MyPage({
           )}
         </section>
       </div>
+
+      {confirmDelete && (
+        <DeleteModal
+          article={confirmDelete}
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={() => {
+            const remaining = (list?.length ?? 1) - 1
+            setDeletedMsg(`원고 1편을 삭제했어요. 저장된 원고 ${remaining}편`)
+            onDeleted(confirmDelete.id)
+            setConfirmDelete(null)
+          }}
+        />
+      )}
     </main>
   )
 }

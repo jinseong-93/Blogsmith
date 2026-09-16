@@ -775,6 +775,11 @@ function App() {
     setPage('write')
   }
 
+  // 원고 삭제(G) 성공 후 — 서버는 이미 지워졌으니 목록에서만 지운다(재조회 안 함).
+  function handleDeleted(id: string) {
+    setList((l) => l?.filter((a) => a.id !== id) ?? l)
+  }
+
   return (
     <>
       <nav className="topbar">
@@ -809,6 +814,7 @@ function App() {
           onNicknameChange={setNickname}
           onNewArticle={() => setPage('write')}
           onOpen={openArticle}
+          onDeleted={handleDeleted}
         />
       )}
       {page === 'article' && openId && (
