@@ -2,6 +2,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
+import { requireWriter } from "../_shared/access.ts";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 500;
@@ -47,7 +48,9 @@ function parseTitles(text: string): string[] | null {
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
-  const denied = await requireUser(req);
+  const auth = await requireUser(req);
+  if (auth instanceof Response) return auth;
+  const denied = await requireWriter(auth.userId);
   if (denied) return denied;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);

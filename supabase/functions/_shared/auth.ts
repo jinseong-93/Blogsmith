@@ -6,8 +6,9 @@ import { CORS_HEADERS } from "./cors.ts";
 const ISSUER = `${Deno.env.get("SUPABASE_URL")}/auth/v1`;
 const JWKS = createRemoteJWKSet(new URL(`${ISSUER}/.well-known/jwks.json`));
 
-// 로그인 사용자면 null, 아니면 401 응답을 돌려준다.
-export async function requireUser(req: Request): Promise<Response | null> {
+// 로그인 사용자면 { userId }, 아니면 401 Response. 호출부는 `auth instanceof Response`로 분기한다
+// (userId가 접근 제어 — `_shared/access.ts` requireWriter·checkSearchLimit — 에 필요해졌다, 2026-09-16).
+export async function requireUser(req: Request): Promise<Response | { userId: string }> {
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (token) {
     try {
@@ -15,7 +16,9 @@ export async function requireUser(req: Request): Promise<Response | null> {
         issuer: ISSUER,
         audience: "authenticated",
       });
-      if (payload.role === "authenticated" && payload.sub) return null;
+      if (payload.role === "authenticated" && payload.sub) {
+        return { userId: payload.sub };
+      }
     } catch {
       // 서명·만료·발급자 불일치 — 아래 401로
     }

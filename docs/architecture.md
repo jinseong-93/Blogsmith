@@ -31,8 +31,10 @@
 
 ## 3. 배포 구성
 
-- 호스팅: Vercel (GitHub push → 자동 빌드·배포). *Phase 2에서 연결 후 상세 기입.*
-- 환경변수 위치: *Phase 2에서 기입 (프론트 = Vercel, 서버 시크릿 = Supabase).*
+- 호스팅: Vercel — `https://blogsmith-amber.vercel.app` (GitHub `main` push → 자동 빌드·배포, 2026-09-16 연결).
+- 환경변수: Vercel에 `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY`만(프론트, Production+Preview).
+  Anthropic 키·`SUPABASE_SERVICE_ROLE_KEY`는 Vercel에 두지 않는다 — Supabase Edge Function 쪽에만
+  존재(전자는 `supabase secrets set`, 후자는 플랫폼이 함수마다 자동 주입).
 
 ## 4. Edge Functions
 
@@ -45,11 +47,18 @@
 - 프론트 환경변수: `.env.local` (gitignore) `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`. 함수는 raw `fetch`로 호출.
   DB·로그인은 `@supabase/supabase-js`(`src/supabase.ts`) — 2026-09-14 도입.
 - 인증: Supabase Auth **카카오** provider(닉네임만, "Allow users without an email"). OAuth 콜백 `https://glrgrifahpayfdpiiemc.supabase.co/auth/v1/callback`,
-  로그인 후 `window.location.origin`으로 복귀 → Site URL·Redirect URLs에 `http://localhost:5173` 등록 필요(Vercel 도메인은 2단계 때 추가).
+  로그인 후 `window.location.origin`으로 복귀 → Site URL·Redirect URLs에 등록 필요. Vercel 배포(2026-09-16, `https://blogsmith-amber.vercel.app`)
+  후 Site URL을 그 도메인으로, Redirect URLs에 그 도메인 + `http://localhost:*`(로컬 개발용) 등록.
   앱은 로그인 필수(UI 게이트).
 - **함수 인증(2026-09-14)**: health 외 5개 함수가 `_shared/auth.ts` `requireUser`로 **사용자 JWT만** 통과(프로젝트 JWKS ES256,
   issuer `…/auth/v1`, aud `authenticated`, `jose`). 게이트웨이 `verify_jwt=true`는 publishable 키도 통과시켜서 함수 안에서 재검사.
   프론트 `callFn`은 세션 `access_token`을 Bearer로 보낸다. 실측: publishable 키·키 없음·위조 JWT 모두 401.
+- **접근 제어(2026-09-16)**: Vercel 공개 배포 후 추가 — `requireUser`가 이제 `{userId}`를 반환하고, 5개 함수가
+  `_shared/access.ts`로 한 번 더 게이트한다. `requireWriter`(extract·titles·related·generate) = `profiles.can_write`
+  아니면 403. `checkSearchLimit`(source) = `can_write`면 무제한, 아니면 KST 기준 하루 3회 넘으면 429. 둘 다
+  `SUPABASE_SERVICE_ROLE_KEY`로 `profiles`를 직접 읽고 쓴다(클라이언트는 컬럼 grant가 없어 이 컬럼들에 못 씀).
+  새 계정 승인 = Supabase 대시보드 Table Editor → `profiles.can_write`을 `true`로 수동 변경(승인 요청·알림 흐름은
+  범위 밖).
 
 | 함수 | 역할 | 상태 |
 |---|---|---|

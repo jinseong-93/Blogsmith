@@ -2,6 +2,32 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-16 — 접근 제어 — 승인 계정만 원고 작성, 미승인은 키워드 검색 하루 3회
+
+무엇을: Vercel에 공개 배포한 뒤 사용자 요청 — 카카오 로그인만 하면 아무나 원고 작성(비용 발생)까지
+할 수 있던 걸 막는다. `profiles`에 `can_write boolean default false`(배포 전 기존 계정은 마이그레이션이
+전부 true로 그랜드파더링) + `search_count`/`search_date`(하루 검색 횟수 추적용) 컬럼 추가.
+`_shared/access.ts` 신규 — `requireWriter(userId)`는 `can_write`가 아니면 403(extract·titles·related·
+generate에 적용 — 원고 작성 파이프라인 전체), `checkSearchLimit(userId)`는 `can_write`면 무제한,
+아니면 KST(UTC+9) 기준 하루 3회를 넘으면 429(source에 적용). 둘 다 `SUPABASE_SERVICE_ROLE_KEY`로
+`profiles`를 직접 읽고 쓴다 — 클라이언트는 anon 키+RLS로는 이 컬럼들에 쓰기 권한이 없어서(컬럼
+grant를 안 줌) 자기 자신을 승인 처리할 수 없다. `requireUser`의 반환 타입을 `Response|null`에서
+`Response|{userId}`로 바꿔 5개 함수 전부의 호출부를 고침(이제 사용자 id가 필요해져서). 순수 함수
+(`kstDateString`·`todaysCount`)만 분리해 테스트 5케이스 — `getProfile`/`patchProfile`은 실제
+fetch라 기존 extract/generate 같은 함수들처럼 단위 테스트 대상에서 뺐다. 마이그레이션 원격 적용 +
+5개 함수 재배포 완료. `npm test` 51/51·build·lint 통과. 프론트는 코드 변경 없음 — `callFn`이 이미
+`data.error`를 그대로 `Error`로 던지고 각 화면의 기존 에러 상태(`sourceErr`/`error` 등)가 그 메시지를
+그대로 보여주므로, 403/429 응답이 자동으로 사용자에게 노출된다.
+왜: 개인 프로젝트였을 때는 로그인 게이트만으로 충분했지만, 공개 URL이 생긴 순간부터는 아무 카카오
+계정이나 로그인해서 Sonnet 호출(원고 생성, 회당 ~$0.04~0.09)을 무제한으로 돌릴 수 있는 상태였다.
+왜 하필 이 두 갈래인가 — 원고 작성(비용이 큰 Sonnet 호출)은 승인제, 키워드 검색(저렴한 Haiku
+호출)은 체험용으로 소량 허용해 "일단 써보고 마음에 들면 요청"하는 흐름을 열어뒀다.
+트레이드오프: `getProfile`을 매 요청마다 REST로 호출해 왕복 하나가 늘었다(수백 ms 수준, 개인용
+규모에선 무시 가능). 새 계정 승인이 아직 수동(Supabase 대시보드에서 직접 `can_write` 변경) —
+승인 요청·알림 흐름은 범위 밖으로 미룸(요청 없으면 안 만든다는 원칙).
+**실기기 확인 미실시** — 특히 그랜드파더링된 본인 계정이 실제로 여전히 통과하는지, `SUPABASE_
+SERVICE_ROLE_KEY`가 Edge Function에 자동 주입된다는 가정이 맞는지 실제 호출로 확인 필요.
+
 ## 2026-09-16 — 카테고리 추천 (프롬프트 스펙 v0.9, 신규 기능)
 
 무엇을: 사용자가 Vercel에 배포해 실사용하다 요청 — 실제 네이버 블로그 카테고리 4종(지원금·혜택/

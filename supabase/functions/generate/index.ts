@@ -9,6 +9,7 @@ import {
 } from "../_shared/prompts.ts";
 import { CORS_HEADERS, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
+import { requireWriter } from "../_shared/access.ts";
 import { splitCards } from "../_shared/cards.ts";
 import { extractCategory } from "../_shared/category.ts";
 
@@ -26,7 +27,9 @@ const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
-  const denied = await requireUser(req);
+  const auth = await requireUser(req);
+  if (auth instanceof Response) return auth;
+  const denied = await requireWriter(auth.userId);
   if (denied) return denied;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);
