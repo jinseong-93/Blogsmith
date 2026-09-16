@@ -201,16 +201,17 @@
       표시(새 카테고리 제안이면 강조색), 저장 원고 열람 생성 기록 표에도 표시. `npm test` 46/46·
       build·lint 통과. **실기기 확인 미실시** — 실제 생성 1회(API 비용 발생)가 필요해 사용자 몫.
 - [x] 접근 제어 (신규 기능, Vercel 공개 배포 후 사용자 요청) — `profiles`에 `can_write`(기본 false,
-      배포 전 기존 계정은 그랜드파더링으로 전부 true) + `search_count`/`search_date`(하루 3회 제한용)
+      배포 전 기존 계정은 그랜드파더링으로 전부 true) + `search_count`/`search_date`(하루 5회 제한용)
       컬럼 추가. `_shared/access.ts` — `requireWriter(userId)`(extract/titles/related/generate 게이트,
-      403) / `checkSearchLimit(userId)`(source 게이트, `can_write`면 무제한·아니면 KST 기준 하루 3회,
+      403) / `checkSearchLimit(userId)`(source 게이트, `can_write`면 무제한·아니면 KST 기준 하루 5회,
       429). `SUPABASE_SERVICE_ROLE_KEY`로 profiles 직접 읽고 쓰기(클라이언트는 컬럼 grant 없어서
       못 건드림). `requireUser`가 이제 `{userId}` 반환(기존 `Response|null`에서 변경, 5개 함수 호출부
       전부 수정). 순수 함수(`kstDateString`·`todaysCount`) 테스트 5케이스. 마이그레이션 원격 적용 +
       5개 함수(extract·generate·related·source·titles) 재배포 완료. `npm test` 51/51·build·lint 통과.
       프론트 코드 변경 없음 — 기존 에러 처리(`callFn`이 `data.error`를 그대로 throw)가 403/429
-      메시지를 그대로 보여줌. **실기기 확인 미실시** — 실제 로그인 호출로 그랜드파더링된 본인
-      계정이 여전히 통과하는지 반드시 확인 필요(서비스 롤 키 자동 주입 가정이 맞는지가 관건).
+      메시지를 그대로 보여줌. **실제 로그인으로 확인 완료(2026-09-16)** — 그랜드파더링된 본인
+      계정이 정상 통과(서비스 롤 키 자동 주입 가정 맞음 확인). 하루 검색 한도는 착수 직후
+      3 → 5로 변경(사용자 요청) — `source` 재배포 완료.
       새 계정 승인은 Supabase 대시보드 Table Editor → `profiles.can_write`을 `true`로 수동 변경.
 
 ## Phase 4 — 소싱 고도화

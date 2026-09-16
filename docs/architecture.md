@@ -55,7 +55,7 @@
   프론트 `callFn`은 세션 `access_token`을 Bearer로 보낸다. 실측: publishable 키·키 없음·위조 JWT 모두 401.
 - **접근 제어(2026-09-16)**: Vercel 공개 배포 후 추가 — `requireUser`가 이제 `{userId}`를 반환하고, 5개 함수가
   `_shared/access.ts`로 한 번 더 게이트한다. `requireWriter`(extract·titles·related·generate) = `profiles.can_write`
-  아니면 403. `checkSearchLimit`(source) = `can_write`면 무제한, 아니면 KST 기준 하루 3회 넘으면 429. 둘 다
+  아니면 403. `checkSearchLimit`(source) = `can_write`면 무제한, 아니면 KST 기준 하루 5회 넘으면 429. 둘 다
   `SUPABASE_SERVICE_ROLE_KEY`로 `profiles`를 직접 읽고 쓴다(클라이언트는 컬럼 grant가 없어 이 컬럼들에 못 씀).
   새 계정 승인 = Supabase 대시보드 Table Editor → `profiles.can_write`을 `true`로 수동 변경(승인 요청·알림 흐름은
   범위 밖).

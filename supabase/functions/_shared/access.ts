@@ -5,7 +5,7 @@
 // Table Editor에서 profiles.can_write을 true로 바꾸면 된다.
 import { CORS_HEADERS } from "./cors.ts";
 
-const DAILY_SEARCH_LIMIT = 3;
+const DAILY_SEARCH_LIMIT = 5;
 
 type Profile = { can_write: boolean; search_count: number; search_date: string | null };
 
