@@ -10,6 +10,11 @@ export async function copyFormatted(html: string, plain: string): Promise<void> 
   await navigator.clipboard.write([item])
 }
 
+// 제목만 복사 — 네이버 제목 입력칸에 붙여넣을 때. 서식 없는 순수 텍스트.
+export async function copyText(text: string): Promise<void> {
+  await navigator.clipboard.writeText(text)
+}
+
 // 미리보기 요소에서 드래그 + Ctrl+C 로 복사할 때도 서식이 딸려가게 copy 이벤트를 가로챈다.
 // 반환값은 해제 함수(useEffect cleanup 용).
 export function attachCopyHandler(

@@ -1,7 +1,7 @@
 // 원고 보기 — 규칙 엔진 미리보기 / 원문 토글 + 서식째 복사. 작성 화면과 마이페이지가 같이 쓴다.
 import { useEffect, useRef, useState } from 'react'
 import { renderToHtml, renderToPlain } from '../renderer/index.ts'
-import { attachCopyHandler, copyFormatted } from '../clipboard.ts'
+import { attachCopyHandler, copyFormatted, copyText } from '../clipboard.ts'
 import type { Cards } from '../db.ts'
 import { CardExport } from './cards/CardExport.tsx'
 import { ThumbnailCard } from './cards/ThumbnailCard.tsx'
@@ -23,9 +23,18 @@ function CardsPreview({ cards }: { cards: Cards }) {
   )
 }
 
-export function ArticleView({ article, cards }: { article: string; cards?: Cards | null }) {
+export function ArticleView({
+  article,
+  title,
+  cards,
+}: {
+  article: string
+  title?: string
+  cards?: Cards | null
+}) {
   const [view, setView] = useState<'preview' | 'raw'>('preview')
   const [copied, setCopied] = useState(false)
+  const [titleCopied, setTitleCopied] = useState(false)
   const [copyErr, setCopyErr] = useState('')
   const previewRef = useRef<HTMLDivElement>(null)
 
@@ -50,6 +59,18 @@ export function ArticleView({ article, cards }: { article: string; cards?: Cards
     }
   }
 
+  async function copyTitle() {
+    if (!title) return
+    setCopyErr('')
+    try {
+      await copyText(title)
+      setTitleCopied(true)
+      setTimeout(() => setTitleCopied(false), 1500)
+    } catch {
+      setCopyErr('제목 복사 실패')
+    }
+  }
+
   return (
     <>
       <div className="view-toggle">
@@ -65,6 +86,11 @@ export function ArticleView({ article, cards }: { article: string; cards?: Cards
         <button className="copy-btn" onClick={copy}>
           {copied ? '복사됨 ✓' : '서식째 복사'}
         </button>
+        {title && (
+          <button className="ghost" onClick={copyTitle}>
+            {titleCopied ? '복사됨 ✓' : '제목 복사'}
+          </button>
+        )}
       </div>
       {copyErr && <p className="error">⚠ {copyErr}</p>}
       {cards && <CardsPreview cards={cards} />}

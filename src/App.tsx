@@ -714,7 +714,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
                   </div>
                 </div>
               )}
-              {result && <ArticleView article={result.article} cards={result.cards} />}
+              {result && <ArticleView article={result.article} title={title} cards={result.cards} />}
               {!result && !busy && !error && !log && (
                 <p className="empty">아직 생성된 원고가 없어요. 왼쪽에서 "원고 생성"을 눌러보세요.</p>
               )}
