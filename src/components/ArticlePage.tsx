@@ -167,7 +167,7 @@ export function ArticlePage({
               )}
               <div className="row">
                 <button className="ghost" disabled={!article.cards} onClick={() => setTab('cards')}>
-                  카드 PNG
+                  카드 보기
                 </button>
                 <button className="ghost" onClick={() => onReuse(article)}>
                   이 설정으로 새로
