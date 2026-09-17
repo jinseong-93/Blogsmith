@@ -102,9 +102,9 @@ type StageRow = { key: string; label: string; status: StageStatus; ms?: number; 
 const STAGE_DEFS: { key: string; label: string }[] = [
   { key: 'main', label: '주 출처 본문 추출' },
   { key: 'refs', label: '참고 추출' },
-  { key: 'gen', label: '원고 생성 — 정보형 뼈대 + 카드 JSON' },
+  { key: 'gen', label: '원고 생성 — 정보형 뼈대 + 카드 이미지' },
   { key: 'check', label: '서식 입히기 · 붙여넣기 전 검사' },
-  { key: 'save', label: '마이페이지에 저장' },
+  { key: 'save', label: '원고 저장' },
 ]
 
 function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void }) {
@@ -357,7 +357,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
           category: gen.category,
         })
         setStage('save', { status: 'done', ms: performance.now() - t })
-        setSaveMsg('마이페이지에 저장됐어요 ✓')
+        setSaveMsg('원고가 저장됐어요 ✓')
       } catch (e) {
         setStage('save', { status: 'error', detail: '저장 실패' })
         setSaveMsg(`⚠ 저장 실패 — ${e instanceof Error ? e.message : String(e)}`)
@@ -661,6 +661,11 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
                     <a href={pickedItem.url} target="_blank" rel="noreferrer">
                       {pickedItem.url}
                     </a>
+                    {[ref1, ref2].filter((u) => u.trim()).map((u, i) => (
+                      <a key={i} href={u} target="_blank" rel="noreferrer">
+                        참고: {u}
+                      </a>
+                    ))}
                   </li>
                 </ul>
               )}
