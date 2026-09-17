@@ -52,7 +52,7 @@ export function ArticlePage({
       setCopyMsg('복사됨 ✓')
       setTimeout(() => setCopyMsg(''), 1500)
     } catch {
-      setCopyMsg('⚠ 복사 실패 — 판면에서 직접 드래그해 Ctrl+C 하세요')
+      setCopyMsg('⚠ 복사 실패 — 미리보기에서 직접 드래그해 Ctrl+C 하세요')
     }
   }
 
