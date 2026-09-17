@@ -1298,6 +1298,32 @@ h2 {
   margin-top: 1rem;
 }
 
+/* 카드 이미지 라이트박스 — 화면엔 축소해 보여주고, 클릭하면 원본 크기로(CardExport). */
+.card-lightbox {
+  position: relative;
+  max-width: 92vw;
+  max-height: 92vh;
+  overflow: auto;
+  background: var(--bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-modal);
+  padding: 16px;
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--hairline);
+  border-radius: 50%;
+  background: var(--bg);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+
 .btn-danger {
   margin: 0;
   padding: 0.55rem 1.1rem;

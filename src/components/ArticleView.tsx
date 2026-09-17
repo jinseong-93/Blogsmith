@@ -8,14 +8,17 @@ import { ThumbnailCard } from './cards/ThumbnailCard.tsx'
 import { DataCard } from './cards/DataCard.tsx'
 
 // 카드 2장 — 썸네일(항상) + 데이터카드(있으면). 각각 PNG 저장·이미지 복사 버튼 포함.
+// scale=0.5 — 원본(760px)대로 두면 카드만으로 화면을 다 채워 원고가 안 보였다(사용자 피드백).
+// 화면 표시만 축소, 클릭하면 CardExport 자체 라이트박스로 원본 크기를 보여준다. PNG 저장·복사는
+// 항상 원본 DOM 기준(transform은 캡처 해상도에 영향 없음 — CardExport 주석 참고).
 function CardsPreview({ cards }: { cards: Cards }) {
   return (
     <div className="result">
-      <CardExport filename="thumbnail.png">
+      <CardExport filename="thumbnail.png" scale={0.5}>
         <ThumbnailCard thumb={cards.thumb} />
       </CardExport>
       {cards.data && (
-        <CardExport filename="data-card.png">
+        <CardExport filename="data-card.png" scale={0.5}>
           <DataCard data={cards.data} />
         </CardExport>
       )}
