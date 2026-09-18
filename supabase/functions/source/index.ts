@@ -1,4 +1,4 @@
-// 이슈 소싱 엔드포인트 — 동아일보 최신 뉴스 RSS를 훑어 정보형 블로그 키워드 후보를 뽑고,
+// 이슈 소싱 엔드포인트 — 언론사 여러 곳(FEEDS)의 최신 뉴스 RSS를 훑어 정보형 블로그 키워드 후보를 뽑고,
 // NAVER API HUB(블로그 검색·검색어트렌드) 실측 데이터로 2차 재선정해 최종 5개 + 근거 기사 URL을 낸다.
 import Anthropic from "@anthropic-ai/sdk";
 import { corsHeaders, preflight } from "../_shared/cors.ts";
@@ -16,11 +16,17 @@ const MAX_TOKENS = 2200;
 const RANK_MAX_TOKENS = 900;
 const CANDIDATE_COUNT = 8; // 1차 후보 — 2차 재선정이 "고를 거리"를 가지려면 최종 개수보다 넉넉해야 함
 const FINAL_COUNT = 5;
-// 동아일보 전체 최신기사 RSS — 개별 기사 URL이 깔끔하고(.../article/all/...), 피드에 AI 사용 제한 문구 없음.
+// 언론사 3곳 RSS — 셋 다 개별 기사 URL이 깔끔하고(쿼리스트링 제거만으로 정리됨), 피드에 AI 사용
+// 제한 문구 없음을 실측 확인(2026-09-18). 한겨레·연합뉴스는 피드 자체에 "AI 학습 및 활용 금지"가
+// 명시돼 있어 후보에서 제외 — 이 프로젝트가 본문을 LLM에 그대로 먹이는 구조라 이 문구가 있으면 못 씀.
 // 참고 기사 검색은 별도 `related` 함수(web_search) 담당. 여기선 discovery만.
-const FEED = "https://rss.donga.com/total.xml";
+const FEEDS = [
+  { name: "동아일보", url: "https://rss.donga.com/total.xml" },
+  { name: "경향신문", url: "https://www.khan.co.kr/rss/rssdata/total_news.xml" },
+  { name: "매일경제", url: "https://www.mk.co.kr/rss/30000001/" },
+];
 const FEED_TIMEOUT_MS = 10_000;
-const MAX_ITEMS = 45;
+const MAX_ITEMS_PER_FEED = 20; // 언론사 1곳이 후보 풀을 독점하지 않게 피드당 상한(3곳 × 20 = 최대 60)
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
@@ -86,7 +92,21 @@ function parseFeed(xml: string): FeedItem[] {
       .slice(0, 200);
     items.push({ title, url, summary });
   }
-  return items.slice(0, MAX_ITEMS);
+  return items;
+}
+
+// 피드 하나를 가져와 파싱 + 피드당 상한 적용. 실패하면 던진다 — 호출부(Promise.allSettled)가
+// "이 피드만 빠지고 나머지로 계속" 처리를 맡는다.
+async function fetchOneFeed(url: string): Promise<FeedItem[]> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), FEED_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { headers: { "user-agent": UA }, signal: ctrl.signal });
+    if (!res.ok) throw new Error(`feed ${res.status}`);
+    return parseFeed(await res.text()).slice(0, MAX_ITEMS_PER_FEED);
+  } finally {
+    clearTimeout(t);
+  }
 }
 
 function parseItems(text: string, allowedUrls: Set<string>) {
@@ -252,22 +272,11 @@ Deno.serve(async (req) => {
   }
   if (topic.includes("�")) topic = "";
 
-  // 1) RSS 가져와서 파싱
-  let feed: FeedItem[];
-  try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), FEED_TIMEOUT_MS);
-    const res = await fetch(FEED, {
-      headers: { "user-agent": UA },
-      signal: ctrl.signal,
-    });
-    clearTimeout(t);
-    if (!res.ok) return json({ error: `feed ${res.status}` }, 502);
-    feed = parseFeed(await res.text());
-  } catch (e) {
-    return json({ error: "feed fetch failed", detail: String(e) }, 502);
-  }
-  if (feed.length === 0) return json({ error: "feed empty" }, 502);
+  // 1) 언론사별 RSS 병렬 수집 — 하나 실패해도 나머지로 계속, 전부 실패할 때만 에러
+  const feedResults = await Promise.allSettled(FEEDS.map((f) => fetchOneFeed(f.url)));
+  const feed: FeedItem[] = feedResults.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+  const sourcesUsed = FEEDS.filter((_, i) => feedResults[i].status === "fulfilled").map((f) => f.name);
+  if (feed.length === 0) return json({ error: "all feeds failed" }, 502);
 
   // 2) 뉴스 목록 → 키워드 후보 8개 (툴 없는 단일 호출)
   const list = feed
@@ -320,7 +329,7 @@ Deno.serve(async (req) => {
 
     return json({
       items,
-      source_feed: FEED,
+      source_feeds: sourcesUsed,
       considered: feed.length,
       model: msg.model,
       usage,
