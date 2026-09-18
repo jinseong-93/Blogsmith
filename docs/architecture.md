@@ -43,7 +43,8 @@
 
 - Supabase 프로젝트: `Blogsmith` (ref `glrgrifahpayfdpiiemc`, region `ap-northeast-2` 서울)
 - 함수 URL 형식: `https://glrgrifahpayfdpiiemc.supabase.co/functions/v1/<함수명>`
-- 시크릿: `ANTHROPIC_API_KEY` (`supabase secrets set` — generate가 사용)
+- 시크릿: `ANTHROPIC_API_KEY` (`supabase secrets set` — generate가 사용), `NCP_CLIENT_ID`/`NCP_CLIENT_SECRET`
+  (NAVER API HUB — source의 2차 재선정이 사용, 2026-09-17)
 - CORS(2026-09-16 제한): `_shared/cors.ts` `corsHeaders(req)` — 운영 도메인(`https://blogsmith-amber.vercel.app`)
   + `http://localhost:*`만 허용, Origin 헤더를 반사(reflect)해 둘 다 통과시킨다(고정 문자열로는 두 오리진을
   동시에 못 담아서). `json` 헬퍼를 각 함수 핸들러 안으로 옮겨 요청마다 계산 — 실제 보안 경계는 CORS가
@@ -64,16 +65,28 @@
   `SUPABASE_SERVICE_ROLE_KEY`로 `profiles`를 직접 읽고 쓴다(클라이언트는 컬럼 grant가 없어 이 컬럼들에 못 씀).
   새 계정 승인 = Supabase 대시보드 Table Editor → `profiles.can_write`을 `true`로 수동 변경(승인 요청·알림 흐름은
   범위 밖).
+- **소싱 고도화 — NAVER API HUB 연동(2026-09-17)**: `source`가 1차 LLM 호출로 후보 8개(기존 5개에서
+  확장)를 뽑은 뒤, `_shared/naver.ts`로 후보별 블로그 검색 `total`(경쟁도)·검색어트렌드 방향(최근 30일
+  자기 시계열 상승/하락/평이 — 트렌드 API가 요청 한 번에 최대 5개 그룹만 절대 비교 가능해서 후보
+  8개를 절대 비교할 순 없음. context-notes.md 참고)을 조회하고, 이 실측 데이터를 2차 Haiku 호출에
+  같이 넣어 최종 5개를 재선정한다. NCP 시크릿 미설정·API 장애 시엔 재선정을 건너뛰고 1차 후보 상위
+  5개를 그대로 반환(기능 자체는 안 죽음). 엔드포인트: `GET .../search/v1/blog`,
+  `POST .../search-trend/v1/search` (base `https://naverapihub.apigw.ntruss.com`, 헤더
+  `X-NCP-APIGW-API-KEY-ID`/`X-NCP-APIGW-API-KEY`).
 
 | 함수 | 역할 | 상태 |
 |---|---|---|
 | health | 배포·기동 확인용 (`verify_jwt=false`, import 0개) | 배포됨 2026-09-07 |
 | extract | URL → 기사 본문 평문 추출 + 매체명 `site`(`og:site_name`, 없으면 도메인). HTML은 직접 fetch → `extractFromHtml`(`@extractus/article-extractor`), `verify_jwt=true` | 배포됨 2026-09-07 · `site` 추가 재배포 2026-09-13 |
-| source | 동아일보 `total.xml` RSS → **Haiku 4.5**로 키워드 5개 + 유입 등급(A/B/C) + 주 출처 URL + 의도 유형(6종). 스펙 v0.3 §2(유입 공식·등급·롱테일). A등급 먼저 정렬. `verify_jwt=true`. ~10초·~$0.018 | 배포됨 2026-09-09 |
+| source | 동아일보 `total.xml` RSS → **Haiku 4.5**로 키워드 후보 8개(유입 등급 A/B/C·주 출처 URL·의도 유형) →
+  NAVER API HUB(블로그 경쟁도·검색어트렌드) 실측 → **Haiku 4.5** 2차 호출로 최종 5개 재선정. 스펙 v0.3
+  §2(유입 공식·등급·롱테일). `verify_jwt=true`. ~10~13초·~$0.02(2차 호출 포함) | 배포됨 2026-09-09 ·
+  NAVER API HUB 재선정 추가 2026-09-17 |
 | related | 키워드 → `web_search_20250305`(basic, 1회)로 같은 주제 언론사·공공기관 기사 URL 최대 2개. 개인 블로그·카페·지식인·위키 도메인은 코드에서 차단. **Haiku 4.5**, `verify_jwt=true`. ~6초·~$0.023 | 배포됨 2026-09-09 |
 | titles | 키워드+출처본문(앞 2000자) → 네이버 노출용 정보형 제목 3개. **Haiku 4.5**, `verify_jwt=true`. ~4초·~$0.001 | 배포됨 2026-09-09 |
 | generate | 키워드+제목+의도유형+출처본문 → 원고 + 카드 JSON(`_shared/cards.ts`) + 카테고리 추천(`_shared/category.ts`). **`claude-sonnet-5`**(품질 게이트), `verify_jwt=true`. 출처본문은 프론트가 주 출처+참고 URL 최대 3개를 `[출처n: 매체명 날짜]` 태그(출처1=주 출처, 스펙 v0.6 3.2)로 합쳐 전달. ~40초·~$0.044 | 배포됨 2026-09-08 (관통 확인 완료) · 프롬프트 v0.9까지 재배포(카드 v0.7·가독성+태그 v0.8·카테고리 추천 v0.9, 2026-09-16) |
-| _shared | `prompts.ts`(공통+의도 6종 조립 + `INTENT_GUIDE` 분류 가이드) / `cors.ts`(브라우저 호출) | 완료 |
+| _shared | `prompts.ts`(공통+의도 6종 조립 + `INTENT_GUIDE` 분류 가이드) / `cors.ts`(브라우저 호출) /
+  `naver.ts`(NAVER API HUB 블로그 검색·검색어트렌드 클라이언트, 2026-09-17) | 완료 |
 
 **소싱(discovery) 방식**: "지금 뭐가 화제인가"는 쿼리가 아니라 피드가 필요 →
 동아 `total.xml` RSS + 툴 없는 Sonnet 단일 호출. 반환 URL은 피드에 실제로 있던 것만 통과(환각 차단).

@@ -1,0 +1,73 @@
+// NAVER API HUB 클라이언트 — 블로그 검색(경쟁도)·검색어트렌드(관심도 방향). source 함수의 키워드 재선정용.
+// 시크릿: NCP_CLIENT_ID / NCP_CLIENT_SECRET (supabase secrets set). 둘 다 없으면 호출부에서 잡아 폴백한다.
+const BASE = "https://naverapihub.apigw.ntruss.com";
+
+// Deno.env는 함수 안에서만 읽는다 — access.ts와 같은 이유(모듈 스코프에서 읽으면 node --test가 깨짐).
+function ncpHeaders(): Record<string, string> {
+  const id = Deno.env.get("NCP_CLIENT_ID");
+  const secret = Deno.env.get("NCP_CLIENT_SECRET");
+  if (!id || !secret) throw new Error("NCP_CLIENT_ID/NCP_CLIENT_SECRET not set");
+  return { "X-NCP-APIGW-API-KEY-ID": id, "X-NCP-APIGW-API-KEY": secret };
+}
+
+// 블로그 검색 총 결과 수 — 이 키워드로 이미 나와 있는 블로그 글 수(경쟁도 proxy). 본문은 안 본다(display=1).
+export async function searchBlogTotal(keyword: string): Promise<number> {
+  const url = `${BASE}/search/v1/blog?query=${encodeURIComponent(keyword)}&display=1`;
+  const res = await fetch(url, { headers: ncpHeaders() });
+  if (!res.ok) throw new Error(`blog search ${res.status}`);
+  const data = await res.json();
+  return typeof data.total === "number" ? data.total : 0;
+}
+
+export type TrendDirection = "up" | "down" | "flat";
+type TrendPoint = { period: string; ratio: number };
+
+// 최근 절반 평균 vs 이전 절반 평균 — 15% 넘게 차이나면 상승/하락, 아니면 평이.
+// ponytail: 단순 평균 비교. 계절성·이상치 보정 없음 — 오판 잦아지면 이동평균으로 교체.
+export function classifyTrend(data: TrendPoint[]): TrendDirection {
+  if (data.length < 5) return "flat"; // 데이터 너무 적으면 노이즈로 오판하기 쉬워 flat 처리
+  const mid = Math.floor(data.length / 2);
+  const avg = (xs: TrendPoint[]) => xs.reduce((s, x) => s + x.ratio, 0) / xs.length;
+  const early = avg(data.slice(0, mid));
+  const recent = avg(data.slice(mid));
+  if (early === 0) return recent > 0 ? "up" : "flat";
+  const diff = (recent - early) / early;
+  if (diff > 0.15) return "up";
+  if (diff < -0.15) return "down";
+  return "flat";
+}
+
+const TREND_DAYS = 30;
+const GROUP_LIMIT = 5; // 검색어트렌드 API 한 요청당 keywordGroups 최대 개수
+const isoDate = (d: Date) => d.toISOString().slice(0, 10);
+
+// 후보 키워드별 트렌드 방향. 그룹 5개 제한 때문에 청크로 나눠 여러 번 호출하는데,
+// ratio는 "한 요청 안에서만" 정규화(최댓값=100)되므로 청크 간 절대 비교는 안 된다.
+// 그래서 여기선 키워드 자기 시계열 안에서의 상승/하락만 본다(청크가 몇 개든 무관 — context-notes.md 참고).
+export async function fetchTrendDirections(
+  keywords: string[],
+): Promise<Record<string, TrendDirection>> {
+  const end = new Date();
+  const start = new Date(end.getTime() - TREND_DAYS * 24 * 60 * 60 * 1000);
+  const out: Record<string, TrendDirection> = {};
+
+  for (let i = 0; i < keywords.length; i += GROUP_LIMIT) {
+    const chunk = keywords.slice(i, i + GROUP_LIMIT);
+    const res = await fetch(`${BASE}/search-trend/v1/search`, {
+      method: "POST",
+      headers: { ...ncpHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        startDate: isoDate(start),
+        endDate: isoDate(end),
+        timeUnit: "date",
+        keywordGroups: chunk.map((k) => ({ groupName: k, keywords: [k] })),
+      }),
+    });
+    if (!res.ok) continue; // 청크 하나 실패해도 나머지는 계속 — 실패한 키워드는 결과에 안 들어감
+    const data = await res.json();
+    for (const r of data.results ?? []) {
+      out[r.title] = classifyTrend(r.data ?? []);
+    }
+  }
+  return out;
+}

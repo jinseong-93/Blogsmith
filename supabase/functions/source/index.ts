@@ -1,4 +1,5 @@
-// 이슈 소싱 엔드포인트 — 동아일보 최신 뉴스 RSS를 훑어 정보형 블로그 키워드 5개 + 근거 기사 URL + 의도 유형을 뽑는다.
+// 이슈 소싱 엔드포인트 — 동아일보 최신 뉴스 RSS를 훑어 정보형 블로그 키워드 후보를 뽑고,
+// NAVER API HUB(블로그 검색·검색어트렌드) 실측 데이터로 2차 재선정해 최종 5개 + 근거 기사 URL을 낸다.
 import Anthropic from "@anthropic-ai/sdk";
 import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
@@ -8,9 +9,13 @@ import {
   INTENT_GUIDE,
   isIntentType,
 } from "../_shared/prompts.ts";
+import { fetchTrendDirections, searchBlogTotal, type TrendDirection } from "../_shared/naver.ts";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 2200;
+const RANK_MAX_TOKENS = 900;
+const CANDIDATE_COUNT = 8; // 1차 후보 — 2차 재선정이 "고를 거리"를 가지려면 최종 개수보다 넉넉해야 함
+const FINAL_COUNT = 5;
 // 동아일보 전체 최신기사 RSS — 개별 기사 URL이 깔끔하고(.../article/all/...), 피드에 AI 사용 제한 문구 없음.
 // 참고 기사 검색은 별도 `related` 함수(web_search) 담당. 여기선 discovery만.
 const FEED = "https://rss.donga.com/total.xml";
@@ -21,7 +26,8 @@ const UA =
 
 // 스펙: 정보형-글-뼈대-프롬프트-정의.md v0.3 §2(주제·키워드 선정 원칙).
 const SYSTEM = `너는 한국어 정보형 블로그 '아하'의 키워드 리서처다.
-아래 "오늘의 뉴스 목록"에서, 검색 유입이 나올 만한 정보형 키워드 5개를 고른다.
+아래 "오늘의 뉴스 목록"에서, 검색 유입이 나올 만한 정보형 키워드 8개를 고른다.
+(이 8개는 실측 데이터로 5개로 다시 추려질 후보군이다 — 넉넉하게, 서로 다른 주제로 고른다.)
 
 [유입 공식 — 이걸로 판단한다]
 검색되는 키워드 = 실생활 이해관계(돈·자격·일정·화제) + 구체 대상 + 의문·행동어(신청방법 / 얼마 / 언제 / 며칠 / 뜻 / 누구)
@@ -40,9 +46,9 @@ const SYSTEM = `너는 한국어 정보형 블로그 '아하'의 키워드 리�
 [고르는 규칙]
 - 목록에 실제로 있는 기사만 근거로 삼는다. 목록 밖 내용·URL을 지어내지 마라.
 - A등급을 우선 배치한다(배열 앞쪽). C등급은 매력적이어도 원픽(1번)으로 밀지 않는다.
-- 5개가 전부 C면, A로 풀 수 있는 주제를 목록에서 다시 찾는다.
+- 8개가 전부 C면, A로 풀 수 있는 주제를 목록에서 다시 찾는다.
 - 자극적 사건·연예 가십 제외. 실사 사진 없이 글로 설명 가능한 주제 우선.
-- 5개는 서로 다른 주제로.
+- 8개는 서로 다른 주제로.
 - 검색량 수치를 지어내지 마라. "돈·일정·화제가 걸렸는가"로만 판단한다.
 
 [의도 유형] 각 키워드를 아래 6종 중 하나로 분류한다. 애매하면 explain.
@@ -93,7 +99,7 @@ function parseItems(text: string, allowedUrls: Set<string>) {
     return null;
   }
   if (!Array.isArray(raw)) return null;
-  const rank: Record<string, number> = { A: 0, B: 1, C: 2 };
+  const gradeRank: Record<string, number> = { A: 0, B: 1, C: 2 }; // 아래 2차 재선정 함수 rank()와 이름 겹치지 않게
   return raw
     .filter(
       (x): x is {
@@ -115,8 +121,112 @@ function parseItems(text: string, allowedUrls: Set<string>) {
       why: String(x.why ?? ""),
       intent_type: isIntentType(x.intent_type) ? x.intent_type : DEFAULT_INTENT,
     }))
-    .sort((a, b) => rank[a.grade] - rank[b.grade]) // A등급 먼저
-    .slice(0, 5);
+    .sort((a, b) => gradeRank[a.grade] - gradeRank[b.grade]) // A등급 먼저
+    .slice(0, CANDIDATE_COUNT);
+}
+
+type Candidate = {
+  keyword: string;
+  grade: "A" | "B" | "C";
+  url: string;
+  why: string;
+  intent_type: string;
+};
+type EnrichedCandidate = Candidate & { competition?: number; trend?: TrendDirection };
+
+// 후보별 경쟁도(블로그 검색 총 건수)·트렌드 방향 조회. 하나 실패해도 나머지는 계속 —
+// 실패한 항목은 해당 필드만 undefined로 남는다(호출부가 "실측 데이터 아예 없음"만 걸러내면 됨).
+async function enrich(candidates: Candidate[]): Promise<EnrichedCandidate[]> {
+  const competitions = await Promise.all(
+    candidates.map((c) => searchBlogTotal(c.keyword).catch(() => undefined)),
+  );
+  const trends = await fetchTrendDirections(candidates.map((c) => c.keyword)).catch(
+    () => ({}) as Record<string, TrendDirection>,
+  );
+  return candidates.map((c, i) => ({ ...c, competition: competitions[i], trend: trends[c.keyword] }));
+}
+
+const RANK_SYSTEM = `너는 검색 데이터 분석가다. 아래 키워드 후보 목록과 각각의 실측 데이터
+(경쟁 블로그 글 수, 최근 30일 검색 관심도 추세)를 보고, 실제로 블로그 글을 쓰기 가장 좋은 5개를
+골라 좋은 순서대로 정리한다.
+
+[판단 기준]
+- 경쟁 글 수가 적을수록 유리하다(개인 블로그가 검색 상위에 뜨기 쉽다).
+- 관심도가 "상승"이면 지금 쓸 가치가 크다. "하락"이면 이미 지나간 이슈일 수 있다.
+- 원래 등급(A/B/C)과 이유도 참고하되, 실측 데이터가 이를 뒤집을 수 있다 — 예를 들어 A등급이어도
+  경쟁 글이 이미 수만 건이면 순위를 낮춰라.
+- 후보 중 5개만 고른다. 서로 다른 주제를 유지한다.
+- "조회 실패"인 항목은 실측 데이터가 없다는 뜻이니, 원래 등급·이유만으로 판단한다.
+
+[출력] 다른 말 없이 JSON 배열만. 각 항목: {"keyword": "입력에 있던 키워드 그대로", "grade": "A|B|C"(필요하면 재조정), "why": "실측 데이터를 반영한 새 이유 한 줄"}`;
+
+function fmtCompetition(n: number | undefined) {
+  return n != null ? `${n.toLocaleString()}건` : "조회 실패";
+}
+function fmtTrend(t: TrendDirection | undefined) {
+  return t === "up" ? "상승" : t === "down" ? "하락" : t === "flat" ? "평이" : "조회 실패";
+}
+
+function parseRanked(text: string, allowed: Set<string>) {
+  const m = text.match(/\[[\s\S]*\]/);
+  if (!m) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(m[0]);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(raw)) return null;
+  return raw
+    .filter(
+      (x): x is { keyword: string; grade?: string; why?: string } =>
+        !!x && typeof x.keyword === "string" && allowed.has(x.keyword),
+    )
+    .map((x) => ({
+      keyword: x.keyword,
+      grade: x.grade === "A" || x.grade === "B" || x.grade === "C" ? x.grade : undefined,
+      why: typeof x.why === "string" && x.why.trim() ? x.why.trim() : undefined,
+    }))
+    .slice(0, FINAL_COUNT);
+}
+
+// 8개 후보 + 실측 데이터 → 2차 Haiku 호출로 최종 5개 재선정. 재선정 실패(파싱 실패 등)하면
+// 원래 1차 순서 그대로 상위 5개로 폴백 — 이 기능이 죽어도 "키워드 추천" 자체는 안 죽는다.
+type TokenUsage = { input_tokens: number; output_tokens: number };
+
+async function rank(
+  client: Anthropic,
+  candidates: EnrichedCandidate[],
+): Promise<{ items: EnrichedCandidate[]; usage: TokenUsage }> {
+  const listing = candidates
+    .map(
+      (c, i) =>
+        `${i + 1}. ${c.keyword} (기존 등급 ${c.grade}, 이유: ${c.why}) — 경쟁 블로그 글 ${fmtCompetition(c.competition)}, 최근 관심도 ${fmtTrend(c.trend)}`,
+    )
+    .join("\n");
+  const msg = await client.messages.create({
+    model: MODEL,
+    max_tokens: RANK_MAX_TOKENS,
+    system: RANK_SYSTEM,
+    messages: [{ role: "user", content: listing }],
+  });
+  const text = msg.content
+    .filter((b): b is Anthropic.TextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("\n");
+  const byKeyword = new Map(candidates.map((c) => [c.keyword, c]));
+  const ranked = parseRanked(text, new Set(candidates.map((c) => c.keyword)));
+  const items =
+    !ranked || ranked.length === 0
+      ? candidates.slice(0, FINAL_COUNT)
+      : ranked.map((r) => {
+          const base = byKeyword.get(r.keyword)!;
+          return { ...base, grade: r.grade ?? base.grade, why: r.why ?? base.why };
+        });
+  return {
+    items,
+    usage: { input_tokens: msg.usage.input_tokens, output_tokens: msg.usage.output_tokens },
+  };
 }
 
 Deno.serve(async (req) => {
@@ -159,7 +269,7 @@ Deno.serve(async (req) => {
   }
   if (feed.length === 0) return json({ error: "feed empty" }, 502);
 
-  // 2) 뉴스 목록 → 키워드 5개 (툴 없는 단일 호출)
+  // 2) 뉴스 목록 → 키워드 후보 8개 (툴 없는 단일 호출)
   const list = feed
     .map((it, i) => `${i + 1}. ${it.title}\n   ${it.summary}\n   ${it.url}`)
     .join("\n");
@@ -178,16 +288,42 @@ Deno.serve(async (req) => {
       .filter((b): b is Anthropic.TextBlock => b.type === "text")
       .map((b) => b.text)
       .join("\n");
-    const items = parseItems(text, new Set(feed.map((f) => f.url)));
-    if (!items || items.length === 0) {
+    const candidates = parseItems(text, new Set(feed.map((f) => f.url)));
+    if (!candidates || candidates.length === 0) {
       return json({ error: "no items parsed", raw: text }, 502);
     }
+
+    // 3) NAVER API HUB로 경쟁도·트렌드 실측 → 2차 재선정. 시크릿 미설정·API 장애 등으로
+    // 실측 데이터를 하나도 못 얻으면 재선정 자체를 건너뛰고 1차 후보 상위 5개를 그대로 낸다
+    // (이 기능이 죽어도 "키워드 추천" 자체는 죽지 않는다).
+    let items: EnrichedCandidate[] = candidates.slice(0, FINAL_COUNT);
+    let usage: TokenUsage = {
+      input_tokens: msg.usage.input_tokens,
+      output_tokens: msg.usage.output_tokens,
+    };
+    try {
+      const enriched = await enrich(candidates);
+      const hasData = enriched.some((c) => c.competition != null || c.trend != null);
+      if (hasData) {
+        const ranked = await rank(client, enriched);
+        items = ranked.items;
+        usage = {
+          input_tokens: msg.usage.input_tokens + ranked.usage.input_tokens,
+          output_tokens: msg.usage.output_tokens + ranked.usage.output_tokens,
+        };
+      } else {
+        items = enriched.slice(0, FINAL_COUNT);
+      }
+    } catch {
+      // NAVER API HUB 호출 전체가 실패해도(네트워크 등) 1차 결과로 계속 진행
+    }
+
     return json({
       items,
       source_feed: FEED,
       considered: feed.length,
       model: msg.model,
-      usage: msg.usage,
+      usage,
     });
   } catch (e) {
     if (e instanceof Anthropic.APIError) {

@@ -238,5 +238,19 @@
 
 ## Phase 4 — 소싱 고도화
 
-- [ ] 검색량·경쟁도 데이터 연동
-- [ ] 키워드 노출 점수화 → 정렬
+- [x] NAVER API HUB 연동 — 검색량·경쟁도 데이터로 키워드 선정 품질 개선 (2026-09-17 착수, 2026-09-18 main 병합)
+      설계: RSS→LLM 1차 후보 8개(기존 5개에서 확장) → 후보별 블로그 검색 `total`(경쟁도) +
+      검색어트렌드 방향(최근 상승/하락/평이, 자기 자신의 시계열 내에서만 비교 — 트렌드 API 그룹당
+      정규화 기준이 요청마다 달라 5개 넘는 후보를 한 번에 절대 비교할 수 없어서 자기-상대 방향만 씀)
+      조회 → 그 실측 데이터를 2차 LLM(Haiku) 호출에 같이 넣어 최종 5개 재선정·재정렬.
+  - [x] `_shared/naver.ts` — `searchBlogTotal(keyword)`(GET search/v1/blog, `total`만),
+        `fetchTrendDirections(keywords)`(POST search-trend/v1/search, 5개씩 청크, 순수 함수
+        `classifyTrend(data)`로 상승/하락/평이 분류 — 이 함수만 테스트 가능)
+  - [x] `_shared/naver.test.ts` — `classifyTrend` 5케이스
+  - [x] `source/index.ts` — 1차 프롬프트 8개로 확장, 실측 데이터 조회, 2차 재선정 프롬프트,
+        응답에 `competition`(블로그 경쟁 글수)·`trend`(방향) 필드 추가. NCP 실패 시 1차 상위 5개로 폴백
+  - [x] 프론트 — `SourceItem`에 필드 추가, 01/03 카드(`KeywordCard`로 공통화)에 경쟁도·트렌드 배지 표시
+  - [x] `docs/architecture.md` — 새 시크릿(`NCP_CLIENT_ID`/`NCP_CLIENT_SECRET`)·함수 동작 갱신
+  - [x] 사용자가 NAVER API HUB 인증 정보 확인 → `supabase secrets set NCP_CLIENT_ID=... NCP_CLIENT_SECRET=...`
+        본인 터미널에서 직접 실행 → `source` 재배포 → 실기기로 키워드 추천 확인(경쟁도·트렌드
+        배지 정상 표시, 2026-09-17)

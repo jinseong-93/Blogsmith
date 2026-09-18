@@ -1,5 +1,5 @@
 // 앱 셸 + 작성 화면 — 로그인 게이트 → 소싱(키워드 추천) → extract → generate → 자동 저장 → 규칙 엔진 미리보기.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import './App.css'
 import { findMediaInBody, findMissingCardNumbers } from './renderer/lint.ts'
@@ -40,6 +40,8 @@ type SourceItem = {
   url: string
   why: string
   intent_type: string
+  competition?: number // NAVER 블로그 검색 총 건수 — 경쟁도. 조회 실패하면 없음
+  trend?: 'up' | 'down' | 'flat' // 최근 30일 검색 관심도 자기-상대 추세. 조회 실패하면 없음
 }
 
 type Usage = { input_tokens: number; output_tokens: number }
@@ -91,6 +93,32 @@ function UsageMeta({ model, usage }: { model: string; usage: Usage }) {
       </span>
       <span>≈ ${usd(usage, model).toFixed(4)}</span>
     </div>
+  )
+}
+
+// 01(추천 목록)·03(선택 카드)이 같은 모양을 쓴다 — action만 다르다(선택 버튼 vs 참고 URL 링크).
+function KeywordCard({ item, action }: { item: SourceItem; action?: ReactNode }) {
+  return (
+    <li>
+      <div className="kw">
+        <span className={`grade grade-${item.grade}`}>{item.grade}</span>
+        {item.keyword}
+        <span className="itag">{intentLabel(item.intent_type)}</span>
+        {item.competition != null && (
+          <span className="itag">경쟁 {item.competition.toLocaleString()}건</span>
+        )}
+        {item.trend && (
+          <span className="itag">
+            관심도 {item.trend === 'up' ? '↑' : item.trend === 'down' ? '↓' : '→'}
+          </span>
+        )}
+      </div>
+      <div className="why">{item.why}</div>
+      <a href={item.url} target="_blank" rel="noreferrer">
+        {item.url}
+      </a>
+      {action}
+    </li>
   )
 }
 
@@ -627,20 +655,15 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
                   <UsageMeta model={srcRes.model} usage={srcRes.usage} />
                   <ul className="cards">
                     {srcRes.items.map((it, i) => (
-                      <li key={i}>
-                        <div className="kw">
-                          <span className={`grade grade-${it.grade}`}>{it.grade}</span>
-                          {it.keyword}
-                          <span className="itag">{intentLabel(it.intent_type)}</span>
-                        </div>
-                        <div className="why">{it.why}</div>
-                        <a href={it.url} target="_blank" rel="noreferrer">
-                          {it.url}
-                        </a>
-                        <button className="ghost" onClick={() => pick(it)}>
-                          이 키워드 쓰기 →
-                        </button>
-                      </li>
+                      <KeywordCard
+                        key={i}
+                        item={it}
+                        action={
+                          <button className="ghost" onClick={() => pick(it)}>
+                            이 키워드 쓰기 →
+                          </button>
+                        }
+                      />
                     ))}
                   </ul>
                 </>
@@ -666,22 +689,16 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
             <>
               {pickedItem && (
                 <ul className="cards">
-                  <li>
-                    <div className="kw">
-                      <span className={`grade grade-${pickedItem.grade}`}>{pickedItem.grade}</span>
-                      {pickedItem.keyword}
-                      <span className="itag">{intentLabel(pickedItem.intent_type)}</span>
-                    </div>
-                    <div className="why">{pickedItem.why}</div>
-                    <a href={pickedItem.url} target="_blank" rel="noreferrer">
-                      {pickedItem.url}
-                    </a>
-                    {[ref1, ref2].filter((u) => u.trim()).map((u, i) => (
-                      <a key={i} href={u} target="_blank" rel="noreferrer">
-                        참고: {u}
-                      </a>
-                    ))}
-                  </li>
+                  <KeywordCard
+                    item={pickedItem}
+                    action={[ref1, ref2]
+                      .filter((u) => u.trim())
+                      .map((u, i) => (
+                        <a key={i} href={u} target="_blank" rel="noreferrer">
+                          참고: {u}
+                        </a>
+                      ))}
+                  />
                 </ul>
               )}
               <div className="stage-toolbar">
