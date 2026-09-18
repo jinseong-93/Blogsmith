@@ -448,25 +448,41 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
               <span className="brief-n">01</span>
               <div className="brief-body">
                 <div className="brief-title">{keyword}</div>
-                <div className="brief-sub">{intentLabel(intent)}</div>
+                <div className="brief-sub">의도 유형: {intentLabel(intent)}</div>
               </div>
               <button className="link-change" onClick={() => setViewStep(1)}>
                 바꾸기
               </button>
             </div>
           ) : (
-            <label className="brief-field">
-              키워드
-              <input
-                value={keyword}
-                onChange={(e) => {
-                  setKeyword(e.target.value)
-                  setPickedItem(null)
-                }}
-                onFocus={() => setViewStep(1)}
-                placeholder="예: 기준금리 인하"
-              />
-            </label>
+            <div className="brief-field">
+              <label>
+                키워드
+                <input
+                  value={keyword}
+                  onChange={(e) => {
+                    setKeyword(e.target.value)
+                    setPickedItem(null)
+                  }}
+                  onFocus={() => setViewStep(1)}
+                  placeholder="예: 기준금리 인하"
+                />
+              </label>
+              <label>
+                의도 유형
+                <select
+                  value={intent}
+                  onChange={(e) => setIntent(e.target.value)}
+                  onFocus={() => setViewStep(1)}
+                >
+                  {INTENTS.map((i) => (
+                    <option key={i.slug} value={i.slug}>
+                      {i.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
           )}
 
           {done.u && step !== 2 ? (
@@ -524,20 +540,6 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
                 placeholder="https://..."
               />
               {relErr && <p className="error">⚠ {relErr}</p>}
-              <label>
-                의도 유형
-                <select
-                  value={intent}
-                  onChange={(e) => setIntent(e.target.value)}
-                  onFocus={() => setViewStep(2)}
-                >
-                  {INTENTS.map((i) => (
-                    <option key={i.slug} value={i.slug}>
-                      {i.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
             </div>
           )}
 
