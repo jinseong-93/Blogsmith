@@ -103,3 +103,10 @@ test("수치 나열 예시 v0.10 — 실제 위반 사례를 예시로 든 규�
   assert.ok(sys.includes("휘발유는 122원, 경유는 145원, 부탄은 51원 내렸다"));
   assert.ok(sys.includes("한 문장에 수치를 3개 이상 늘어놓지 않았나?"));
 });
+
+test("숫자 표기 통일 v0.11 — 콤마·한글 단위 혼용 금지 규칙 + self-check 짝이 공통부에 있다", () => {
+  const sys = buildSystemPrompt("howto");
+  assert.ok(sys.includes("1,000 이상인 숫자는 항상 천 단위 콤마를 넣는다"));
+  assert.ok(sys.includes("1만380원"));
+  assert.ok(sys.includes("숫자 표기가 통일됐나?"));
+});
