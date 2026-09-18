@@ -15,7 +15,8 @@
 export type Preset = {
   heading: { wrap: string; text: string }
   para: { wrap: string; text: string } // 문단 — text는 <span>에, wrap은 <p>에
-  quote: string // blockquote 인라인 스타일
+  quote: { wrap: string; text: string } // 인용 — <blockquote> 안 씀(2026-09-18: 네이버가 자기 인용구
+  // 위젯으로 바꿔치기해 가운데 정렬+장식 따옴표가 붙는 걸 실측 확인). heading·para와 같은 <p><span> 패턴.
   table: { wrap: string; th: string; td: string }
   accent: string // 포인트 색 — 소제목과 이미지 자리표시자가 공유(카드 이미지도 이 색으로 통일, 2026-09-15 결정)
   imageBg: string // 이미지 자리표시자 배경색
@@ -30,8 +31,10 @@ export const info: Preset = {
     wrap: 'margin:0',
     text: 'font-weight:400;line-height:1.9;font-size:16px',
   },
-  quote:
-    'margin:0;padding:14px 18px;border-left:3px solid #1a73c2;background:#f6f9fc;color:#333;line-height:1.9',
+  quote: {
+    wrap: 'margin:0;padding:14px 18px;border-left:3px solid #1a73c2;background:#f6f9fc',
+    text: 'font-weight:400;line-height:1.9', // 본문 span과 마찬가지로 색 없음(스펙 §6 — 색은 소제목 1색만)
+  },
   table: {
     wrap: 'border-collapse:collapse;width:100%;margin:0;font-size:15px',
     th: 'border:1px solid #d0dae5;background:#f2f6fb;padding:9px 12px;font-weight:700;text-align:left',
