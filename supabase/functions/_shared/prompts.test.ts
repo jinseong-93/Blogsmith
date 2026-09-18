@@ -96,3 +96,10 @@ test("카테고리 추천 v0.9 — 실제 블로그 카테고리 목록 + 새 �
   assert.ok(sys.includes("새로 추천:"));
   assert.ok(sys.includes('"[카테고리] '));
 });
+
+test("수치 나열 예시 v0.10 — 실제 위반 사례를 예시로 든 규칙 + self-check 짝이 공통부에 있다", () => {
+  const sys = buildSystemPrompt("cause");
+  assert.ok(sys.includes("수치를 3개 이상 나열할 땐 산문으로 늘어놓지 않는다"));
+  assert.ok(sys.includes("휘발유는 122원, 경유는 145원, 부탄은 51원 내렸다"));
+  assert.ok(sys.includes("한 문장에 수치를 3개 이상 늘어놓지 않았나?"));
+});

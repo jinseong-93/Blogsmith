@@ -89,26 +89,30 @@ test('표 → table', () => {
   assert.match(html, /<td style="[^"]+">2380원<\/td>/)
 })
 
-test('🔍 결론부터 — 제목은 박스 밖 소제목, 본문만 blockquote (스펙 §3.2)', () => {
+// 인용 블록 = border-left 있는 <p><span> (blockquote 태그 안 씀 — 네이버가 자기 인용구 위젯으로
+// 바꿔치기해 가운데 정렬+장식 따옴표가 붙는 걸 실측 확인, 2026-09-18).
+const QUOTE_RE = /<p style="[^"]*border-left[^"]*"><span[^>]*>/g
+
+test('🔍 결론부터 — 제목은 박스 밖 소제목, 본문만 인용 블록 (스펙 §3.2)', () => {
   const html = renderToHtml(SAMPLE)
   assert.match(
     html,
-    /<span style="font-size:23px[^"]*">🔍 결론부터<\/span><\/p>\n<blockquote style="[^"]+">코스피는 [^<]+<br>장중에는 [^<]+<br>지난달 [^<]+<\/blockquote>/,
+    /<span style="font-size:23px[^"]*">🔍 결론부터<\/span><\/p>\n<p style="[^"]*border-left[^"]*"><span[^>]*>코스피는 [^<]+<br>장중에는 [^<]+<br>지난달 [^<]+<\/span><\/p>/,
   )
-  assert.equal((html.match(/<blockquote/g) ?? []).length, 1)
+  assert.equal((html.match(QUOTE_RE) ?? []).length, 1)
 })
 
 test('인용은 결론부터 포함 전체 2곳까지 — 초과분은 일반 문단 (스펙 §3.1)', () => {
   const md = '## 🔍 결론부터\n\n핵심 답\n\n## 본문\n\n문단 하나\n\n> 인용 A\n\n문단 둘\n\n> 인용 B'
   const html = renderToHtml(md)
-  assert.equal((html.match(/<blockquote/g) ?? []).length, 2)
-  assert.match(html, /<blockquote[^>]*>인용 A<\/blockquote>/)
+  assert.equal((html.match(QUOTE_RE) ?? []).length, 2)
+  assert.match(html, /<p style="[^"]*border-left[^"]*"><span[^>]*>인용 A<\/span><\/p>/)
   assert.match(html, /<span style="font-weight:400[^"]*">인용 B<\/span>/)
 })
 
 test('인용 연속 금지 — 사이에 소제목만 있어도 뒤쪽은 일반 문단 (스펙 §3.1)', () => {
   const html = renderToHtml('## 🔍 결론부터\n\n핵심 답\n\n## 반응\n\n> 바로 인용')
-  assert.equal((html.match(/<blockquote/g) ?? []).length, 1)
+  assert.equal((html.match(QUOTE_RE) ?? []).length, 1)
   assert.match(html, /<span style="font-weight:400[^"]*">바로 인용<\/span>/)
 })
 
@@ -169,9 +173,9 @@ test('결론부터 중간의 이미지 자리표시자는 결론 인용 박스 �
   const md =
     '## 🔍 결론부터\n\n20대 취업자가 줄었어요.\n\n[이미지: 데이터카드]\n\n외환위기 이후 최대 폭이에요.\n\n## 반응\n\n문단이에요.\n\n> 교수 발언'
   const html = renderToHtml(md)
-  assert.equal((html.match(/<blockquote/g) ?? []).length, 2)
-  assert.match(html, /<blockquote[^>]*>20대 취업자가 줄었어요\.<br>외환위기 이후 최대 폭이에요\.<\/blockquote>/)
+  assert.equal((html.match(QUOTE_RE) ?? []).length, 2)
+  assert.match(html, /<p style="[^"]*border-left[^"]*"><span[^>]*>20대 취업자가 줄었어요\.<br>외환위기 이후 최대 폭이에요\.<\/span><\/p>/)
   assert.ok(html.indexOf('📷') > html.indexOf('외환위기'), '자리표시자가 결론 인용 박스 뒤에 있어야 함')
   assert.ok(html.indexOf('📷') < html.indexOf('반응'), '자리표시자는 다음 소제목보다 앞')
-  assert.match(html, /<blockquote[^>]*>교수 발언<\/blockquote>/)
+  assert.match(html, /<p style="[^"]*border-left[^"]*"><span[^>]*>교수 발언<\/span><\/p>/)
 })

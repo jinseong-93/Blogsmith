@@ -10,7 +10,7 @@ const SPACER = '<p>&nbsp;</p>'
 
 // 섹션당 볼드 최대 3개, 초과분은 볼드 해제 (스펙 §5).
 const MAX_BOLD_PER_SECTION = 3
-// blockquote는 🔍 결론부터 포함 전체 2곳까지, 연속 금지 (스펙 §3.1).
+// 인용 블록은 🔍 결론부터 포함 전체 2곳까지, 연속 금지 (스펙 §3.1).
 const MAX_QUOTES = 2
 
 // 원고에 남으면 안 되는 근거 추적 태그 — (참고1)·(주 출처)·[출처1: 매체 날짜]·[주 출처]·[참고 N] (스펙 §5).
@@ -118,7 +118,7 @@ function parseBlocks(src: string): Block[] {
   return blocks
 }
 
-// 🔍 결론부터 섹션의 문단·인용을 blockquote 하나로 합친다. 제목은 소제목 그대로 박스 밖 (스펙 §3.2).
+// 🔍 결론부터 섹션의 문단·인용을 인용 블록 하나로 합친다. 제목은 소제목 그대로 박스 밖 (스펙 §3.2).
 // 섹션 중간의 이미지 자리표시자는 인용 박스를 가르지 않게 박스 뒤로 옮긴다(생성 스펙 v0.8 한 문단 한 문장 + v0.7 데이터카드 위치).
 function wrapConclusion(blocks: Block[]): Block[] {
   const res: Block[] = []
@@ -198,9 +198,9 @@ export function renderToHtml(article: string, preset: Preset = info): string {
       }
       quotes++
       out.push(
-        `<blockquote style="${preset.quote}">${b.lines
+        `<p style="${preset.quote.wrap}"><span style="${preset.quote.text}">${b.lines
           .map((l) => fmt(l))
-          .join('<br>')}</blockquote>`,
+          .join('<br>')}</span></p>`,
       )
       continue
     }
