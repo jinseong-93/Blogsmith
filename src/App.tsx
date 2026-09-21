@@ -70,7 +70,6 @@ type GenerateResult = {
   usage: Usage
   cards: Cards | null
   category: string | null
-  effort: string // 비용 실험용(2026-09-17, 임시) — 어떤 effort로 생성했는지
 }
 
 // [입력 $/1M, 출력 $/1M]. 모르는 모델은 Sonnet 기준으로 추정.
@@ -164,10 +163,6 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
   const [relErr, setRelErr] = useState('')
 
   const [pickedItem, setPickedItem] = useState<SourceItem | null>(null) // 03 화면에 그대로 보여줄 선택한 키워드 카드
-
-  // 비용 실험용(2026-09-17, 임시) — effort 낮춰도 품질이 유지되는지 직접 비교해보는 토글.
-  // 결정 나면 고정값으로 굳히거나 이 state·UI·generate의 effort 파라미터를 통째로 걷어낸다.
-  const [testEffort, setTestEffort] = useState<'' | 'medium' | 'low'>('')
 
   const [busy, setBusy] = useState<'' | 'extract' | 'generate'>('')
   const [error, setError] = useState('')
@@ -364,7 +359,6 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
         title,
         intent_type: intent,
         source_text: combined,
-        ...(testEffort && { effort: testEffort }),
       })
       setStage('gen', { status: 'done', ms: performance.now() - t })
       setResult(gen)
@@ -592,14 +586,6 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
                   </button>
                 )}
               </div>
-              {/* 비용 실험용(2026-09-17, 임시) — effort 낮춰도 품질 유지되는지 직접 비교. 결정 나면 제거. */}
-              <label className="brief-hint">
-                <select value={testEffort} onChange={(e) => setTestEffort(e.target.value as typeof testEffort)}>
-                  <option value="">비용 실험: 기본(현재)</option>
-                  <option value="medium">비용 실험: effort medium</option>
-                  <option value="low">비용 실험: effort low</option>
-                </select>
-              </label>
               {!canRun && !busy && (
                 <p className="brief-hint">키워드 · 주 출처 · 제목이 채워지면 열립니다</p>
               )}
@@ -612,7 +598,6 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
                   )}
                   <span>{result.intent_label}</span>
                   <span>{result.model}</span>
-                  <span>effort: {result.effort}</span>
                   <span>
                     in {result.usage.input_tokens.toLocaleString()} / out{' '}
                     {result.usage.output_tokens.toLocaleString()} 토큰
