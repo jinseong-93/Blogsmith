@@ -74,7 +74,20 @@ test('문단은 span으로 감싸고 font-weight:400을 명시한다 (네이버�
 
 test('리스트 항목도 span+font-weight:400으로 감싼다', () => {
   const html = renderToHtml('- 항목 하나')
-  assert.match(html, /<li><span style="font-weight:400;[^"]*">항목 하나<\/span><\/li>/)
+  assert.match(html, /<li style="padding-bottom:8px"><span style="font-weight:400;[^"]*">항목 하나<\/span><\/li>/)
+})
+
+test('번호 리스트 — 항목 사이 빈 줄이 있어도 하나의 <ol>로 합친다 (네이버 "1. 1. 1." 버그 방지)', () => {
+  const html = renderToHtml('1. 하나\n\n2. 둘\n\n3. 셋')
+  assert.equal((html.match(/<ol>/g) ?? []).length, 1)
+  assert.equal((html.match(/<li/g) ?? []).length, 3)
+  assert.match(html, /<li[^>]*>[\s\S]*?하나[\s\S]*?<\/li><li[^>]*>[\s\S]*?둘/)
+})
+
+test('번호 리스트 — 빈 줄 뒤가 리스트가 아니면 거기서 끊는다', () => {
+  const html = renderToHtml('1. 하나\n\n## 다음 섹션\n\n문단이에요.')
+  assert.equal((html.match(/<li/g) ?? []).length, 1)
+  assert.match(html, /다음 섹션/)
 })
 
 test('결정론 — 같은 원고는 같은 HTML', () => {
