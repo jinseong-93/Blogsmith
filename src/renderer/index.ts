@@ -93,13 +93,27 @@ function parseBlocks(src: string): Block[] {
     const ul = /^[-*]\s+/
     if (ol.test(trimmed) || ul.test(trimmed)) {
       const ordered = ol.test(trimmed)
+      const marker = ordered ? ol : ul
       const items: string[] = []
-      while (
-        i < lines.length &&
-        (ordered ? ol : ul).test(lines[i].trim())
-      ) {
-        items.push(lines[i].trim().replace(ordered ? ol : ul, ''))
-        i++
+      // 항목 사이 빈 줄은 리스트를 끊지 않는다 — 바로 다음 비어있지 않은 줄도 같은 종류의
+      // 리스트 항목이면 "항목 사이 여백"으로 보고 계속 이어 붙인다. 안 그러면 <ol>이 항목마다
+      // 새로 열려서(매번 1부터 다시 셈) 네이버에 "1. 1. 1. 1."로 붙는 버그가 있었다(2026-09-21).
+      while (i < lines.length) {
+        const t = lines[i].trim()
+        if (marker.test(t)) {
+          items.push(t.replace(marker, ''))
+          i++
+          continue
+        }
+        if (t === '') {
+          let j = i + 1
+          while (j < lines.length && lines[j].trim() === '') j++
+          if (j < lines.length && marker.test(lines[j].trim())) {
+            i = j
+            continue
+          }
+        }
+        break
       }
       blocks.push({ t: ordered ? 'ol' : 'ul', items })
       continue
@@ -206,11 +220,13 @@ export function renderToHtml(article: string, preset: Preset = info): string {
     }
     if (b.t === 'ul' || b.t === 'ol') {
       const tag = b.t
+      // 항목 사이 여백은 margin이 아니라 padding으로 — margin은 <p>/<h*>처럼 네이버가 무시할 걸로
+      // 보고(실측 §서식 스펙), 이미 <td>에서 살아남는 걸 확인한 padding으로 안전하게 간격을 낸다.
       out.push(
         `<${tag}>${b.items
           .map(
             (it) =>
-              `<li><span style="${preset.para.text}">${fmt(it)}</span></li>`,
+              `<li style="padding-bottom:8px"><span style="${preset.para.text}">${fmt(it)}</span></li>`,
           )
           .join('')}</${tag}>`,
       )
