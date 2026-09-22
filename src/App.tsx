@@ -42,6 +42,8 @@ type SourceItem = {
   intent_type: string
   competition?: number // NAVER 블로그 검색 총 건수 — 경쟁도. 조회 실패하면 없음
   trend?: 'up' | 'down' | 'flat' // 최근 30일 검색 관심도 자기-상대 추세. 조회 실패하면 없음
+  category?: string // 기존 카테고리 중 하나이거나 "새로 추천: 이름". LLM이 못 정하면 없음
+  category_fallback?: string // category가 "새로 추천"일 때만 — 기존 카테고리 중 대안
 }
 
 type Usage = { input_tokens: number; output_tokens: number }
@@ -95,8 +97,15 @@ function UsageMeta({ model, usage }: { model: string; usage: Usage }) {
   )
 }
 
+// "새로 추천: 이름" → 이름만 뽑고 새 카테고리인지 표시 (generate 결과와 같은 규칙, category.ts 참고).
+function splitCategory(category: string): { name: string; isNew: boolean } {
+  const m = category.match(/^새로 추천:\s*(.+)$/)
+  return m ? { name: m[1], isNew: true } : { name: category, isNew: false }
+}
+
 // 01(추천 목록)·03(선택 카드)이 같은 모양을 쓴다 — action만 다르다(선택 버튼 vs 참고 URL 링크).
 function KeywordCard({ item, action }: { item: SourceItem; action?: ReactNode }) {
+  const cat = item.category ? splitCategory(item.category) : null
   return (
     <li>
       <div className="kw">
@@ -110,6 +119,15 @@ function KeywordCard({ item, action }: { item: SourceItem; action?: ReactNode })
           <span className="itag">
             관심도 {item.trend === 'up' ? '↑' : item.trend === 'down' ? '↓' : '→'}
           </span>
+        )}
+        {cat && (
+          <span className={`itag${cat.isNew ? ' category-new' : ''}`}>
+            카테고리: {cat.name}
+            {cat.isNew && ' (추가)'}
+          </span>
+        )}
+        {cat?.isNew && item.category_fallback && (
+          <span className="itag">대안: {item.category_fallback}</span>
         )}
       </div>
       <div className="why">{item.why}</div>

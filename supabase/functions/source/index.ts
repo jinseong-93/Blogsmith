@@ -5,6 +5,7 @@ import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { checkSearchLimit } from "../_shared/access.ts";
 import {
+  BLOG_CATEGORIES,
   DEFAULT_INTENT,
   INTENT_GUIDE,
   isIntentType,
@@ -54,15 +55,22 @@ const SYSTEM = `너는 한국어 정보형 블로그 '아하'의 키워드 리�
 - A등급을 우선 배치한다(배열 앞쪽). C등급은 매력적이어도 원픽(1번)으로 밀지 않는다.
 - 8개가 전부 C면, A로 풀 수 있는 주제를 목록에서 다시 찾는다.
 - 자극적 사건·연예 가십 제외. 실사 사진 없이 글로 설명 가능한 주제 우선.
-- 8개는 서로 다른 주제로.
+- 8개는 서로 다른 주제로. 같은 사건을 표현만 바꿔 여러 개로 만들어 자리를 채우지 않는다.
 - 검색량 수치를 지어내지 마라. "돈·일정·화제가 걸렸는가"로만 판단한다.
 
 [의도 유형] 각 키워드를 아래 6종 중 하나로 분류한다. 애매하면 explain.
 ${INTENT_GUIDE}
 
+[카테고리 배정] 이 블로그의 실제 카테고리 중 하나를 배정한다.
+- 카테고리: ${BLOG_CATEGORIES.join(" / ")}
+- 넷 중 뚜렷이 맞는 게 없으면 새 카테고리를 제안한다 — "category"에 "새로 추천: {제안 이름}"을
+  넣고, "category_fallback"에 넷 중 그나마 가장 가까운 걸 하나 넣는다(새 카테고리를 안 만들고
+  싶을 때의 대안).
+- 기존 카테고리로 배정할 땐 "category_fallback"은 넣지 않는다.
+
 [출력 규칙]
 - JSON 배열 하나만 출력. 사과·설명·머리말 금지.
-- 각 항목: {"keyword": "검색창에 칠 법한 구체 키워드", "grade": "A|B|C", "url": "목록에 있는 그 기사 URL 그대로", "why": "이 등급인 이유 — 왜 검색되는가/안 되는가 한 줄", "intent_type": "위 6종 슬러그 중 하나"}
+- 각 항목: {"keyword": "검색창에 칠 법한 구체 키워드", "grade": "A|B|C", "url": "목록에 있는 그 기사 URL 그대로", "why": "이 등급인 이유 — 왜 검색되는가/안 되는가 한 줄", "intent_type": "위 6종 슬러그 중 하나", "category": "위 카테고리 중 하나 또는 새로 추천: 이름", "category_fallback": "새로 추천일 때만, 기존 카테고리 중 대안"}
 - url은 목록에 나온 URL을 글자 그대로 복사한다. A등급 항목을 배열 앞쪽에 둔다.`;
 
 const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
@@ -109,6 +117,13 @@ async function fetchOneFeed(url: string): Promise<FeedItem[]> {
   }
 }
 
+// 카테고리 — 기존 4개 중 하나이거나, generate와 같은 규칙으로 "새로 추천: 이름" 형식.
+function parseCategory(v: unknown): string | undefined {
+  if (typeof v !== "string" || !v.trim()) return undefined;
+  const s = v.trim();
+  return BLOG_CATEGORIES.includes(s) || s.startsWith("새로 추천:") ? s : undefined;
+}
+
 function parseItems(text: string, allowedUrls: Set<string>) {
   const m = text.match(/\[[\s\S]*\]/);
   if (!m) return null;
@@ -128,6 +143,8 @@ function parseItems(text: string, allowedUrls: Set<string>) {
         why?: string;
         intent_type?: string;
         grade?: string;
+        category?: string;
+        category_fallback?: string;
       } =>
         !!x &&
         typeof x.keyword === "string" &&
@@ -140,6 +157,9 @@ function parseItems(text: string, allowedUrls: Set<string>) {
       url: x.url,
       why: String(x.why ?? ""),
       intent_type: isIntentType(x.intent_type) ? x.intent_type : DEFAULT_INTENT,
+      category: parseCategory(x.category),
+      category_fallback:
+        BLOG_CATEGORIES.includes(String(x.category_fallback ?? "")) ? x.category_fallback : undefined,
     }))
     .sort((a, b) => gradeRank[a.grade] - gradeRank[b.grade]) // A등급 먼저
     .slice(0, CANDIDATE_COUNT);
@@ -151,6 +171,8 @@ type Candidate = {
   url: string;
   why: string;
   intent_type: string;
+  category?: string; // 기존 4개 중 하나이거나 "새로 추천: 이름". LLM이 못 정하면 없음(화면에서 생략)
+  category_fallback?: string; // category가 "새로 추천"일 때만 — 기존 카테고리 중 대안
 };
 type EnrichedCandidate = Candidate & { competition?: number; trend?: TrendDirection };
 
@@ -172,6 +194,9 @@ const RANK_SYSTEM = `너는 검색 데이터 분석가다. 아래 키워드 후�
 
 [판단 기준]
 - 경쟁 글 수가 적을수록 유리하다(개인 블로그가 검색 상위에 뜨기 쉽다).
+- 단, 경쟁이 0에 가까운데 관심도도 "하락"이거나 바닥이면 "아무도 안 찾는 키워드"일 수 있다 —
+  경쟁이 적다는 이유만으로 무조건 1순위로 올리지 마라. 진짜 노른자는 "경쟁 낮음 + 관심도 있음
+  (평이 또는 상승)"의 교집합이다.
 - 관심도가 "상승"이면 지금 쓸 가치가 크다. "하락"이면 이미 지나간 이슈일 수 있다.
 - 원래 등급(A/B/C)과 이유도 참고하되, 실측 데이터가 이를 뒤집을 수 있다 — 예를 들어 A등급이어도
   경쟁 글이 이미 수만 건이면 순위를 낮춰라.
