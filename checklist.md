@@ -273,6 +273,6 @@
   - [x] `source/index.ts` — 1차 SYSTEM 약한 유형 규칙(A 정의와 충돌 안 나게), 2차 RANK_SYSTEM 바닥 게이트
   - [x] `src/App.tsx` — 추세 배지에 "바닥" 표시
   - [x] `키워드-소싱-스펙.md` §3.2·§3.3·§3.4·§4·변경 이력
-  - [ ] `titles/index.ts` — 제목은 검색어형 규칙 추가, 기존 "총정리" 권장 삭제
+  - [x] `titles/index.ts` — 제목은 검색어형 규칙 추가, 기존 "총정리" 권장 삭제
   - [ ] test·lint·build → 커밋 2개 → PR 병합(Vercel 자동 배포) → `supabase functions deploy source titles`
   - [ ] 며칠 뒤 Supabase 로그로 total 분포 확인 → FLOOR_THRESHOLD 조정
