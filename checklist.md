@@ -263,3 +263,16 @@
         피드 하나 실패해도 나머지로 계속, 전부 실패할 때만 에러. 피드당 상한 45→20(3곳 합쳐 최대 60)
   - [x] 응답 필드 `source_feed`(문자열) → `source_feeds`(실제로 성공한 언론사 이름 배열)로 변경
   - [x] `docs/architecture.md` 소싱 방식·함수 표 갱신
+
+- [ ] 키워드 추천 보완 — 관심도 "바닥" 게이트 + 제목 검색어형 규칙 (2026-09-25)
+      배경: 발행 16편 조회수에서 전망·통계·제도형 주제가 0~1회. 트렌드 API가 자기-상대 방향만 줘서
+      "아무도 안 찾는 주제"가 "평이"로 통과되던 구멍을 블로그 total 교차 판정으로 막는다.
+  - [ ] `_shared/naver.ts` — `applyFloor(trend, competition)` 순수 함수(평이·하락 + total < 100 → floor, 상승은 예외, 조회 실패는 판정 안 함)
+  - [x] `_shared/naver.test.ts` — `applyFloor` 케이스
+  - [x] `source/index.ts` — `enrich`에서 판정 연결, `fmtTrend`에 "바닥", 후보별 실측값 로그(임계값 튜닝용)
+  - [x] `source/index.ts` — 1차 SYSTEM 약한 유형 규칙(A 정의와 충돌 안 나게), 2차 RANK_SYSTEM 바닥 게이트
+  - [x] `src/App.tsx` — 추세 배지에 "바닥" 표시
+  - [x] `키워드-소싱-스펙.md` §3.2·§3.3·§3.4·§4·변경 이력
+  - [ ] `titles/index.ts` — 제목은 검색어형 규칙 추가, 기존 "총정리" 권장 삭제
+  - [ ] test·lint·build → 커밋 2개 → PR 병합(Vercel 자동 배포) → `supabase functions deploy source titles`
+  - [ ] 며칠 뒤 Supabase 로그로 total 분포 확인 → FLOOR_THRESHOLD 조정
