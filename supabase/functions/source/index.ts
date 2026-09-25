@@ -10,7 +10,13 @@ import {
   INTENT_GUIDE,
   isIntentType,
 } from "../_shared/prompts.ts";
-import { fetchTrendDirections, searchBlogTotal, type TrendDirection } from "../_shared/naver.ts";
+import {
+  applyFloor,
+  fetchTrendDirections,
+  searchBlogTotal,
+  type TrendDirection,
+  type TrendSignal,
+} from "../_shared/naver.ts";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 2200;
@@ -42,6 +48,7 @@ const SYSTEM = `너는 한국어 정보형 블로그 '아하'의 키워드 리�
 
 [등급 — 각 키워드에 매긴다]
 - A: 돈·혜택 절차형(신청방법·자격·지급일) 또는 급상승 이슈·인물(뜻·누구·프로필). 유입 큼.
+  단, 아래 [검색 의도 약한 유형]에 해당하면 A로 올리지 않는다.
 - B: 생활 방법·비교(하는 법·차이·후기). 중간.
 - C: 제도·정책 구조·배경 설명. 유입 작음(자산글).
 
@@ -57,6 +64,14 @@ const SYSTEM = `너는 한국어 정보형 블로그 '아하'의 키워드 리�
 - 자극적 사건·연예 가십 제외. 실사 사진 없이 글로 설명 가능한 주제 우선.
 - 8개는 서로 다른 주제로. 같은 사건을 표현만 바꿔 여러 개로 만들어 자리를 채우지 않는다.
 - 검색량 수치를 지어내지 마라. "돈·일정·화제가 걸렸는가"로만 판단한다.
+
+[검색 의도 약한 유형 — A로 올리지 않고, 후보 선정도 신중히]
+뉴스로는 중요해도 사람들이 검색창에 잘 치지 않는 유형이다.
+- 경제 전망·성장률·지표 통계형("~성장률 전망", "~율 상향", "~지수 발표")
+- 제도 기준·규정 설명형("~적발 기준", "~처벌 규정", "~요건 총정리")
+- 대상이 소수인 시작·개시 공지("~보증보험 시작"처럼 해당자가 좁은 제도)
+대상이 넓은 지원금·혜택의 신청방법·자격·지급일은 여기 해당하지 않는다(그대로 A).
+약한 유형은 돈·날짜·화제가 개인에게 직접 걸리는 각도로 다시 좁힐 수 있을 때만 후보에 넣는다.
 
 [의도 유형] 각 키워드를 아래 6종 중 하나로 분류한다. 애매하면 explain.
 ${INTENT_GUIDE}
@@ -174,7 +189,7 @@ type Candidate = {
   category?: string; // 기존 4개 중 하나이거나 "새로 추천: 이름". LLM이 못 정하면 없음(화면에서 생략)
   category_fallback?: string; // category가 "새로 추천"일 때만 — 기존 카테고리 중 대안
 };
-type EnrichedCandidate = Candidate & { competition?: number; trend?: TrendDirection };
+type EnrichedCandidate = Candidate & { competition?: number; trend?: TrendSignal };
 
 // 후보별 경쟁도(블로그 검색 총 건수)·트렌드 방향 조회. 하나 실패해도 나머지는 계속 —
 // 실패한 항목은 해당 필드만 undefined로 남는다(호출부가 "실측 데이터 아예 없음"만 걸러내면 됨).
@@ -185,7 +200,25 @@ async function enrich(candidates: Candidate[]): Promise<EnrichedCandidate[]> {
   const trends = await fetchTrendDirections(candidates.map((c) => c.keyword)).catch(
     () => ({}) as Record<string, TrendDirection>,
   );
-  return candidates.map((c, i) => ({ ...c, competition: competitions[i], trend: trends[c.keyword] }));
+  const enriched = candidates.map((c, i) => ({
+    ...c,
+    competition: competitions[i],
+    trend: applyFloor(trends[c.keyword], competitions[i]),
+  }));
+  // FLOOR_THRESHOLD 튜닝용 — 추천 당시 실측값은 여기 말고는 남지 않는다(Supabase 함수 로그에서 확인).
+  console.log(
+    JSON.stringify({
+      event: "source_enriched",
+      candidates: enriched.map((c) => ({
+        keyword: c.keyword,
+        grade: c.grade,
+        competition: c.competition,
+        raw_trend: trends[c.keyword],
+        trend: c.trend,
+      })),
+    }),
+  );
+  return enriched;
 }
 
 const RANK_SYSTEM = `너는 검색 데이터 분석가다. 아래 키워드 후보 목록과 각각의 실측 데이터
@@ -198,6 +231,11 @@ const RANK_SYSTEM = `너는 검색 데이터 분석가다. 아래 키워드 후�
   경쟁이 적다는 이유만으로 무조건 1순위로 올리지 마라. 진짜 노른자는 "경쟁 낮음 + 관심도 있음
   (평이 또는 상승)"의 교집합이다.
 - 관심도가 "상승"이면 지금 쓸 가치가 크다. "하락"이면 이미 지나간 이슈일 수 있다.
+- 관심도가 "바닥"인 항목은 원래 등급과 무관하게 최하위로 내리거나 5개에서 제외한다.
+  "바닥" = 관심도가 평이·하락인데 블로그 글조차 극소 = 아무도 안 찾는 주제. 실측이 뒷받침하지
+  않는 A등급은 A등급으로 취급하지 않는다(등급도 낮춘다).
+- 관심도가 "상승"이면 경쟁 글이 적어도 살린다 — 신규 이슈는 글·검색량이 아직 적은 게 정상이다.
+  ("바닥"은 상승이 아닐 때만 붙는 값이다.)
 - 원래 등급(A/B/C)과 이유도 참고하되, 실측 데이터가 이를 뒤집을 수 있다 — 예를 들어 A등급이어도
   경쟁 글이 이미 수만 건이면 순위를 낮춰라.
 - 후보 중 5개만 고른다. 서로 다른 주제를 유지한다.
@@ -208,8 +246,16 @@ const RANK_SYSTEM = `너는 검색 데이터 분석가다. 아래 키워드 후�
 function fmtCompetition(n: number | undefined) {
   return n != null ? `${n.toLocaleString()}건` : "조회 실패";
 }
-function fmtTrend(t: TrendDirection | undefined) {
-  return t === "up" ? "상승" : t === "down" ? "하락" : t === "flat" ? "평이" : "조회 실패";
+function fmtTrend(t: TrendSignal | undefined) {
+  return t === "up"
+    ? "상승"
+    : t === "down"
+      ? "하락"
+      : t === "flat"
+        ? "평이"
+        : t === "floor"
+          ? "바닥"
+          : "조회 실패";
 }
 
 function parseRanked(text: string, allowed: Set<string>) {

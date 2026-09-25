@@ -41,7 +41,7 @@ type SourceItem = {
   why: string
   intent_type: string
   competition?: number // NAVER 블로그 검색 총 건수 — 경쟁도. 조회 실패하면 없음
-  trend?: 'up' | 'down' | 'flat' // 최근 30일 검색 관심도 자기-상대 추세. 조회 실패하면 없음
+  trend?: 'up' | 'down' | 'flat' | 'floor' // 최근 30일 검색 관심도 자기-상대 추세. floor = 비상승 + 블로그 글 극소. 조회 실패하면 없음
   category?: string // 기존 카테고리 중 하나이거나 "새로 추천: 이름". LLM이 못 정하면 없음
   category_fallback?: string // category가 "새로 추천"일 때만 — 기존 카테고리 중 대안
 }
@@ -117,7 +117,14 @@ function KeywordCard({ item, action }: { item: SourceItem; action?: ReactNode })
         )}
         {item.trend && (
           <span className="itag">
-            관심도 {item.trend === 'up' ? '↑' : item.trend === 'down' ? '↓' : '→'}
+            관심도{' '}
+            {item.trend === 'up'
+              ? '↑'
+              : item.trend === 'down'
+                ? '↓'
+                : item.trend === 'floor'
+                  ? '바닥'
+                  : '→'}
           </span>
         )}
         {cat && (

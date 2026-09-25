@@ -37,6 +37,23 @@ export function classifyTrend(data: TrendPoint[]): TrendDirection {
   return "flat";
 }
 
+// 트렌드 방향 + "바닥". 바닥 = 추세가 상승이 아닌데 블로그 글 수(total)도 극소 = 아무도 안 찾는 주제.
+// 트렌드 API는 자기-상대값이라 절대 수요를 모르므로, 이미 구한 블로그 total을 수요 대리지표로 교차한다.
+export type TrendSignal = TrendDirection | "floor";
+
+// ponytail: 출발값. 추천 당시 실측값을 저장해 둔 게 없어 source 함수 로그로 분포를 보고 조정한다.
+export const FLOOR_THRESHOLD = 100;
+
+// 상승은 바닥 판정 안 함 — 당일 발표 신규 이슈는 total이 적은 게 정상(과교정 방지).
+// 추세·total 중 하나라도 조회 실패면 판정 안 함 — 데이터 없음을 수요 없음으로 몰지 않는다.
+export function applyFloor(
+  trend: TrendDirection | undefined,
+  competition: number | undefined,
+): TrendSignal | undefined {
+  if (trend === undefined || trend === "up" || competition === undefined) return trend;
+  return competition < FLOOR_THRESHOLD ? "floor" : trend;
+}
+
 const TREND_DAYS = 30;
 const GROUP_LIMIT = 5; // 검색어트렌드 API 한 요청당 keywordGroups 최대 개수
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
