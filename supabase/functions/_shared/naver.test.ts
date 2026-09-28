@@ -1,8 +1,8 @@
-// naver.ts self-check (순수 함수 classifyTrend·applyFloor만 — 나머지는 실제 fetch라 여기선 안 다룸).
+// naver.ts self-check (순수 함수 classifyTrend·applyFloor·competitionLevel만 — 나머지는 실제 fetch라 여기선 안 다룸).
 // 실행: npm test (node --test)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyFloor, classifyTrend } from "./naver.ts";
+import { applyFloor, classifyTrend, competitionLevel } from "./naver.ts";
 
 const pt = (ratio: number) => ({ period: "2026-01-01", ratio });
 
@@ -44,4 +44,12 @@ test("applyFloor — 글 수가 임계값 이상이면 원래 추세 유지", ()
 test("applyFloor — 추세나 글 수가 조회 실패면 판정 안 함", () => {
   assert.equal(applyFloor(undefined, 3), undefined);
   assert.equal(applyFloor("flat", undefined), "flat");
+});
+
+test("competitionLevel — 500 미만 낮음, 500~5000 보통, 5000 초과 높음", () => {
+  assert.equal(competitionLevel(0), "낮음");
+  assert.equal(competitionLevel(499), "낮음");
+  assert.equal(competitionLevel(500), "보통");
+  assert.equal(competitionLevel(5000), "보통");
+  assert.equal(competitionLevel(5001), "높음");
 });
