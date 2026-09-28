@@ -10,6 +10,7 @@ import { ArticleView } from './components/ArticleView.tsx'
 import { ArticlePage } from './components/ArticlePage.tsx'
 import { Landing } from './components/Landing.tsx'
 import { MyPage } from './components/MyPage.tsx'
+import { KeywordHistory } from './components/KeywordHistory.tsx'
 
 // "이 설정으로 새로"(F) — 저장된 원고의 입력값으로 작성 화면을 미리 채운다.
 export type Seed = { keyword: string; url: string; ref1: string; ref2: string; title: string; intent: string }
@@ -805,7 +806,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
   )
 }
 
-type Page = 'landing' | 'write' | 'mypage' | 'article'
+type Page = 'landing' | 'write' | 'mypage' | 'article' | 'history'
 
 // 로그인 게이트 + 상단 바. 작성 화면은 마이페이지에 다녀와도 입력·결과가 남도록 숨기기만 한다.
 function App() {
@@ -877,6 +878,11 @@ function App() {
             마이페이지
           </a>
         )}
+        {page !== 'history' && (
+          <a href="#history" onClick={(e) => (e.preventDefault(), setPage('history'))}>
+            추천 방식 이력
+          </a>
+        )}
         <button className="ghost" onClick={() => supabase.auth.signOut()}>
           로그아웃
         </button>
@@ -897,6 +903,7 @@ function App() {
           onDeleted={handleDeleted}
         />
       )}
+      {page === 'history' && <KeywordHistory />}
       {page === 'article' && openId && (
         <ArticlePage
           key={openId}
