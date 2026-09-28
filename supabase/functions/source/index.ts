@@ -231,11 +231,7 @@ const RANK_SYSTEM = `너는 검색 데이터 분석가다. 아래 키워드 후�
   경쟁이 적다는 이유만으로 무조건 1순위로 올리지 마라. 진짜 노른자는 "경쟁 낮음 + 관심도 있음
   (평이 또는 상승)"의 교집합이다.
 - 관심도가 "상승"이면 지금 쓸 가치가 크다. "하락"이면 이미 지나간 이슈일 수 있다.
-- 관심도가 "바닥"인 항목은 원래 등급과 무관하게 최하위로 내리거나 5개에서 제외한다.
-  "바닥" = 관심도가 평이·하락인데 블로그 글조차 극소 = 아무도 안 찾는 주제. 실측이 뒷받침하지
-  않는 A등급은 A등급으로 취급하지 않는다(등급도 낮춘다).
 - 관심도가 "상승"이면 경쟁 글이 적어도 살린다 — 신규 이슈는 글·검색량이 아직 적은 게 정상이다.
-  ("바닥"은 상승이 아닐 때만 붙는 값이다.)
 - 원래 등급(A/B/C)과 이유도 참고하되, 실측 데이터가 이를 뒤집을 수 있다 — 예를 들어 A등급이어도
   경쟁 글이 이미 수만 건이면 순위를 낮춰라.
 - 후보 중 5개만 고른다. 서로 다른 주제를 유지한다.
@@ -247,15 +243,7 @@ function fmtCompetition(n: number | undefined) {
   return n != null ? `${n.toLocaleString()}건` : "조회 실패";
 }
 function fmtTrend(t: TrendSignal | undefined) {
-  return t === "up"
-    ? "상승"
-    : t === "down"
-      ? "하락"
-      : t === "flat"
-        ? "평이"
-        : t === "floor"
-          ? "바닥"
-          : "조회 실패";
+  return t === "up" ? "상승" : t === "down" ? "하락" : t === "flat" ? "평이" : "조회 실패";
 }
 
 function parseRanked(text: string, allowed: Set<string>) {
@@ -382,9 +370,13 @@ Deno.serve(async (req) => {
       output_tokens: msg.usage.output_tokens,
     };
     try {
-      const enriched = await enrich(candidates);
+      // 바닥 후보는 2차 LLM에 넘기지 않고 코드로 뺀다 — 프롬프트로 "제외하라"고만 하면 5개 채우기에
+      // 밀려 4위에 남는 일이 있었다(2026-09-28). 전부 바닥이면 빈 목록(화면이 안내 문구를 띄움).
+      const enriched = (await enrich(candidates)).filter((c) => c.trend !== "floor");
       const hasData = enriched.some((c) => c.competition != null || c.trend != null);
-      if (hasData) {
+      if (enriched.length === 0) {
+        items = [];
+      } else if (hasData) {
         const ranked = await rank(client, enriched);
         items = ranked.items;
         usage = {

@@ -276,3 +276,11 @@
   - [x] `titles/index.ts` — 제목은 검색어형 규칙 추가, 기존 "총정리" 권장 삭제
   - [ ] test·lint·build → 커밋 2개 → PR 병합(Vercel 자동 배포) → `supabase functions deploy source titles`
   - [ ] 며칠 뒤 Supabase 로그로 total 분포 확인 → FLOOR_THRESHOLD 조정
+
+- [ ] 키워드 추천 2차 재선정 정합성 (2026-09-28)
+      배경: 실측 결과 5개에서 바닥 후보가 4위에 남음, A등급인데 이유가 "포화", 순서가 B·A·B·C·B,
+      공무원 합격자 발표→지원금·혜택 같은 카테고리 억지 배정.
+  - [x] 바닥 후보를 2차 LLM 전에 코드로 제외 + 빈 목록 안내 문구 + 도달 불가해진 "바닥" 배지 정리
+  - [ ] 경쟁 구간(낮음·보통·높음) 코드 계산 + 테스트, 2차 프롬프트 등급·이유·순서 일치 규칙, 등급순 정렬
+  - [ ] 1차 프롬프트 카테고리 배정 규칙 강화
+  - [ ] test·lint·build → 커밋 3개 → PR 병합 → `supabase functions deploy source`
