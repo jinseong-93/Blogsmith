@@ -277,10 +277,15 @@
   - [ ] test·lint·build → 커밋 2개 → PR 병합(Vercel 자동 배포) → `supabase functions deploy source titles`
   - [ ] 며칠 뒤 Supabase 로그로 total 분포 확인 → FLOOR_THRESHOLD 조정
 
-- [ ] 키워드 추천 2차 재선정 정합성 (2026-09-28)
+- [x] 키워드 추천 2차 재선정 정합성 (2026-09-28)
       배경: 실측 결과 5개에서 바닥 후보가 4위에 남음, A등급인데 이유가 "포화", 순서가 B·A·B·C·B,
       공무원 합격자 발표→지원금·혜택 같은 카테고리 억지 배정.
   - [x] 바닥 후보를 2차 LLM 전에 코드로 제외 + 빈 목록 안내 문구 + 도달 불가해진 "바닥" 배지 정리
   - [x] 경쟁 구간(낮음·보통·높음) 코드 계산 + 테스트, 2차 프롬프트 등급·이유·순서 일치 규칙, 등급순 정렬
   - [x] 1차 프롬프트 카테고리 배정 규칙 강화
-  - [ ] test·lint·build → 커밋 3개 → PR 병합 → `supabase functions deploy source`
+  - [x] test·lint·build → 커밋 3개 → PR #35 병합 → `supabase functions deploy source`
+
+- [ ] 키워드 추천 방식 변경 이력 화면 (2026-09-28)
+  - [x] `KeywordHistory.tsx` — 버전 데이터(v1~v9) + 페이지, topbar "추천 방식 이력" 연결
+  - [x] test·lint·build
+  - [ ] 로그인 상태에서 화면 육안 확인(로컬은 미로그인이라 미확인) → PR 병합(Vercel 자동 배포)

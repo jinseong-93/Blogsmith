@@ -1332,3 +1332,42 @@ h2 {
   border: 1px solid var(--accent-700);
   border-radius: var(--radius);
 }
+
+/* 키워드 추천 방식 변경 이력 */
+.history-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.history-list > li {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0 0 0.4rem;
+}
+
+.history-v {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--accent-700);
+}
+
+.history-date {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: #666;
+}
+
+.history-list ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
