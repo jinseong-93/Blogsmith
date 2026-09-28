@@ -12,6 +12,7 @@ import {
 } from "../_shared/prompts.ts";
 import {
   applyFloor,
+  competitionLevel,
   fetchTrendDirections,
   searchBlogTotal,
   type TrendDirection,
@@ -139,6 +140,8 @@ function parseCategory(v: unknown): string | undefined {
   return BLOG_CATEGORIES.includes(s) || s.startsWith("새로 추천:") ? s : undefined;
 }
 
+const GRADE_RANK: Record<string, number> = { A: 0, B: 1, C: 2 }; // 1차 후보 정렬·2차 결과 정렬 공용
+
 function parseItems(text: string, allowedUrls: Set<string>) {
   const m = text.match(/\[[\s\S]*\]/);
   if (!m) return null;
@@ -149,7 +152,6 @@ function parseItems(text: string, allowedUrls: Set<string>) {
     return null;
   }
   if (!Array.isArray(raw)) return null;
-  const gradeRank: Record<string, number> = { A: 0, B: 1, C: 2 }; // 아래 2차 재선정 함수 rank()와 이름 겹치지 않게
   return raw
     .filter(
       (x): x is {
@@ -176,7 +178,7 @@ function parseItems(text: string, allowedUrls: Set<string>) {
       category_fallback:
         BLOG_CATEGORIES.includes(String(x.category_fallback ?? "")) ? x.category_fallback : undefined,
     }))
-    .sort((a, b) => gradeRank[a.grade] - gradeRank[b.grade]) // A등급 먼저
+    .sort((a, b) => GRADE_RANK[a.grade] - GRADE_RANK[b.grade]) // A등급 먼저
     .slice(0, CANDIDATE_COUNT);
 }
 
@@ -232,15 +234,30 @@ const RANK_SYSTEM = `너는 검색 데이터 분석가다. 아래 키워드 후�
   (평이 또는 상승)"의 교집합이다.
 - 관심도가 "상승"이면 지금 쓸 가치가 크다. "하락"이면 이미 지나간 이슈일 수 있다.
 - 관심도가 "상승"이면 경쟁 글이 적어도 살린다 — 신규 이슈는 글·검색량이 아직 적은 게 정상이다.
-- 원래 등급(A/B/C)과 이유도 참고하되, 실측 데이터가 이를 뒤집을 수 있다 — 예를 들어 A등급이어도
-  경쟁 글이 이미 수만 건이면 순위를 낮춰라.
+- 원래 등급(A/B/C)과 이유도 참고하되, 실측 데이터가 이를 뒤집을 수 있다.
 - 후보 중 5개만 고른다. 서로 다른 주제를 유지한다.
 - "조회 실패"인 항목은 실측 데이터가 없다는 뜻이니, 원래 등급·이유만으로 판단한다.
 
-[출력] 다른 말 없이 JSON 배열만. 각 항목: {"keyword": "입력에 있던 키워드 그대로", "grade": "A|B|C"(필요하면 재조정), "why": "실측 데이터를 반영한 새 이유 한 줄"}`;
+[경쟁 구간 — 입력의 괄호 값을 그대로 따른다. 후보끼리 비교해서 다시 매기지 않는다]
+- 경쟁 글 수 옆 괄호의 (낮음/보통/높음)이 기준이다. "포화"·"진입 어려움"이라는 말은 높음에만 쓴다.
+
+[등급 = 최종 추천도 — 원래 등급을 그대로 옮기지 말고 실측을 반영해 다시 매긴다]
+- A: 지금 쓰면 상위 노출·유입이 기대된다. 경쟁 낮음·보통 + 관심도 평이·상승 + 검색할 이유가 뚜렷함.
+- B: 쓸 만하지만 경쟁·관심도·검색 의도 중 하나가 약하다.
+- C: 쓸 이유가 약하다(경쟁 높음이거나 관심도 하락 등). 5개를 채울 때만 넣는다.
+- 경쟁 높음이면 A를 줄 수 없다. 이유에 약점("포화", "수요 약함" 등)을 적었으면 A를 줄 수 없다.
+- 배열은 A → B → C 순서로 낸다(같은 등급 안에서는 좋은 순서).
+
+[이유 작성]
+- 입력에 적힌 관심도 단어(상승/평이/하락)와 경쟁 구간을 그대로 쓴다. 평이를 "급상승"·"상승세"로 바꿔
+  쓰지 않는다.
+- "신규 이슈라 글·검색량이 적은 게 정상"이라는 설명은 관심도 상승일 때만 쓴다.
+- 이유와 등급이 같은 방향을 가리켜야 한다.
+
+[출력] 다른 말 없이 JSON 배열만. 각 항목: {"keyword": "입력에 있던 키워드 그대로", "grade": "A|B|C"(위 기준으로 다시 매김), "why": "실측 데이터를 반영한 새 이유 한 줄"}`;
 
 function fmtCompetition(n: number | undefined) {
-  return n != null ? `${n.toLocaleString()}건` : "조회 실패";
+  return n != null ? `${n.toLocaleString()}건(${competitionLevel(n)})` : "조회 실패";
 }
 function fmtTrend(t: TrendSignal | undefined) {
   return t === "up" ? "상승" : t === "down" ? "하락" : t === "flat" ? "평이" : "조회 실패";
@@ -298,10 +315,13 @@ async function rank(
   const items =
     !ranked || ranked.length === 0
       ? candidates.slice(0, FINAL_COUNT)
-      : ranked.map((r) => {
-          const base = byKeyword.get(r.keyword)!;
-          return { ...base, grade: r.grade ?? base.grade, why: r.why ?? base.why };
-        });
+      : ranked
+          .map((r) => {
+            const base = byKeyword.get(r.keyword)!;
+            return { ...base, grade: r.grade ?? base.grade, why: r.why ?? base.why };
+          })
+          // 등급 배지와 순서가 따로 놀지 않게(B·A·B·C·B 사례) — 안정 정렬이라 같은 등급 안은 LLM 순서 유지
+          .sort((a, b) => GRADE_RANK[a.grade] - GRADE_RANK[b.grade]);
   return {
     items,
     usage: { input_tokens: msg.usage.input_tokens, output_tokens: msg.usage.output_tokens },

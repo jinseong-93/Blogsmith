@@ -54,6 +54,15 @@ export function applyFloor(
   return competition < FLOOR_THRESHOLD ? "floor" : trend;
 }
 
+// 경쟁 구간 — 2차 LLM이 후보끼리 상대 비교로 "포화"를 판정해 같은 건수도 날마다 다르게 읽던 걸 막는다.
+// ponytail: 출발값(2026-09-28). source_enriched 로그의 total 분포와 실제 노출 결과를 보고 조정한다.
+export const COMPETITION_LOW = 500;
+export const COMPETITION_HIGH = 5000;
+
+export function competitionLevel(total: number): "낮음" | "보통" | "높음" {
+  return total < COMPETITION_LOW ? "낮음" : total <= COMPETITION_HIGH ? "보통" : "높음";
+}
+
 const TREND_DAYS = 30;
 const GROUP_LIMIT = 5; // 검색어트렌드 API 한 요청당 keywordGroups 최대 개수
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
