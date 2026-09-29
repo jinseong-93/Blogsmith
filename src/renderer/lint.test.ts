@@ -1,7 +1,7 @@
 // 원고 검수 self-check. 실행: npm test
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { findMediaInBody, findMissingCardNumbers } from './lint.ts'
+import { findMediaInBody, findMissingCardNumbers, findSectionsWithoutBold } from './lint.ts'
 import type { Cards } from '../db.ts'
 
 test('본문 매체명 감지 — 하단 "출처:" 줄은 제외, 중복 제거', () => {
@@ -66,4 +66,10 @@ test('태그 줄(#단어 나열)의 매체명은 경고하지 않음 — 본문 
   assert.deepEqual(findMediaInBody(tagOnly, ['동아일보']), [])
   const inBody = '동아일보 보도에 따르면 줄었어요.\n\n출처: 동아일보 외\n#20대취업'
   assert.deepEqual(findMediaInBody(inBody, ['동아일보']), ['동아일보'])
+})
+
+test('볼드 없는 섹션 — 소제목 이름을 돌려준다, 도입(첫 소제목 앞)은 검사하지 않음', () => {
+  const article = '도입이에요.\n\n## 🔍 결론부터\n\n**1조원**을 넘었어요.\n\n## 환급률은 왜 낮나\n\n26.3%예요.\n\n## 요약\n\n확인하세요.\n\n출처: 동아일보 외'
+  assert.deepEqual(findSectionsWithoutBold(article), ['환급률은 왜 낮나', '요약'])
+  assert.deepEqual(findSectionsWithoutBold('## 가\n\n**굵게**'), [])
 })

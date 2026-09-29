@@ -115,6 +115,12 @@ test('🔍 결론부터 — 제목은 박스 밖 소제목, 본문만 인용 블
   assert.equal((html.match(QUOTE_RE) ?? []).length, 1)
 })
 
+test('결론부터 — 빈 줄로 나뉜 문장은 박스 안에서도 빈 줄로 띄운다(한 문단 안 줄바꿈은 <br> 한 번)', () => {
+  const html = renderToHtml('## 🔍 결론부터\n\n피해액이 **1조원**을 넘었어요.\n\n손 의원 분석이에요.\n\n## 본문\n\n내용.')
+  assert.match(html, /1조원<\/b>을 넘었어요\.<br><br>손 의원 분석이에요\.<\/span>/)
+  assert.equal((html.match(QUOTE_RE) ?? []).length, 1)
+})
+
 test('인용은 결론부터 포함 전체 2곳까지 — 초과분은 일반 문단 (스펙 §3.1)', () => {
   const md = '## 🔍 결론부터\n\n핵심 답\n\n## 본문\n\n문단 하나\n\n> 인용 A\n\n문단 둘\n\n> 인용 B'
   const html = renderToHtml(md)
@@ -187,7 +193,7 @@ test('결론부터 중간의 이미지 자리표시자는 결론 인용 박스 �
     '## 🔍 결론부터\n\n20대 취업자가 줄었어요.\n\n[이미지: 데이터카드]\n\n외환위기 이후 최대 폭이에요.\n\n## 반응\n\n문단이에요.\n\n> 교수 발언'
   const html = renderToHtml(md)
   assert.equal((html.match(QUOTE_RE) ?? []).length, 2)
-  assert.match(html, /<p style="[^"]*border-left[^"]*"><span[^>]*>20대 취업자가 줄었어요\.<br>외환위기 이후 최대 폭이에요\.<\/span><\/p>/)
+  assert.match(html, /<p style="[^"]*border-left[^"]*"><span[^>]*>20대 취업자가 줄었어요\.<br><br>외환위기 이후 최대 폭이에요\.<\/span><\/p>/)
   assert.ok(html.indexOf('📷') > html.indexOf('외환위기'), '자리표시자가 결론 인용 박스 뒤에 있어야 함')
   assert.ok(html.indexOf('📷') < html.indexOf('반응'), '자리표시자는 다음 소제목보다 앞')
   assert.match(html, /<p style="[^"]*border-left[^"]*"><span[^>]*>교수 발언<\/span><\/p>/)

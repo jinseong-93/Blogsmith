@@ -318,3 +318,11 @@
       배경: 보이스피싱 원고 out 8,000(상한) → 카드 JSON 잘림, 원고만 저장.
   - [x] `MAX_TOKENS` 8000 → 16000, `stop_reason: max_tokens` 경고
   - [x] test·lint·build → 커밋 → PR 병합 → `supabase functions deploy generate`
+
+- [x] 가독성 개선 3종 (2026-09-29)
+      배경: 보이스피싱 원고 "텍스트가 따닥따닥". 원문 확인 결과 볼드 누락 2섹션, 결론 박스 <br> 한 번, 행동 조언 문장 속.
+  - [x] 결론부터 박스 문단 사이 <br><br> + 테스트
+  - [x] 볼드 없는 섹션 경고(`findSectionsWithoutBold`) + 실제 원고로 확인
+  - [x] 프롬프트 v0.12(행동 번호 목록·결론 한 문장 한 사실) + 스펙 + 테스트
+  - [x] test·lint·build → 커밋 3개 → PR 병합 → `supabase functions deploy generate`
+  - [ ] 네이버 에디터에 붙여넣어 결론 박스 <br><br> 여백이 살아남는지 확인(사용자)
