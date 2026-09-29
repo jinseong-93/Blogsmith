@@ -326,3 +326,11 @@
   - [x] 프롬프트 v0.12(행동 번호 목록·결론 한 문장 한 사실) + 스펙 + 테스트
   - [x] test·lint·build → 커밋 3개 → PR 병합 → `supabase functions deploy generate`
   - [ ] 네이버 에디터에 붙여넣어 결론 박스 <br><br> 여백이 살아남는지 확인(사용자)
+
+- [x] 카드·프롬프트 후속 수정 (2026-09-29)
+      배경: 농업경영주 원고 — 썸네일 마크 빈칸(네이버 붙여넣기), bignumber 카드 빈 제목, 요약·목록 섹션 볼드 누락.
+  - [x] Mark SVG `position:relative`(html2canvas 배경 덮어쓰기 우회) — 최소 재현 + 실제 캡처 경로 확인
+  - [x] `data.title` 비면 썸네일 제목으로 + 테스트
+  - [x] 프롬프트 v0.13(요약·목록 볼드, 스키마 title) + 스펙 + 테스트
+  - [x] test·lint·build → 커밋 3개 → PR 병합 → `supabase functions deploy generate`
+  - [ ] 다음 원고에서 마크·카드 제목·볼드 경고 재확인(사용자)
