@@ -73,6 +73,7 @@ type GenerateResult = {
   usage: Usage
   cards: Cards | null
   category: string | null
+  stop_reason?: string // 'max_tokens'면 출력 상한에서 잘린 것 — 맨 끝 카드 JSON부터 사라진다
 }
 
 // [입력 $/1M, 출력 $/1M]. 모르는 모델은 Sonnet 기준으로 추정.
@@ -199,6 +200,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
 
   const mediaInBody = result ? findMediaInBody(result.article, media) : []
   const missingCardNumbers = result ? findMissingCardNumbers(result.article, result.cards) : []
+  const truncated = result?.stop_reason === 'max_tokens'
 
   // "이 설정으로 새로"(F) — 저장 원고 열람에서 넘어온 시드값을 한 번만 채워 넣는다.
   useEffect(() => {
@@ -424,7 +426,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
   const done = { k: !!keyword.trim(), u: !!url.trim(), t: !!title.trim(), r: !!result }
   const step = viewStep
   const refCount = [ref1, ref2].filter((r) => r.trim()).length
-  const warnCount = mediaInBody.length + missingCardNumbers.length
+  const warnCount = mediaInBody.length + missingCardNumbers.length + (truncated ? 1 : 0)
 
   return (
     <main className="writer">
@@ -632,6 +634,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
           {warnCount > 0 && (
             <div className="brief-warn">
               <div className="brief-warn-title">붙여넣기 전 확인 {warnCount}</div>
+              {truncated && <p>출력 한도에서 잘렸어요. 끝부분(카드·카테고리)이 빠졌을 수 있으니 다시 생성하세요.</p>}
               {mediaInBody.length > 0 && (
                 <p>본문에 매체명이 남아 있어요: {mediaInBody.join(', ')}</p>
               )}

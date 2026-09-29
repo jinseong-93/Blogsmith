@@ -14,7 +14,9 @@ import { splitCards } from "../_shared/cards.ts";
 import { extractCategory } from "../_shared/category.ts";
 
 const MODEL = "claude-sonnet-5";
-const MAX_TOKENS = 8000;
+// sonnet-5는 thinking 미지정 시 적응형 사고가 기본으로 켜지고, 사고 토큰도 이 상한에 포함된다(화면엔 안 보임).
+// 8000이면 사고+원고로 다 써서 맨 끝 카드 JSON이 잘렸다(2026-09-29, out 8,000 → 카드 없음). 비스트리밍 권장치 16000.
+const MAX_TOKENS = 16000;
 
 const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
 
