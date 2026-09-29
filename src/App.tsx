@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import './App.css'
-import { findMediaInBody, findMissingCardNumbers } from './renderer/lint.ts'
+import { findMediaInBody, findMissingCardNumbers, findSectionsWithoutBold } from './renderer/lint.ts'
 import { supabase } from './supabase.ts'
 import { getProfile, listArticles, saveArticle, type Article, type ArticleSummary, type Cards } from './db.ts'
 import { INTENTS, intentLabel } from './intents.ts'
@@ -201,6 +201,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
   const mediaInBody = result ? findMediaInBody(result.article, media) : []
   const missingCardNumbers = result ? findMissingCardNumbers(result.article, result.cards) : []
   const truncated = result?.stop_reason === 'max_tokens'
+  const noBoldSections = result ? findSectionsWithoutBold(result.article) : []
 
   // "이 설정으로 새로"(F) — 저장 원고 열람에서 넘어온 시드값을 한 번만 채워 넣는다.
   useEffect(() => {
@@ -426,7 +427,8 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
   const done = { k: !!keyword.trim(), u: !!url.trim(), t: !!title.trim(), r: !!result }
   const step = viewStep
   const refCount = [ref1, ref2].filter((r) => r.trim()).length
-  const warnCount = mediaInBody.length + missingCardNumbers.length + (truncated ? 1 : 0)
+  const warnCount =
+    mediaInBody.length + missingCardNumbers.length + noBoldSections.length + (truncated ? 1 : 0)
 
   return (
     <main className="writer">
@@ -637,6 +639,9 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
               {truncated && <p>출력 한도에서 잘렸어요. 끝부분(카드·카테고리)이 빠졌을 수 있으니 다시 생성하세요.</p>}
               {mediaInBody.length > 0 && (
                 <p>본문에 매체명이 남아 있어요: {mediaInBody.join(', ')}</p>
+              )}
+              {noBoldSections.length > 0 && (
+                <p>볼드가 하나도 없는 섹션이에요: {noBoldSections.join(', ')}</p>
               )}
               {missingCardNumbers.length > 0 && (
                 <p>카드에만 있고 본문엔 없는 숫자예요: {missingCardNumbers.join(', ')}</p>

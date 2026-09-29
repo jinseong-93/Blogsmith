@@ -14,6 +14,20 @@ export function findMediaInBody(article: string, media: string[]): string[] {
   return [...new Set(media)].filter((m) => m && body.includes(m))
 }
 
+// 볼드(**…**)가 하나도 없는 섹션의 소제목 — 프롬프트 "섹션당 볼드 최소 1개"를 LLM이 가끔 어겨서 코드로 확인한다.
+// 첫 소제목 앞(도입)은 섹션이 아니라 제외. 마지막 섹션은 출처·태그 줄까지 포함하지만 거기엔 볼드가 없어 영향 없다.
+export function findSectionsWithoutBold(article: string): string[] {
+  return article
+    .split(/^##\s+/m)
+    .slice(1)
+    .map((s) => {
+      const nl = s.indexOf('\n')
+      return nl === -1 ? { head: s.trim(), body: '' } : { head: s.slice(0, nl).trim(), body: s.slice(nl) }
+    })
+    .filter((s) => !/\*\*[^*\n]+\*\*/.test(s.body))
+    .map((s) => s.head)
+}
+
 // 카드에만 있고 본문엔 없는 숫자 — 카드가 본문에 없는 수치를 지어내지 않았는지 확인 (카드 이미지 스펙 §3.6).
 // "11" vs "11만원"처럼 표기가 갈릴 수 있어 숫자 토큰만 뽑아 부분 포함 여부로 느슨하게 비교한다.
 function numberTokens(s: string | undefined): string[] {
