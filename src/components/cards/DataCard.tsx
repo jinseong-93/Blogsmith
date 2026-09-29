@@ -3,21 +3,21 @@
 import type { ReactNode } from 'react'
 import type { CardData, CardRow, CardValue } from '../../db.ts'
 
-const INK = '#16324f'
-const LINE = '#1a3d5c'
-const AMBER = '#f5b301'
+export const INK = '#16324f'
+export const LINE = '#1a3d5c'
+export const AMBER = '#f5b301'
 const AMBER_SOFT = '#ffd873'
-const PAPER = '#f6f9fc'
+export const PAPER = '#f6f9fc'
 const TRACK = '#dbe4ee'
-const MUTED = '#6b7d90'
-const FONT = "'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕', sans-serif"
+export const MUTED = '#6b7d90'
+export const FONT = "'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕', sans-serif"
 const CONTENT_W = 648 // 760 - 좌우 패딩 56×2
 
 // 글자 폭을 em 단위로 어림(영숫자·기호 0.6, 한글 1). 긴 숫자가 카드 폭을 넘지 않게 폰트를 줄이는 데 쓴다.
 // ponytail: 글자 수 어림 — 실제 글꼴 폭과 조금 다를 수 있다. 넘치는 사례가 나오면 계수부터 조정.
 const em = (s = '') => [...s].reduce((w, c) => w + (c.charCodeAt(0) < 128 ? 0.6 : 1), 0)
 
-function Mark() {
+export function Mark() {
   return (
     <svg width="44" height="44" viewBox="0 0 48 48" fill="none" style={{ flex: 'none', marginTop: 2 }}>
       <path
