@@ -313,3 +313,8 @@
   - [x] 카드 스펙 문서, DEVLOG → test·lint·build → 커밋 → PR
   - [x] PR #40 병합 → `supabase functions deploy generate`
   - [x] 썸네일 톤 통일(남색·노랑·마크) → PR 병합(Vercel 자동 배포)
+
+- [x] generate 출력 잘림 수정 (2026-09-29)
+      배경: 보이스피싱 원고 out 8,000(상한) → 카드 JSON 잘림, 원고만 저장.
+  - [x] `MAX_TOKENS` 8000 → 16000, `stop_reason: max_tokens` 경고
+  - [x] test·lint·build → 커밋 → PR 병합 → `supabase functions deploy generate`
