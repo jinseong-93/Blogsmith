@@ -126,3 +126,11 @@ test("필수 필드 누락·모르는 type → data null", () => {
   assert.equal(splitCards(withData({ type: "change", title: "x", before: { amount: "1" } })).cards?.data, null);
   assert.equal(splitCards(withData({ type: "timeline", title: "x", steps: [{ label: "a" }] })).cards?.data, null);
 });
+
+test("data.title이 비면 썸네일 제목(줄바꿈은 공백)으로 채운다", () => {
+  const raw = `${ARTICLE_ONLY}\n\n\`\`\`json\n${JSON.stringify({
+    thumb: { category: "x", title: "농업경영주 고용보험\n가입 대상은?" },
+    data: { type: "bignumber", title: "", hero: "0.007", unit: "%" },
+  })}\n\`\`\``;
+  assert.equal(splitCards(raw).cards?.data?.title, "농업경영주 고용보험 가입 대상은?");
+});
