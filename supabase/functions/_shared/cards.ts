@@ -111,6 +111,9 @@ function parseCards(jsonText: string): Cards | null {
   const thumb = (obj.thumb ?? {}) as Record<string, unknown>;
   const title = str(thumb.title);
   if (!title) return null; // thumb.title 최소 검증(스펙 §3.4 생성 함수 최소 검증과 동일)
+  const data = normalizeData(obj.data);
+  // LLM이 data.title을 비우는 경우가 있다(2026-09-29 bignumber) — 제목 없는 카드 대신 썸네일 제목을 한 줄로 쓴다.
+  if (data && !data.title.trim()) data.title = title.replace(/\s*\n\s*/g, " ");
   return {
     thumb: {
       category: String(thumb.category ?? ""),
@@ -119,7 +122,7 @@ function parseCards(jsonText: string): Cards | null {
       sub: str(thumb.sub),
       caption: str(thumb.caption),
     },
-    data: normalizeData(obj.data),
+    data,
   };
 }
 

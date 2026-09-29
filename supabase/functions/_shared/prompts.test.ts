@@ -113,6 +113,12 @@ test("가독성 v0.12 — 행동 목록은 번호 목록, 결론부터는 한 �
   assert.ok(sys.includes("결론부터가 3줄을 넘나?"));
 });
 
+test("v0.13 — 요약·번호 목록 섹션도 볼드 + 카드 type별 스키마에 title 명시", () => {
+  const sys = buildSystemPrompt("howto");
+  assert.ok(sys.includes("요약·번호 목록 섹션도 예외가 아니다"));
+  assert.equal(sys.match(/"title":"카드 제목"/g)?.length, 3);
+});
+
 test("숫자 표기 통일 v0.11 — 콤마·한글 단위 혼용 금지 규칙 + self-check 짝이 공통부에 있다", () => {
   const sys = buildSystemPrompt("howto");
   assert.ok(sys.includes("1,000 이상인 숫자는 항상 천 단위 콤마를 넣는다"));
