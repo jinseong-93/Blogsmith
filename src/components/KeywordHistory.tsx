@@ -6,6 +6,14 @@ type Version = { v: string; date: string; title: string; points: string[] }
 // 최신이 위. 원문 근거는 DEVLOG.md의 같은 날짜 항목.
 const VERSIONS: Version[] = [
   {
+    v: 'v10',
+    date: '2026-09-29',
+    title: '카테고리 배정 판정 기준',
+    points: [
+      '특정 반례 대신 "카테고리 이름만 보고 들어온 독자가 어색해하지 않을 때만 배정"으로 판정',
+    ],
+  },
+  {
     v: 'v9',
     date: '2026-09-28',
     title: '재선정 정합성 — 바닥 제외·경쟁 구간·등급 순 정렬',

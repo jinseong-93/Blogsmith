@@ -289,3 +289,8 @@
   - [x] `KeywordHistory.tsx` — 버전 데이터(v1~v9) + 페이지, topbar "추천 방식 이력" 연결
   - [x] test·lint·build
   - [ ] 로그인 상태에서 화면 육안 확인(로컬은 미로그인이라 미확인) → PR 병합(Vercel 자동 배포)
+
+- [ ] 키워드 추천 카테고리 배정 판정 기준 (2026-09-29)
+      배경: 반례 도입 후에도 아시안게임 양궁 → 생활·교통 억지 배정 재발.
+  - [x] 1차 프롬프트 반례 2개 → 판정 문장, 스펙 v0.5, 이력 화면 v10
+  - [ ] test·lint·build → 커밋 → PR 병합 → `supabase functions deploy source`
