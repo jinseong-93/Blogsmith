@@ -86,3 +86,43 @@ test("JSON 블록이 아예 없으면 cards null + 데이터카드 자리표시�
   assert.ok(article.startsWith("[이미지: 썸네일]"));
   assert.ok(article.endsWith("출처: 동아일보 외"));
 });
+
+// data 하나만 바꿔 끼운 원고+카드 원문
+const withData = (data: unknown) =>
+  `${ARTICLE_ONLY}\n\n\`\`\`json\n${JSON.stringify({ thumb: { category: "x", title: "t" }, data })}\n\`\`\``;
+
+test("type 없음 + rows → ranking(예전 계약 호환)", () => {
+  const { cards } = splitCards(WITH_DATA);
+  assert.equal(cards?.data?.type, "ranking");
+});
+
+test("bignumber — hero·subs 파싱, subs는 3개까지", () => {
+  const { cards } = splitCards(
+    withData({ type: "bignumber", title: "인상", hero: "7.8", unit: "%", heroLabel: "평균", subs: ["a", "b", "c", "d"] }),
+  );
+  assert.equal(cards?.data?.type, "bignumber");
+  if (cards?.data?.type !== "bignumber") return;
+  assert.equal(cards.data.hero, "7.8");
+  assert.deepEqual(cards.data.subs, ["a", "b", "c"]);
+});
+
+test("change — before·after·diff 파싱", () => {
+  const { cards } = splitCards(
+    withData({
+      type: "change",
+      title: "은행 개점",
+      before: { label: "지금", amount: "9:00" },
+      after: { label: "2027년 4월부터", amount: "9:30" },
+      diff: "30분 늦게",
+    }),
+  );
+  if (cards?.data?.type !== "change") return assert.fail("change 아님");
+  assert.equal(cards.data.after.amount, "9:30");
+  assert.equal(cards.data.diff, "30분 늦게");
+});
+
+test("필수 필드 누락·모르는 type → data null", () => {
+  assert.equal(splitCards(withData({ type: "bignumber", title: "x" })).cards?.data, null);
+  assert.equal(splitCards(withData({ type: "change", title: "x", before: { amount: "1" } })).cards?.data, null);
+  assert.equal(splitCards(withData({ type: "timeline", title: "x", steps: [{ label: "a" }] })).cards?.data, null);
+});

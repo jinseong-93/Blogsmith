@@ -38,6 +38,25 @@ test('카드 숫자 대조 — "11" vs "11만원" 같은 표기 차이는 부분
   assert.deepEqual(findMissingCardNumbers('11만원, 2380원, 15건 모두 본문에 있다.', cards), [])
 })
 
+test('카드 숫자 대조 — bignumber·change 카드의 숫자도 검사', () => {
+  const big: Cards = {
+    thumb: { category: 'x', title: 't' },
+    data: { type: 'bignumber', title: 'b', hero: '7.8', unit: '%', subs: ['25개 브랜드'] },
+  }
+  assert.deepEqual(findMissingCardNumbers('평균 7.8% 올라요.', big), ['25'])
+  const change: Cards = {
+    thumb: { category: 'x', title: 't' },
+    data: {
+      type: 'change',
+      title: 'c',
+      before: { label: '지금', amount: '9시' },
+      after: { label: '내년 4월', amount: '9시 30분' },
+    },
+  }
+  assert.deepEqual(findMissingCardNumbers('9시에서 9시 30분으로 늦춰요.', change), [])
+  assert.deepEqual(findMissingCardNumbers('9시에 열어요.', change), ['30'])
+})
+
 test('cards가 null이면 경고 없음', () => {
   assert.deepEqual(findMissingCardNumbers('아무 본문', null), [])
 })
