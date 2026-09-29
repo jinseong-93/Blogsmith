@@ -19,7 +19,9 @@ const em = (s = '') => [...s].reduce((w, c) => w + (c.charCodeAt(0) < 128 ? 0.6 
 
 export function Mark() {
   return (
-    <svg width="44" height="44" viewBox="0 0 48 48" fill="none" style={{ flex: 'none', marginTop: 2 }}>
+    // position:relative — 배경 있는 부모(썸네일 카테고리 알약) 안에서 html2canvas가 배경을 SVG 위에 덮어 그려
+    // 캡처 PNG에서 마크가 사라졌다(2026-09-29 실측). relative로 올리면 배경 뒤에 그려진다.
+    <svg width="44" height="44" viewBox="0 0 48 48" fill="none" style={{ flex: 'none', marginTop: 2, position: 'relative' }}>
       <path
         d="M24 7c9 0 16 5.6 16 13.3 0 7.6-7 13.2-16 13.2-1.6 0-3.2-.2-4.6-.5l-7 4.4 1.7-6.6C10.2 28.4 8 24.7 8 20.3 8 12.6 15 7 24 7Z"
         stroke={LINE}
