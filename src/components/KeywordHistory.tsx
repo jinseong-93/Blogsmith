@@ -6,6 +6,15 @@ type Version = { v: string; date: string; title: string; points: string[] }
 // 최신이 위. 원문 근거는 DEVLOG.md의 같은 날짜 항목.
 const VERSIONS: Version[] = [
   {
+    v: 'v11',
+    date: '2026-09-29',
+    title: '뉴스 출처에 경제·사회·건강 섹션 추가',
+    points: [
+      '종합 피드(언론사당 20건)는 1~3시간치라 전날 기사가 빠졌음 → 종합 10건 + 섹션 피드 15건씩',
+      '동아·경향·매경 경제, 동아·경향 사회, 동아 건강 추가(합계 최대 120건, 같은 기사는 하나로)',
+    ],
+  },
+  {
     v: 'v10',
     date: '2026-09-29',
     title: '카테고리 배정 판정 기준',

@@ -294,3 +294,10 @@
       배경: 반례 도입 후에도 아시안게임 양궁 → 생활·교통 억지 배정 재발.
   - [x] 1차 프롬프트 반례 2개 → 판정 문장, 스펙 v0.5, 이력 화면 v10
   - [ ] test·lint·build → 커밋 → PR 병합 → `supabase functions deploy source`
+
+- [ ] 키워드 추천 뉴스 출처 섹션 피드 추가 (2026-09-29)
+      배경: 종합 피드 20건은 아침 기준 1~3시간치 → 전날 저녁 은행 9시 30분 개점 기사 누락.
+  - [x] `FEEDS` 종합 10건 + 경제·사회·건강 섹션 15건, 피드별 limit, URL·언론사명 중복 제거
+  - [x] 스펙 v0.6, architecture.md, 이력 화면 v11
+  - [ ] test·lint·build → 커밋 → PR 병합(#37 뒤) → `supabase functions deploy source`
+  - [ ] 추천 몇 번 돌려 120건 입력에서 품질 확인 → 나쁘면 limit 축소
