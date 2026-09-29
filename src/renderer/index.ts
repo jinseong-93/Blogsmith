@@ -145,7 +145,8 @@ function wrapConclusion(blocks: Block[]): Block[] {
     }
     if (inConclusion && (b.t === 'p' || b.t === 'quote')) {
       const last = res[res.length - 1]
-      if (last?.t === 'quote') last.lines.push(...b.lines)
+      // 문단 경계는 빈 줄('')로 남긴다 — 렌더링에서 <br><br>이 돼 박스 안 문장이 벽처럼 붙지 않는다(2026-09-29).
+      if (last?.t === 'quote') last.lines.push('', ...b.lines)
       else res.push({ t: 'quote', lines: [...b.lines] })
       continue
     }
