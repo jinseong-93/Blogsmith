@@ -166,7 +166,7 @@ function buildCardGuide(intent: IntentType): string {
   return `[이미지 자리표시자] (위치는 항상 고정, 원고 성격에 따라 바꾸지 않는다)
 - 원고 맨 첫 줄에 [이미지: 썸네일]을 단독 줄로 둔다. 공감 질문 도입보다도 앞이다.
 - 핵심 숫자를 처음 제시하는 문단(보통 🔍 결론부터) 바로 뒤에 [이미지: 데이터카드]를 단독 줄로 둔다.
-  단, 카드로 그릴 만한 비교 수치가 없으면(아래 data:null 조건과 동일) 이 줄 자체를 넣지 않는다.
+  단, 카드로 그릴 수치가 없으면(아래 data:null 조건과 동일) 이 줄 자체를 넣지 않는다.
 - 두 자리표시자 모두 다른 텍스트와 한 줄에 섞지 않는다.
 
 [카드 데이터 — 원고 뒤에 이어서 출력]
@@ -175,10 +175,23 @@ function buildCardGuide(intent: IntentType): string {
   이 블록은 원고 밖 부록이라 "원고 밖 메모·주석 금지" 규칙과 무관하다(이 블록만 예외).
 - 스키마:
   {"thumb":{"category":"${category}","title":"...(\\n으로 줄바꿈 가능)","amount":"핵심 수치 한 줄(없으면 생략)","sub":"...","caption":"오늘 이슈, 쉽게 정리"},
-   "data":{"title":"...","subtitle":"...","rows":[{"name":"...","count":"...","amount":"...","unit":"...","value":숫자}],"note":"...","source":"출처: {매체명} 외"} 또는 null}
+   "data": 아래 3종 중 하나 또는 null}
 - thumb.category는 "${category}"를 그대로 쓴다(바꾸지 않는다).
-- 카드에 쓰는 모든 숫자·문구는 본문에 이미 쓴 값만. 본문에 없는 수치를 카드에서 새로 만들지 않는다.
-- 비교할 만한 구체 수치가 없으면 "data": null. rows는 2~5개, value는 막대 길이 계산용 숫자(비교 의미 없으면 생략).`;
+- data는 공통으로 "title", "subtitle"(선택), "note"(선택, 한 줄 보충), "source":"출처: {매체명} 외"를 갖고,
+  "type"에 따라 나머지 필드가 다르다. 데이터 모양에 맞는 type 하나를 고른다.
+  · ranking — 3개 이상 항목의 크기·순위 비교:
+    "type":"ranking","rows":[{"name":"...","amount":"...","unit":"...","value":숫자}] (rows 2~5개,
+    value는 막대 길이 계산용 숫자, 비교 의미 없으면 생략)
+  · bignumber — 핵심이 수치 하나:
+    "type":"bignumber","hero":"7.8","unit":"%","heroLabel":"숫자 설명 한 줄","subs":["보충 한 줄", ...] (subs 0~3개)
+  · change — 한 값이 전→후로 바뀜(가격 인상·금리 변경·시간 변경):
+    "type":"change","before":{"label":"지금","amount":"...","unit":"..."},"after":{"label":"언제부터","amount":"...","unit":"..."},"diff":"변화 한 줄(예: 200원 올라요)"
+- 두 값 비교는 ranking이 아니라 change다(같은 대상의 전·후일 때). 서로 다른 두 대상 비교면 ranking.
+- 시간순 일정·절차(신청 단계, 접수 기간)는 카드로 만들지 않고 본문 표로 쓴다.
+- hero와 amount는 짧게(6자 안팎). 큰 수는 본문에서부터 "1,036,000원"이 아니라 "103만 원"처럼 짧게 쓴다.
+- 카드에 쓰는 모든 숫자·문구는 본문에 이미 쓴 값을 본문 표기 그대로. 본문에 없는 수치를 카드에서 새로
+  만들지 않는다(본문이 "9시 30분"이면 카드도 "9시 30분", "9:30"으로 바꾸지 않는다).
+- 셋 다 안 맞거나 카드로 그릴 검증된 수치가 없으면 "data": null (썸네일만).`;
 }
 
 export function buildSystemPrompt(intent: IntentType): string {

@@ -9,13 +9,18 @@ export type CardRow = {
   value?: number;
 };
 
-export type CardData = {
-  title: string;
-  subtitle?: string;
-  rows: CardRow[];
-  note?: string;
-  source?: string;
-};
+// change 카드의 전·후 한 칸.
+export type CardValue = { label: string; amount: string; unit?: string };
+
+type CardBase = { title: string; subtitle?: string; note?: string; source?: string };
+
+// type별 데이터 카드(2026-09-29 3종화). ranking = 항목 비교 막대, bignumber = 핵심 수치 하나,
+// change = 전→후. type 없는 예전 저장분은 ranking으로 읽는다.
+export type CardData = CardBase & (
+  | { type: "ranking"; rows: CardRow[] }
+  | { type: "bignumber"; hero: string; unit?: string; heroLabel?: string; subs: string[] }
+  | { type: "change"; before: CardValue; after: CardValue; diff?: string }
+);
 
 export type CardThumb = {
   category: string;
@@ -39,9 +44,46 @@ function str(v: unknown): string | undefined {
   return typeof v === "string" && v.trim() ? v : undefined;
 }
 
+function normalizeValue(v: unknown): CardValue | null {
+  const o = (v ?? {}) as Record<string, unknown>;
+  const amount = str(o.amount);
+  return amount ? { label: String(o.label ?? ""), amount, unit: str(o.unit) } : null;
+}
+
+// type별 필수 필드가 없거나 모르는 type(timeline 등)이면 null — 반쪽 카드보다 안 그리는 게 낫다.
 function normalizeData(d: unknown): CardData | null {
   if (!d || typeof d !== "object") return null;
   const obj = d as Record<string, unknown>;
+  const base: CardBase = {
+    title: String(obj.title ?? ""),
+    subtitle: str(obj.subtitle),
+    note: str(obj.note),
+    source: str(obj.source),
+  };
+  const type = obj.type ?? "ranking"; // LLM이 type을 빼먹고 rows만 주면 예전 계약대로 ranking
+
+  if (type === "bignumber") {
+    const hero = str(obj.hero);
+    if (!hero) return null;
+    const subs = Array.isArray(obj.subs) ? obj.subs.map(str).filter((s): s is string => !!s) : [];
+    return {
+      ...base,
+      type,
+      hero,
+      unit: str(obj.unit),
+      heroLabel: str(obj.heroLabel),
+      subs: subs.slice(0, 3),
+    };
+  }
+
+  if (type === "change") {
+    const before = normalizeValue(obj.before);
+    const after = normalizeValue(obj.after);
+    if (!before || !after) return null;
+    return { ...base, type, before, after, diff: str(obj.diff) };
+  }
+
+  if (type !== "ranking") return null;
   const rawRows = Array.isArray(obj.rows) ? obj.rows : [];
   if (rawRows.length === 0) return null;
   const rows: CardRow[] = rawRows.slice(0, 5).map((r) => {
@@ -54,13 +96,7 @@ function normalizeData(d: unknown): CardData | null {
       value: typeof row.value === "number" ? row.value : undefined,
     };
   });
-  return {
-    title: String(obj.title ?? ""),
-    subtitle: str(obj.subtitle),
-    rows,
-    note: str(obj.note),
-    source: str(obj.source),
-  };
+  return { ...base, type, rows };
 }
 
 function parseCards(jsonText: string): Cards | null {

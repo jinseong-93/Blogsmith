@@ -20,12 +20,16 @@ function numberTokens(s: string | undefined): string[] {
   return s?.match(/\d[\d,.]*/g) ?? []
 }
 
+function dataCardTexts(data: Cards['data']): (string | undefined)[] {
+  if (!data) return []
+  if (data.type === 'bignumber') return [data.hero, data.heroLabel, ...data.subs]
+  if (data.type === 'change') return [data.before.amount, data.after.amount, data.diff]
+  return data.rows.flatMap((r) => [r.amount, r.count, r.value?.toString()])
+}
+
 export function findMissingCardNumbers(article: string, cards: Cards | null): string[] {
   if (!cards) return []
-  const values = [
-    cards.thumb.amount,
-    ...(cards.data?.rows.flatMap((r) => [r.amount, r.count, r.value?.toString()]) ?? []),
-  ]
+  const values = [cards.thumb.amount, ...dataCardTexts(cards.data)]
   const tokens = [...new Set(values.flatMap(numberTokens))]
   return tokens.filter((t) => !article.includes(t))
 }

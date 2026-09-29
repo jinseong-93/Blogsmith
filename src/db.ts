@@ -6,7 +6,13 @@ export type Profile = { id: string; nickname: string }
 // 카드 이미지 데이터 — `_shared/cards.ts`와 동일한 계약(카드 이미지 스펙 §2). 프론트는 Deno 함수 코드를
 // import할 수 없어 타입만 미러링한다.
 export type CardRow = { name: string; count?: string; amount?: string; unit?: string; value?: number }
-export type CardData = { title: string; subtitle?: string; rows: CardRow[]; note?: string; source?: string }
+export type CardValue = { label: string; amount: string; unit?: string }
+// ranking의 type이 optional인 건 type 필드가 생기기 전(2026-09-29 이전) 저장분 호환 — 없으면 ranking.
+export type CardData = { title: string; subtitle?: string; note?: string; source?: string } & (
+  | { type?: 'ranking'; rows: CardRow[] }
+  | { type: 'bignumber'; hero: string; unit?: string; heroLabel?: string; subs: string[] }
+  | { type: 'change'; before: CardValue; after: CardValue; diff?: string }
+)
 export type CardThumb = { category: string; title: string; amount?: string; sub?: string; caption?: string }
 export type Cards = { thumb: CardThumb; data: CardData | null }
 

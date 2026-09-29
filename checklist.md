@@ -290,14 +290,25 @@
   - [x] test·lint·build
   - [ ] 로그인 상태에서 화면 육안 확인(로컬은 미로그인이라 미확인) → PR 병합(Vercel 자동 배포)
 
-- [ ] 키워드 추천 카테고리 배정 판정 기준 (2026-09-29)
+- [x] 키워드 추천 카테고리 배정 판정 기준 (2026-09-29)
       배경: 반례 도입 후에도 아시안게임 양궁 → 생활·교통 억지 배정 재발.
   - [x] 1차 프롬프트 반례 2개 → 판정 문장, 스펙 v0.5, 이력 화면 v10
-  - [ ] test·lint·build → 커밋 → PR 병합 → `supabase functions deploy source`
+  - [x] test·lint·build → 커밋 → PR #37 병합 → `supabase functions deploy source`
 
 - [ ] 키워드 추천 뉴스 출처 섹션 피드 추가 (2026-09-29)
       배경: 종합 피드 20건은 아침 기준 1~3시간치 → 전날 저녁 은행 9시 30분 개점 기사 누락.
   - [x] `FEEDS` 종합 10건 + 경제·사회·건강 섹션 15건, 피드별 limit, URL·언론사명 중복 제거
   - [x] 스펙 v0.6, architecture.md, 이력 화면 v11
-  - [ ] test·lint·build → 커밋 → PR 병합(#37 뒤) → `supabase functions deploy source`
+  - [x] test·lint·build → 커밋 → PR #39 병합 → `supabase functions deploy source`
   - [ ] 추천 몇 번 돌려 120건 입력에서 품질 확인 → 나쁘면 limit 축소
+
+- [ ] 데이터 카드 3종 + 목업 디자인 (2026-09-29)
+      배경: 데이터 카드가 막대(ranking) 1종뿐. 사용자 목업(남색·노랑·아하 마크) 기준으로 3종화.
+  - [x] `_shared/cards.ts` type(ranking·bignumber·change)별 검증, type 없음 → ranking, 그 외 → null + 테스트
+  - [x] `db.ts` 타입 미러링(type 없는 예전 저장분 호환)
+  - [x] `buildCardGuide` 3종 스키마·선택 규칙(일정은 본문 표, 숫자 길이 제한)
+  - [x] 공통 헤더/푸터(마크·제목·노트·출처·워터마크) + Ranking·BigNumber·Change 컴포넌트, 길이별 폰트 축소
+  - [x] `lint.ts` 카드 숫자 검사 3종 대응 + 테스트
+  - [x] 브라우저 미리보기로 3종 + 긴 값 육안 확인
+  - [x] 카드 스펙 문서, DEVLOG → test·lint·build → 커밋 → PR
+  - [ ] 병합 후 `supabase functions deploy generate`
