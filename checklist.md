@@ -302,7 +302,7 @@
   - [x] test·lint·build → 커밋 → PR #39 병합 → `supabase functions deploy source`
   - [ ] 추천 몇 번 돌려 120건 입력에서 품질 확인 → 나쁘면 limit 축소
 
-- [ ] 데이터 카드 3종 + 목업 디자인 (2026-09-29)
+- [x] 데이터 카드 3종 + 목업 디자인 (2026-09-29)
       배경: 데이터 카드가 막대(ranking) 1종뿐. 사용자 목업(남색·노랑·아하 마크) 기준으로 3종화.
   - [x] `_shared/cards.ts` type(ranking·bignumber·change)별 검증, type 없음 → ranking, 그 외 → null + 테스트
   - [x] `db.ts` 타입 미러링(type 없는 예전 저장분 호환)
@@ -311,4 +311,5 @@
   - [x] `lint.ts` 카드 숫자 검사 3종 대응 + 테스트
   - [x] 브라우저 미리보기로 3종 + 긴 값 육안 확인
   - [x] 카드 스펙 문서, DEVLOG → test·lint·build → 커밋 → PR
-  - [ ] 병합 후 `supabase functions deploy generate`
+  - [x] PR #40 병합 → `supabase functions deploy generate`
+  - [x] 썸네일 톤 통일(남색·노랑·마크) → PR 병합(Vercel 자동 배포)
