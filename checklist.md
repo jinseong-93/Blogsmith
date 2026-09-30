@@ -349,3 +349,9 @@
   - [x] test·lint·build → 커밋 2개 → PR 병합 → `supabase functions deploy source related titles`
   - [ ] 배포 후 추천 1회 → 함수 로그 usage로 source 입력 토큰 감소 확인, 추천 품질 확인(사용자)
   - [ ] (보류) generate effort 비교 테스트 — 사용자 승인 대기, ~$0.7
+
+- [x] 카드 숫자 두 층 + generate 카테고리 억지 배정 (2026-09-30)
+      배경: 실손24 원고 — 카드 노트 "105,643곳"(본문 없음, 출처에만) 경고 누락, 실손보험 청구 → 지원금·혜택 억지 배정.
+  - [x] lint 핵심 수치(본문)·보조 문구(본문·출처) 분리 + 작성 화면 출처 대조 + 프롬프트·스펙 + 테스트
+  - [x] generate 카테고리 독자 기준 판정 + 형식 예시 중립화 + 자리표시자 값 버림 + 테스트
+  - [x] test·lint·build → 커밋 2개 → PR 병합 → `supabase functions deploy generate`

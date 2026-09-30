@@ -7,5 +7,6 @@ export function extractCategory(text: string): { article: string; category: stri
   if (!m) return { article: text.trim(), category: null };
   const category = m[1].trim();
   const article = text.replace(CATEGORY_LINE, "").replace(/\n{3,}/g, "\n\n").trim();
-  return { article, category: category || null };
+  // 형식 예시의 자리표시자("{위 목록 중 하나}")를 그대로 베낀 값은 버린다(2026-09-30 예시 중립화)
+  return { article, category: category && !/[{}]/.test(category) ? category : null };
 }
