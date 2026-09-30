@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { requireWriter } from "../_shared/access.ts";
+import { logUsage } from "../_shared/usage.ts";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 500;
@@ -86,6 +87,7 @@ Deno.serve(async (req) => {
       system: SYSTEM,
       messages: [{ role: "user", content: userText }],
     });
+    logUsage("titles", msg);
     const text = msg.content
       .filter((b): b is Anthropic.TextBlock => b.type === "text")
       .map((b) => b.text)
