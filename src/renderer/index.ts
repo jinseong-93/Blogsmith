@@ -20,9 +20,15 @@ const REF_TAG =
 // 원고 밖 메모 줄 — "Note: 참고 매체로 …" 같은 모델의 부연. 줄째 삭제 (콘텐츠 스펙 v0.6 3.6).
 const NOTE_LINE = /^[ \t]*(?:\*\*)?Note\s*[:：].*(?:\n|$)/gim
 
-// 근거 태그·메모 줄 제거 — html·plain 공통 전처리.
+// 연속된 해시태그 줄(2줄 이상) — 프롬프트는 "한 줄"인데 모델이 가끔 나눠 쓴다(2026-09-30). `## 소제목`은 # 뒤가 #라 제외.
+const TAG_LINES = /^(?:[ \t]*(?:#[^\s#]+[ \t]*)+(?:\n|$)){2,}/gm
+
+// 근거 태그·메모 줄 제거 + 태그 줄 한 줄로 — html·plain 공통 전처리.
 function clean(article: string): string {
-  return article.replace(REF_TAG, '').replace(NOTE_LINE, '')
+  return article
+    .replace(REF_TAG, '')
+    .replace(NOTE_LINE, '')
+    .replace(TAG_LINES, (m) => m.trim().split(/\s+/).join(' ') + (m.endsWith('\n') ? '\n' : ''))
 }
 
 function esc(s: string): string {

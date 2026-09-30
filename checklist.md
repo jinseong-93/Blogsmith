@@ -334,3 +334,10 @@
   - [x] 프롬프트 v0.13(요약·목록 볼드, 스키마 title) + 스펙 + 테스트
   - [x] test·lint·build → 커밋 3개 → PR 병합 → `supabase functions deploy generate`
   - [ ] 다음 원고에서 마크·카드 제목·볼드 경고 재확인(사용자)
+
+- [x] 태그·썸네일 라벨·FAQ 볼드 (2026-09-30)
+      배경: 마이홈차저 원고 — 태그 두 줄, 유료 구독에 "지원금·혜택" 라벨, FAQ·목록 섹션 볼드 누락.
+  - [x] 연속 태그 줄 한 줄로(규칙 엔진 전처리) + 테스트
+  - [x] `CARD_CATEGORY.howto` → "신청·이용 방법" + 콘텐츠 스펙 카드 스키마 정리
+  - [x] 프롬프트 v0.14 FAQ 질문 볼드 + 테스트
+  - [x] test·lint·build → 커밋 3개 → PR 병합 → `supabase functions deploy generate`

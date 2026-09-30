@@ -198,3 +198,10 @@ test('결론부터 중간의 이미지 자리표시자는 결론 인용 박스 �
   assert.ok(html.indexOf('📷') < html.indexOf('반응'), '자리표시자는 다음 소제목보다 앞')
   assert.match(html, /<p style="[^"]*border-left[^"]*"><span[^>]*>교수 발언<\/span><\/p>/)
 })
+
+test('연속된 태그 줄은 한 줄로 합친다 — 소제목(##)은 태그로 보지 않음', () => {
+  const md = '## 요약\n\n마무리예요.\n\n출처: 매일경제 외\n\n#현대자동차 #마이홈차저\n#EV충전구독료 #충전기설치비무료'
+  assert.ok(renderToPlain(md).endsWith('#현대자동차 #마이홈차저 #EV충전구독료 #충전기설치비무료'), renderToPlain(md))
+  assert.ok(renderToHtml(md).includes('#마이홈차저 #EV충전구독료'))
+  assert.equal(renderToPlain('#가 #나\n## 소제목\n#다'), '#가 #나\n소제목\n#다')
+})

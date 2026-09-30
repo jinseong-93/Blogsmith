@@ -119,6 +119,10 @@ test("v0.13 — 요약·번호 목록 섹션도 볼드 + 카드 type별 스키�
   assert.equal(sys.match(/"title":"카드 제목"/g)?.length, 3);
 });
 
+test("v0.14 — FAQ 질문 줄은 볼드", () => {
+  assert.ok(buildSystemPrompt("explain").includes('질문 줄은 "**Q. 질문**"처럼 통째로 볼드'));
+});
+
 test("숫자 표기 통일 v0.11 — 콤마·한글 단위 혼용 금지 규칙 + self-check 짝이 공통부에 있다", () => {
   const sys = buildSystemPrompt("howto");
   assert.ok(sys.includes("1,000 이상인 숫자는 항상 천 단위 콤마를 넣는다"));
