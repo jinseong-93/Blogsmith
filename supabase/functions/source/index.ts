@@ -4,6 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { checkSearchLimit } from "../_shared/access.ts";
+import { logUsage } from "../_shared/usage.ts";
 import {
   BLOG_CATEGORIES,
   DEFAULT_INTENT,
@@ -317,6 +318,7 @@ async function rank(
     system: RANK_SYSTEM,
     messages: [{ role: "user", content: listing }],
   });
+  logUsage("source.rank", msg);
   const text = msg.content
     .filter((b): b is Anthropic.TextBlock => b.type === "text")
     .map((b) => b.text)
@@ -390,6 +392,7 @@ Deno.serve(async (req) => {
       system: SYSTEM,
       messages: [{ role: "user", content: userText }],
     });
+    logUsage("source", msg);
     const text = msg.content
       .filter((b): b is Anthropic.TextBlock => b.type === "text")
       .map((b) => b.text)

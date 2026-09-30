@@ -2,6 +2,13 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-09-30 — source·related·titles Claude 사용량 로그
+
+무엇을: `_shared/usage.ts` `logUsage` — 각 Claude 호출 직후 `{event:"usage", fn, model, usage}` 한 줄을 함수 로그에 남김
+(source·source.rank·related(pause_turn 이어받기 포함)·titles). generate는 이미 DB `articles`에 저장돼 제외.
+왜: 토큰 절감 검토에서 generate만 실측이 있고 나머지는 추정뿐이었다. 뉴스 목록 다이어트 효과도 이걸로 잰다.
+트레이드오프: DB가 아니라 함수 로그라 보존 기간이 짧다(Supabase 로그 보존 한도). 집계가 자주 필요해지면 테이블로.
+
 ## 2026-09-30 — 생성 프롬프트 v0.14: FAQ 질문 줄은 볼드
 
 무엇을: 공통 뼈대 FAQ 항목에 "질문 줄은 **Q. 질문**처럼 통째로 볼드" + 테스트, 콘텐츠 스펙 v0.14.

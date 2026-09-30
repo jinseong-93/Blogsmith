@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { requireWriter } from "../_shared/access.ts";
+import { logUsage } from "../_shared/usage.ts";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 800;
@@ -102,6 +103,7 @@ Deno.serve(async (req) => {
       messages,
       tools,
     });
+    logUsage("related", response);
     let guard = 0;
     while (response.stop_reason === "pause_turn" && guard++ < 3) {
       messages.push({ role: "assistant", content: response.content });
@@ -112,6 +114,7 @@ Deno.serve(async (req) => {
         messages,
         tools,
       });
+      logUsage("related", response); // pause_turn 이어받기 호출도 따로 과금된다
     }
 
     const text = response.content
