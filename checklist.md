@@ -341,3 +341,11 @@
   - [x] `CARD_CATEGORY.howto` → "신청·이용 방법" + 콘텐츠 스펙 카드 스키마 정리
   - [x] 프롬프트 v0.14 FAQ 질문 볼드 + 테스트
   - [x] test·lint·build → 커밋 3개 → PR 병합 → `supabase functions deploy generate`
+
+- [x] 토큰 절감 1차 (2026-09-30)
+      배경: 비용 검토 — generate 건당 $0.077(출력·사고가 대부분), source 뉴스 목록 28,576자.
+  - [x] source·related·titles 사용량 로그(`logUsage`, event:"usage")
+  - [x] source 목록 URL 제거(번호로 복원)·요약 100자 + 스펙 v0.7·architecture·이력 v12
+  - [x] test·lint·build → 커밋 2개 → PR 병합 → `supabase functions deploy source related titles`
+  - [ ] 배포 후 추천 1회 → 함수 로그 usage로 source 입력 토큰 감소 확인, 추천 품질 확인(사용자)
+  - [ ] (보류) generate effort 비교 테스트 — 사용자 승인 대기, ~$0.7

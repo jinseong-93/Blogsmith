@@ -67,7 +67,7 @@ const SYSTEM = `너는 한국어 정보형 블로그 '아하'의 키워드 리�
 - 헤드라인 주제를 그대로 쓰지 말고, 사람들이 검색창에 칠 법한 구체적 표현으로 다듬는다.
 
 [고르는 규칙]
-- 목록에 실제로 있는 기사만 근거로 삼는다. 목록 밖 내용·URL을 지어내지 마라.
+- 목록에 실제로 있는 기사만 근거로 삼는다. 목록 밖 내용을 지어내지 마라.
 - A등급을 우선 배치한다(배열 앞쪽). C등급은 매력적이어도 원픽(1번)으로 밀지 않는다.
 - 8개가 전부 C면, A로 풀 수 있는 주제를 목록에서 다시 찾는다.
 - 자극적 사건·연예 가십 제외. 실사 사진 없이 글로 설명 가능한 주제 우선.
@@ -98,8 +98,8 @@ ${INTENT_GUIDE}
 
 [출력 규칙]
 - JSON 배열 하나만 출력. 사과·설명·머리말 금지.
-- 각 항목: {"keyword": "검색창에 칠 법한 구체 키워드", "grade": "A|B|C", "url": "목록에 있는 그 기사 URL 그대로", "why": "이 등급인 이유 — 왜 검색되는가/안 되는가 한 줄", "intent_type": "위 6종 슬러그 중 하나", "category": "위 카테고리 중 하나 또는 새로 추천: 이름", "category_fallback": "새로 추천일 때만, 기존 카테고리 중 대안"}
-- url은 목록에 나온 URL을 글자 그대로 복사한다. A등급 항목을 배열 앞쪽에 둔다.`;
+- 각 항목: {"keyword": "검색창에 칠 법한 구체 키워드", "grade": "A|B|C", "n": 근거 기사의 목록 번호(숫자), "why": "이 등급인 이유 — 왜 검색되는가/안 되는가 한 줄", "intent_type": "위 6종 슬러그 중 하나", "category": "위 카테고리 중 하나 또는 새로 추천: 이름", "category_fallback": "새로 추천일 때만, 기존 카테고리 중 대안"}
+- n은 목록 앞의 번호를 숫자로 그대로 쓴다. A등급 항목을 배열 앞쪽에 둔다.`;
 
 const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
 
@@ -125,7 +125,7 @@ function parseFeed(xml: string): FeedItem[] {
       .replace(/&[a-z]+;/gi, " ")
       .replace(/\s+/g, " ")
       .trim()
-      .slice(0, 200);
+      .slice(0, 100); // 200→100(2026-09-30): 목록 글자의 61%가 요약이었다. 제목이 주 신호라 앞부분만
     items.push({ title, url, summary });
   }
   return items;
@@ -154,7 +154,9 @@ function parseCategory(v: unknown): string | undefined {
 
 const GRADE_RANK: Record<string, number> = { A: 0, B: 1, C: 2 }; // 1차 후보 정렬·2차 결과 정렬 공용
 
-function parseItems(text: string, allowedUrls: Set<string>) {
+// LLM은 URL 대신 목록 번호(n)를 돌려준다(2026-09-30, 입력·출력 토큰 절감) — 번호를 feed에서 URL로 되돌린다.
+// 범위 밖 번호는 버린다(예전 allowedUrls 검사와 같은 환각 차단).
+function parseItems(text: string, feed: FeedItem[]) {
   const m = text.match(/\[[\s\S]*\]/);
   if (!m) return null;
   let raw: unknown;
@@ -168,7 +170,7 @@ function parseItems(text: string, allowedUrls: Set<string>) {
     .filter(
       (x): x is {
         keyword: string;
-        url: string;
+        n: number | string;
         why?: string;
         intent_type?: string;
         grade?: string;
@@ -177,13 +179,14 @@ function parseItems(text: string, allowedUrls: Set<string>) {
       } =>
         !!x &&
         typeof x.keyword === "string" &&
-        typeof x.url === "string" &&
-        allowedUrls.has(x.url),
+        Number.isInteger(Number(x.n)) &&
+        Number(x.n) >= 1 &&
+        Number(x.n) <= feed.length,
     )
     .map((x) => ({
       keyword: x.keyword,
       grade: x.grade === "A" || x.grade === "B" || x.grade === "C" ? x.grade : "B",
-      url: x.url,
+      url: feed[Number(x.n) - 1].url,
       why: String(x.why ?? ""),
       intent_type: isIntentType(x.intent_type) ? x.intent_type : DEFAULT_INTENT,
       category: parseCategory(x.category),
@@ -379,7 +382,7 @@ Deno.serve(async (req) => {
 
   // 2) 뉴스 목록 → 키워드 후보 8개 (툴 없는 단일 호출)
   const list = feed
-    .map((it, i) => `${i + 1}. ${it.title}\n   ${it.summary}\n   ${it.url}`)
+    .map((it, i) => `${i + 1}. ${it.title}\n   ${it.summary}`)
     .join("\n");
   const userText =
     (topic ? `분야 우선순위: ${topic}\n\n` : "") + `오늘의 뉴스 목록:\n${list}`;
@@ -397,7 +400,7 @@ Deno.serve(async (req) => {
       .filter((b): b is Anthropic.TextBlock => b.type === "text")
       .map((b) => b.text)
       .join("\n");
-    const candidates = parseItems(text, new Set(feed.map((f) => f.url)));
+    const candidates = parseItems(text, feed);
     if (!candidates || candidates.length === 0) {
       return json({ error: "no items parsed", raw: text }, 502);
     }

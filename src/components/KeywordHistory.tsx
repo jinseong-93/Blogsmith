@@ -6,6 +6,14 @@ type Version = { v: string; date: string; title: string; points: string[] }
 // 최신이 위. 원문 근거는 DEVLOG.md의 같은 날짜 항목.
 const VERSIONS: Version[] = [
   {
+    v: 'v12',
+    date: '2026-09-30',
+    title: '뉴스 목록 다이어트(토큰 절감)',
+    points: [
+      '뉴스 요약을 200자 → 100자로, 기사 URL은 목록에서 빼고 번호로 주고받음(목록 약 47% 축소)',
+    ],
+  },
+  {
     v: 'v11',
     date: '2026-09-29',
     title: '뉴스 출처에 경제·사회·건강 섹션 추가',
