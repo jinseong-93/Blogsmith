@@ -1,7 +1,12 @@
 // 원고 검수 self-check. 실행: npm test
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { findMediaInBody, findMissingCardNumbers, findSectionsWithoutBold } from './lint.ts'
+import {
+  findMediaInBody,
+  findMissingCardNumbers,
+  findSectionsWithoutBold,
+  findUnsupportedCardNumbers,
+} from './lint.ts'
 import type { Cards } from '../db.ts'
 
 test('본문 매체명 감지 — 하단 "출처:" 줄은 제외, 중복 제거', () => {
@@ -38,12 +43,13 @@ test('카드 숫자 대조 — "11" vs "11만원" 같은 표기 차이는 부분
   assert.deepEqual(findMissingCardNumbers('11만원, 2380원, 15건 모두 본문에 있다.', cards), [])
 })
 
-test('카드 숫자 대조 — bignumber·change 카드의 숫자도 검사', () => {
+test('카드 숫자 대조 — bignumber·change 카드의 핵심 수치도 본문과 대조', () => {
   const big: Cards = {
     thumb: { category: 'x', title: 't' },
     data: { type: 'bignumber', title: 'b', hero: '7.8', unit: '%', subs: ['25개 브랜드'] },
   }
-  assert.deepEqual(findMissingCardNumbers('평균 7.8% 올라요.', big), ['25'])
+  assert.deepEqual(findMissingCardNumbers('평균 7.8% 올라요.', big), []) // 보충 줄(25)은 핵심 수치가 아니다
+  assert.deepEqual(findMissingCardNumbers('평균이 올라요.', big), ['7.8'])
   const change: Cards = {
     thumb: { category: 'x', title: 't' },
     data: {
@@ -55,6 +61,23 @@ test('카드 숫자 대조 — bignumber·change 카드의 숫자도 검사', ()
   }
   assert.deepEqual(findMissingCardNumbers('9시에서 9시 30분으로 늦춰요.', change), [])
   assert.deepEqual(findMissingCardNumbers('9시에 열어요.', change), ['30'])
+})
+
+test('보조 문구 숫자 — 본문이나 출처 어디든 있으면 통과, 둘 다 없으면 경고', () => {
+  // 실손24 원고(2026-09-30): 노트의 "전체 105,643곳"은 본문엔 없고 출처에만 있었다.
+  const cards: Cards = {
+    thumb: { category: 'x', title: '실손 청구\n10월부터', sub: '앱 3곳' },
+    data: {
+      type: 'change',
+      title: '연계율',
+      before: { label: '9월 28일 기준', amount: '47.7' },
+      after: { label: '연말 목표', amount: '80~90' },
+      note: '참여 기관 50,340곳(전체 105,643곳 중).',
+    },
+  }
+  const body = '10월 7일부터 앱 3곳에서 돼요. 9월 28일 기준 50,340곳이에요.'
+  assert.deepEqual(findUnsupportedCardNumbers(body, '전체 105,643곳 가운데', cards), [])
+  assert.deepEqual(findUnsupportedCardNumbers(body, '', cards), ['105,643'])
 })
 
 test('cards가 null이면 경고 없음', () => {

@@ -2,7 +2,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import './App.css'
-import { findMediaInBody, findMissingCardNumbers, findSectionsWithoutBold } from './renderer/lint.ts'
+import {
+  findMediaInBody,
+  findMissingCardNumbers,
+  findSectionsWithoutBold,
+  findUnsupportedCardNumbers,
+} from './renderer/lint.ts'
 import { supabase } from './supabase.ts'
 import { getProfile, listArticles, saveArticle, type Article, type ArticleSummary, type Cards } from './db.ts'
 import { INTENTS, intentLabel } from './intents.ts'
@@ -200,6 +205,10 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
 
   const mediaInBody = result ? findMediaInBody(result.article, media) : []
   const missingCardNumbers = result ? findMissingCardNumbers(result.article, result.cards) : []
+  // source.text = 생성에 넣은 출처 합본(run()에서 설정) — 카드 보조 문구 숫자를 출처와도 대조한다
+  const unsupportedCardNumbers = result
+    ? findUnsupportedCardNumbers(result.article, source?.text ?? '', result.cards)
+    : []
   const truncated = result?.stop_reason === 'max_tokens'
   const noBoldSections = result ? findSectionsWithoutBold(result.article) : []
 
@@ -428,7 +437,11 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
   const step = viewStep
   const refCount = [ref1, ref2].filter((r) => r.trim()).length
   const warnCount =
-    mediaInBody.length + missingCardNumbers.length + noBoldSections.length + (truncated ? 1 : 0)
+    mediaInBody.length +
+    missingCardNumbers.length +
+    unsupportedCardNumbers.length +
+    noBoldSections.length +
+    (truncated ? 1 : 0)
 
   return (
     <main className="writer">
@@ -644,7 +657,10 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
                 <p>볼드가 하나도 없는 섹션이에요: {noBoldSections.join(', ')}</p>
               )}
               {missingCardNumbers.length > 0 && (
-                <p>카드에만 있고 본문엔 없는 숫자예요: {missingCardNumbers.join(', ')}</p>
+                <p>카드 핵심 수치가 본문에 없어요: {missingCardNumbers.join(', ')}</p>
+              )}
+              {unsupportedCardNumbers.length > 0 && (
+                <p>카드 숫자가 본문에도 출처에도 없어요(지어낸 값 의심): {unsupportedCardNumbers.join(', ')}</p>
               )}
             </div>
           )}

@@ -119,6 +119,13 @@ test("v0.13 — 요약·번호 목록 섹션도 볼드 + 카드 type별 스키�
   assert.equal(sys.match(/"title":"카드 제목"/g)?.length, 3);
 });
 
+test("v0.15 — 카드 숫자 두 층: 핵심 수치는 본문, 보조 문구는 본문 또는 출처", () => {
+  const sys = buildSystemPrompt("howto");
+  assert.ok(sys.includes("카드 숫자는 두 층으로 지킨다"));
+  assert.ok(sys.includes("보조 문구 숫자가 본문이나 출처에 실제로 있는가?"));
+  assert.ok(!sys.includes("카드에 쓰는 모든 숫자·문구는 본문에 이미 쓴 값"));
+});
+
 test("v0.14 — FAQ 질문 줄은 볼드", () => {
   assert.ok(buildSystemPrompt("explain").includes('질문 줄은 "**Q. 질문**"처럼 통째로 볼드'));
 });

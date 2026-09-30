@@ -28,22 +28,53 @@ export function findSectionsWithoutBold(article: string): string[] {
     .map((s) => s.head)
 }
 
-// 카드에만 있고 본문엔 없는 숫자 — 카드가 본문에 없는 수치를 지어내지 않았는지 확인 (카드 이미지 스펙 §3.6).
+// 카드 숫자 대조 (카드 이미지 스펙 §3.6) — 두 층(2026-09-30).
+// 핵심 수치(썸네일 amount·hero·전후 값·막대)는 본문에도 있어야 한다: 카드와 본문의 결론이 어긋나면 안 된다.
+// 보조 문구(제목·부제·노트·보충 줄·라벨)는 본문 또는 출처에 있으면 된다: 출처에도 없으면 지어낸 숫자로 의심.
 // "11" vs "11만원"처럼 표기가 갈릴 수 있어 숫자 토큰만 뽑아 부분 포함 여부로 느슨하게 비교한다.
 function numberTokens(s: string | undefined): string[] {
-  return s?.match(/\d[\d,.]*/g) ?? []
+  // 문장 끝 마침표·쉼표가 붙은 토큰("50,340.")은 떼고 비교한다
+  return (s?.match(/\d[\d,.]*/g) ?? []).map((t) => t.replace(/[.,]+$/, ''))
 }
 
-function dataCardTexts(data: Cards['data']): (string | undefined)[] {
-  if (!data) return []
-  if (data.type === 'bignumber') return [data.hero, data.heroLabel, ...data.subs]
-  if (data.type === 'change') return [data.before.amount, data.after.amount, data.diff]
-  return data.rows.flatMap((r) => [r.amount, r.count, r.value?.toString()])
+function coreTexts(cards: Cards): (string | undefined)[] {
+  const d = cards.data
+  const data = !d
+    ? []
+    : d.type === 'bignumber'
+      ? [d.hero]
+      : d.type === 'change'
+        ? [d.before.amount, d.after.amount]
+        : d.rows.flatMap((r) => [r.amount, r.count, r.value?.toString()])
+  return [cards.thumb.amount, ...data]
 }
 
+function supportTexts(cards: Cards): (string | undefined)[] {
+  const d = cards.data
+  const data = !d
+    ? []
+    : [
+        d.title,
+        d.subtitle,
+        d.note,
+        ...(d.type === 'bignumber'
+          ? [d.heroLabel, ...d.subs]
+          : d.type === 'change'
+            ? [d.before.label, d.after.label, d.diff]
+            : d.rows.map((r) => r.name)),
+      ]
+  return [cards.thumb.title, cards.thumb.sub, ...data]
+}
+
+const missingIn = (texts: (string | undefined)[], ...haystacks: string[]) =>
+  [...new Set(texts.flatMap(numberTokens))].filter((t) => !haystacks.some((h) => h.includes(t)))
+
+// 본문에 없는 핵심 수치.
 export function findMissingCardNumbers(article: string, cards: Cards | null): string[] {
-  if (!cards) return []
-  const values = [cards.thumb.amount, ...dataCardTexts(cards.data)]
-  const tokens = [...new Set(values.flatMap(numberTokens))]
-  return tokens.filter((t) => !article.includes(t))
+  return cards ? missingIn(coreTexts(cards), article) : []
+}
+
+// 본문에도 출처에도 없는 보조 문구 숫자. sources = 생성에 넣은 출처 본문(작성 직후에만 있다).
+export function findUnsupportedCardNumbers(article: string, sources: string, cards: Cards | null): string[] {
+  return cards ? missingIn(supportTexts(cards), article, sources) : []
 }
