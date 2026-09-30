@@ -160,7 +160,7 @@ export const CARD_CATEGORY: Record<IntentType, string> = {
   explain: "알아두면 좋은 정보",
   news: "오늘의 이슈",
   cause: "이슈 분석",
-  howto: "지원금·혜택",
+  howto: "신청·이용 방법", // "지원금·혜택"이었으나 유료 서비스·일반 절차 글에도 붙어 오표기(2026-09-30)
   person: "화제 인물",
   compare: "비교 정리",
 };
