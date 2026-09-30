@@ -119,6 +119,12 @@ test("v0.13 — 요약·번호 목록 섹션도 볼드 + 카드 type별 스키�
   assert.equal(sys.match(/"title":"카드 제목"/g)?.length, 3);
 });
 
+test("v0.16 — 카테고리는 독자 기준 판정, 형식 예시가 특정 카테고리를 암시하지 않는다", () => {
+  const sys = buildSystemPrompt("howto");
+  assert.ok(sys.includes('"이 글이 왜 여기 있지?"'));
+  assert.ok(!sys.includes(`"[카테고리] ${BLOG_CATEGORIES[0]}"`));
+});
+
 test("v0.15 — 카드 숫자 두 층: 핵심 수치는 본문, 보조 문구는 본문 또는 출처", () => {
   const sys = buildSystemPrompt("howto");
   assert.ok(sys.includes("카드 숫자는 두 층으로 지킨다"));

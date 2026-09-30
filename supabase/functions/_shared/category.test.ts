@@ -23,3 +23,9 @@ test("카테고리 줄이 없으면 category:null, 원고는 그대로", () => {
   assert.equal(category, null);
   assert.equal(article, raw);
 });
+
+test("자리표시자를 그대로 베낀 카테고리는 null, 줄은 원고에서 제거", () => {
+  const { article, category } = extractCategory("본문이에요.\n[카테고리] {위 목록 중 하나}");
+  assert.equal(category, null);
+  assert.equal(article, "본문이에요.");
+});
