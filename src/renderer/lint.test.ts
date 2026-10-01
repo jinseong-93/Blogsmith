@@ -96,3 +96,11 @@ test('볼드 없는 섹션 — 소제목 이름을 돌려준다, 도입(첫 소�
   assert.deepEqual(findSectionsWithoutBold(article), ['환급률은 왜 낮나', '요약'])
   assert.deepEqual(findSectionsWithoutBold('## 가\n\n**굵게**'), [])
 })
+
+test('막대 길이용 value는 검사하지 않는다 — 표시되는 amount만(테슬라 원고 1226 오탐)', () => {
+  const c: Cards = {
+    thumb: { category: 'x', title: 't' },
+    data: { type: 'ranking', title: 'r', rows: [{ name: '현대차', amount: '1,226곳', value: 1226 }] },
+  }
+  assert.deepEqual(findMissingCardNumbers('현대차는 1,226곳이에요.', c), [])
+})
