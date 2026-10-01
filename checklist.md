@@ -355,3 +355,9 @@
   - [x] lint 핵심 수치(본문)·보조 문구(본문·출처) 분리 + 작성 화면 출처 대조 + 프롬프트·스펙 + 테스트
   - [x] generate 카테고리 독자 기준 판정 + 형식 예시 중립화 + 자리표시자 값 버림 + 테스트
   - [x] test·lint·build → 커밋 2개 → PR 병합 → `supabase functions deploy generate`
+
+- [x] 한 글 한 주제 규칙 (2026-10-01)
+      배경: 배달라이더 원천세율 원고 — 간담회 종합 기사라 주제 5개 혼재, 출력 15,185토큰($0.198, 상한 근접).
+  - [x] 프롬프트 v0.17(한 글 한 주제·FAQ 다른 주제 금지·self-check) + 스펙 + 테스트
+  - [x] test·lint·build → 커밋 → PR 병합 → `supabase functions deploy generate`
+  - [ ] 다음 종합 기사형 출처에서 주제 집중·출력 토큰 감소 확인(사용자)

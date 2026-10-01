@@ -119,6 +119,13 @@ test("v0.13 — 요약·번호 목록 섹션도 볼드 + 카드 type별 스키�
   assert.equal(sys.match(/"title":"카드 제목"/g)?.length, 3);
 });
 
+test("v0.17 — 한 글 한 주제(종합 기사 대응) + FAQ로 다른 주제 털어넣기 금지 + self-check 짝", () => {
+  const sys = buildSystemPrompt("news");
+  assert.ok(sys.includes("한 글 한 주제."));
+  assert.ok(sys.includes("FAQ를 본문에서 뺀 주제를 다시 꺼내는 자리로 쓰지 않는다"));
+  assert.ok(sys.includes("한 주제로 좁혔나?"));
+});
+
 test("v0.16 — 카테고리는 독자 기준 판정, 형식 예시가 특정 카테고리를 암시하지 않는다", () => {
   const sys = buildSystemPrompt("howto");
   assert.ok(sys.includes('"이 글이 왜 여기 있지?"'));
