@@ -45,7 +45,7 @@ function coreTexts(cards: Cards): (string | undefined)[] {
       ? [d.hero]
       : d.type === 'change'
         ? [d.before.amount, d.after.amount]
-        : d.rows.flatMap((r) => [r.amount, r.count, r.value?.toString()])
+        : d.rows.flatMap((r) => [r.amount, r.count]) // value는 막대 길이용이라 화면에 안 나온다(콤마 없는 1226이 "1,226"과 어긋나 오탐)
   return [cards.thumb.amount, ...data]
 }
 
