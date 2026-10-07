@@ -69,6 +69,15 @@ function supportTexts(cards: Cards): (string | undefined)[] {
 const missingIn = (texts: (string | undefined)[], ...haystacks: string[]) =>
   [...new Set(texts.flatMap(numberTokens))].filter((t) => !haystacks.some((h) => h.includes(t)))
 
+// bignumber 카드가 썸네일 핵심 수치를 그대로 반복하는지(카드 두 장이 같은 숫자 — 2026-10-07 실측 7편 전부).
+// ranking·change 속 한 칸은 비교·변화 맥락을 더하므로 검사하지 않는다. 콤마 유무는 같은 숫자로 본다.
+export function findRepeatedThumbNumbers(cards: Cards | null): string[] {
+  if (cards?.data?.type !== 'bignumber') return []
+  const plain = (s: string | undefined) => numberTokens(s).map((t) => t.replace(/,/g, ''))
+  const thumb = plain(cards.thumb.amount)
+  return [...new Set(plain(cards.data.hero))].filter((t) => thumb.includes(t))
+}
+
 // 본문에 없는 핵심 수치.
 export function findMissingCardNumbers(article: string, cards: Cards | null): string[] {
   return cards ? missingIn(coreTexts(cards), article) : []

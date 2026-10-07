@@ -361,3 +361,10 @@
   - [x] 프롬프트 v0.17(한 글 한 주제·FAQ 다른 주제 금지·self-check) + 스펙 + 테스트
   - [x] test·lint·build → 커밋 → PR 병합 → `supabase functions deploy generate`
   - [ ] 다음 종합 기사형 출처에서 주제 집중·출력 토큰 감소 확인(사용자)
+
+- [x] 데이터 카드 썸네일 숫자 반복 방지 (2026-10-07)
+      배경: "카드 두 개가 비슷" — 3종화 이후 12편 중 10편 겹침, bignumber 7편은 hero=thumb.amount.
+  - [x] 프롬프트 v0.18(썸네일 보완 규칙) + 스펙 + 테스트
+  - [x] 작성 화면 반복 경고(`findRepeatedThumbNumbers`) + 테스트 + 기존 12편 확인
+  - [x] test·lint·build → 커밋 2개 → PR 병합 → `supabase functions deploy generate`
+  - [ ] 다음 원고들에서 반복 감소·data:null 비율 확인(사용자)

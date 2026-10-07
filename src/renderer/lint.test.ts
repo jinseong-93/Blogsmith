@@ -5,6 +5,7 @@ import {
   findMediaInBody,
   findMissingCardNumbers,
   findSectionsWithoutBold,
+  findRepeatedThumbNumbers,
   findUnsupportedCardNumbers,
 } from './lint.ts'
 import type { Cards } from '../db.ts'
@@ -103,4 +104,18 @@ test('막대 길이용 value는 검사하지 않는다 — 표시되는 amount�
     data: { type: 'ranking', title: 'r', rows: [{ name: '현대차', amount: '1,226곳', value: 1226 }] },
   }
   assert.deepEqual(findMissingCardNumbers('현대차는 1,226곳이에요.', c), [])
+})
+
+test('썸네일 숫자 반복 — bignumber hero가 thumb.amount와 같으면 경고, 비교·변화 속 한 칸은 허용', () => {
+  const big = (hero: string): Cards => ({
+    thumb: { category: 'x', title: 't', amount: '월 73,500원' },
+    data: { type: 'bignumber', title: 'b', hero, unit: '원', subs: [] },
+  })
+  assert.deepEqual(findRepeatedThumbNumbers(big('73500')), ['73500']) // 콤마 유무는 같은 숫자
+  assert.deepEqual(findRepeatedThumbNumbers(big('153')), [])
+  const change: Cards = {
+    thumb: { category: 'x', title: 't', amount: '2.2%' },
+    data: { type: 'change', title: 'c', before: { label: '지금', amount: '3.3' }, after: { label: '개정', amount: '2.2' } },
+  }
+  assert.deepEqual(findRepeatedThumbNumbers(change), [])
 })

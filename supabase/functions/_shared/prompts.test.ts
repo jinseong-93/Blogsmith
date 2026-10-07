@@ -119,6 +119,12 @@ test("v0.13 — 요약·번호 목록 섹션도 볼드 + 카드 type별 스키�
   assert.equal(sys.match(/"title":"카드 제목"/g)?.length, 3);
 });
 
+test("v0.18 — 데이터 카드는 썸네일 보완: bignumber hero로 thumb.amount 반복 금지", () => {
+  const sys = buildSystemPrompt("howto");
+  assert.ok(sys.includes("데이터 카드는 썸네일을 보완한다"));
+  assert.ok(sys.includes("bignumber의 hero로 thumb.amount와 같은 숫자를"));
+});
+
 test("v0.17 — 한 글 한 주제(종합 기사 대응) + FAQ로 다른 주제 털어넣기 금지 + self-check 짝", () => {
   const sys = buildSystemPrompt("news");
   assert.ok(sys.includes("한 글 한 주제."));
