@@ -5,6 +5,7 @@ import './App.css'
 import {
   findMediaInBody,
   findMissingCardNumbers,
+  findRepeatedThumbNumbers,
   findSectionsWithoutBold,
   findUnsupportedCardNumbers,
 } from './renderer/lint.ts'
@@ -211,6 +212,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
     : []
   const truncated = result?.stop_reason === 'max_tokens'
   const noBoldSections = result ? findSectionsWithoutBold(result.article) : []
+  const repeatedThumbNumbers = findRepeatedThumbNumbers(result?.cards ?? null)
 
   // "이 설정으로 새로"(F) — 저장 원고 열람에서 넘어온 시드값을 한 번만 채워 넣는다.
   useEffect(() => {
@@ -441,6 +443,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
     missingCardNumbers.length +
     unsupportedCardNumbers.length +
     noBoldSections.length +
+    repeatedThumbNumbers.length +
     (truncated ? 1 : 0)
 
   return (
@@ -652,6 +655,9 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
               {truncated && <p>출력 한도에서 잘렸어요. 끝부분(카드·카테고리)이 빠졌을 수 있으니 다시 생성하세요.</p>}
               {mediaInBody.length > 0 && (
                 <p>본문에 매체명이 남아 있어요: {mediaInBody.join(', ')}</p>
+              )}
+              {repeatedThumbNumbers.length > 0 && (
+                <p>데이터 카드가 썸네일과 같은 숫자를 반복해요: {repeatedThumbNumbers.join(', ')}</p>
               )}
               {noBoldSections.length > 0 && (
                 <p>볼드가 하나도 없는 섹션이에요: {noBoldSections.join(', ')}</p>
