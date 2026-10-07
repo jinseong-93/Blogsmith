@@ -199,6 +199,9 @@ function buildCardGuide(intent: IntentType): string {
   · change — 한 값이 전→후로 바뀜(가격 인상·금리 변경·시간 변경):
     "type":"change","title":"카드 제목","before":{"label":"지금","amount":"...","unit":"..."},"after":{"label":"언제부터","amount":"...","unit":"..."},"diff":"변화 한 줄(예: 200원 올라요)"
 - 두 값 비교는 ranking이 아니라 change다(같은 대상의 전·후일 때). 서로 다른 두 대상 비교면 ranking.
+- 데이터 카드는 썸네일을 보완한다 — 같은 숫자를 두 번 보여주지 않는다. bignumber의 hero로 thumb.amount와 같은 숫자를
+  쓰지 않는다. 썸네일 숫자는 ranking의 한 행이나 change의 전·후 값처럼 비교·변화 속 한 칸으로는 들어가도 된다.
+  썸네일과 다른 정보(비교·변화·다른 핵심 수치)가 없으면 "data": null로 두고, 비교 데이터는 본문 표로 쓴다.
 - 시간순 일정·절차(신청 단계, 접수 기간)는 카드로 만들지 않고 본문 표로 쓴다.
 - hero와 amount는 짧게(6자 안팎). 큰 수는 본문에서부터 "1,036,000원"이 아니라 "103만 원"처럼 짧게 쓴다.
 - 카드 숫자는 두 층으로 지킨다.
