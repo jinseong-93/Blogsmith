@@ -17,6 +17,10 @@ const CONTENT_W = 648 // 760 - 좌우 패딩 56×2
 // ponytail: 글자 수 어림 — 실제 글꼴 폭과 조금 다를 수 있다. 넘치는 사례가 나오면 계수부터 조정.
 const em = (s = '') => [...s].reduce((w, c) => w + (c.charCodeAt(0) < 128 ? 0.6 : 1), 0)
 
+// amount에 이미 단위가 들어 있으면(LLM이 "216,000원"+unit "원"처럼 줌) 단위를 다시 붙이지 않는다 — "216,000원원" 방지(2026-10-08).
+// "10만원대"처럼 단위가 중간에 낀 경우도 있어 endsWith가 아니라 includes로 본다.
+const unitAfter = (amount = '', unit?: string) => (unit && !amount.includes(unit) ? unit : undefined)
+
 export function Mark() {
   return (
     // position:relative — 배경 있는 부모(썸네일 카테고리 알약) 안에서 html2canvas가 배경을 SVG 위에 덮어 그려
@@ -90,13 +94,14 @@ function Ranking({ rows }: { rows: CardRow[] }) {
   const max = Math.max(1, ...rows.map((r) => r.value ?? 0))
   return rows.map((r, i) => {
     const lead = r.value != null && r.value === max // 1위만 강조색
+    const unit = unitAfter(r.amount ?? r.count, r.unit)
     return (
       <div key={i} style={{ padding: '20px 0', borderBottom: i < rows.length - 1 ? '1px solid #eef2f6' : 0 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16 }}>
           <span style={{ fontSize: 23, fontWeight: 700, minWidth: 0 }}>{r.name}</span>
           <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: -1, whiteSpace: 'nowrap', color: lead ? INK : LINE }}>
             {r.amount ?? r.count ?? ''}
-            {r.unit && <small style={{ fontSize: 19, fontWeight: 700 }}>{r.unit}</small>}
+            {unit && <small style={{ fontSize: 19, fontWeight: 700 }}>{unit}</small>}
           </span>
         </div>
         {r.value != null && (
@@ -118,15 +123,16 @@ function Ranking({ rows }: { rows: CardRow[] }) {
 
 function BigNumber({ data }: { data: Extract<CardData, { type: 'bignumber' }> }) {
   // 숫자 132px·단위 60px(비율 0.45) 기준, 한 줄 폭이 본문 폭을 넘으면 같이 줄인다.
-  const size = Math.min(132, Math.floor((CONTENT_W - 16) / (em(data.hero) + 0.45 * em(data.unit))))
+  const unit = unitAfter(data.hero, data.unit)
+  const size = Math.min(132, Math.floor((CONTENT_W - 16) / (em(data.hero) + 0.45 * em(unit))))
   return (
     <>
       <div style={{ marginTop: 14, display: 'flex', alignItems: 'baseline', gap: 6 }}>
         <span style={{ fontSize: size, fontWeight: 800, lineHeight: 0.92, letterSpacing: -size / 33 }}>
           {data.hero}
         </span>
-        {data.unit && (
-          <span style={{ fontSize: Math.round(size * 0.45), fontWeight: 800, color: AMBER }}>{data.unit}</span>
+        {unit && (
+          <span style={{ fontSize: Math.round(size * 0.45), fontWeight: 800, color: AMBER }}>{unit}</span>
         )}
       </div>
       {data.heroLabel && (
@@ -149,6 +155,7 @@ function BigNumber({ data }: { data: Extract<CardData, { type: 'bignumber' }> })
 const BOX_W = 270 // change 카드 전·후 칸 폭((648 - 화살표 칸) / 2 안쪽)
 
 function ValueBox({ v, size, after }: { v: CardValue; size: number; after?: boolean }) {
+  const unit = unitAfter(v.amount, v.unit)
   return (
     <div
       style={{
@@ -172,7 +179,7 @@ function ValueBox({ v, size, after }: { v: CardValue; size: number; after?: bool
         }}
       >
         {v.amount}
-        {v.unit && <span style={{ fontSize: Math.round(size * 0.5) }}>{v.unit}</span>}
+        {unit && <span style={{ fontSize: Math.round(size * 0.5) }}>{unit}</span>}
       </div>
     </div>
   )
@@ -180,7 +187,7 @@ function ValueBox({ v, size, after }: { v: CardValue; size: number; after?: bool
 
 function Change({ data }: { data: Extract<CardData, { type: 'change' }> }) {
   // 전·후 같은 크기로(한쪽만 작으면 대비가 왜곡돼 보인다) — 긴 쪽 기준으로 줄인다.
-  const fit = (v: CardValue) => (BOX_W - 48) / (em(v.amount) + 0.5 * em(v.unit))
+  const fit = (v: CardValue) => (BOX_W - 48) / (em(v.amount) + 0.5 * em(unitAfter(v.amount, v.unit)))
   const size = Math.min(60, Math.floor(Math.min(fit(data.before), fit(data.after))))
   return (
     <>
