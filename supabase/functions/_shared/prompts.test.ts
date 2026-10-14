@@ -125,6 +125,13 @@ test("v0.18 — 데이터 카드는 썸네일 보완: bignumber hero로 thumb.am
   assert.ok(sys.includes("bignumber의 hero로 thumb.amount와 같은 숫자를"));
 });
 
+test("v0.19 — 본문 섹션 문장 상한 + 행정 내부 수치 제한 + self-check 짝", () => {
+  const sys = buildSystemPrompt("howto");
+  assert.ok(sys.includes("섹션당 문장 5개 이내"));
+  assert.ok(sys.includes("행정 내부 수치는"));
+  assert.ok(sys.includes("본문 섹션에 문장이 6개 이상인가?"));
+});
+
 test("v0.17 — 한 글 한 주제(종합 기사 대응) + FAQ로 다른 주제 털어넣기 금지 + self-check 짝", () => {
   const sys = buildSystemPrompt("news");
   assert.ok(sys.includes("한 글 한 주제."));
