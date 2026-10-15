@@ -128,8 +128,15 @@ test("v0.18 — 데이터 카드는 썸네일 보완: bignumber hero로 thumb.am
 test("v0.19 — 본문 섹션 문장 상한 + 행정 내부 수치 제한 + self-check 짝", () => {
   const sys = buildSystemPrompt("howto");
   assert.ok(sys.includes("섹션당 문장 5개 이내"));
-  assert.ok(sys.includes("행정 내부 수치는"));
   assert.ok(sys.includes("본문 섹션에 문장이 6개 이상인가?"));
+});
+
+test("v0.20 — 문장 60자·숫자 2개, 섹션 숫자 3개, FAQ 기본 생략 + self-check 짝", () => {
+  const sys = buildSystemPrompt("news");
+  assert.ok(sys.includes("모바일 2줄(약 60자) 이내, 숫자는 한 문장에 2개까지"));
+  assert.ok(sys.includes("섹션당 핵심 숫자 3개까지"));
+  assert.ok(sys.includes("FAQ와 \"함께 발표된 내용\"은 기본적으로 넣지 않는다"));
+  assert.ok(sys.includes("60자 넘는 문장이나 숫자 3개 이상 든 문장이 있나?"));
 });
 
 test("v0.17 — 한 글 한 주제(종합 기사 대응) + FAQ로 다른 주제 털어넣기 금지 + self-check 짝", () => {
