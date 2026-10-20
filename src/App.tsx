@@ -3,11 +3,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import './App.css'
 import {
+  findCommaJoinedConclusion,
+  findLongSentences,
   findMediaInBody,
   findMissingCardNumbers,
   findRepeatedThumbNumbers,
   findSectionsWithoutBold,
   findUnsupportedCardNumbers,
+  LONG_SENTENCE,
 } from './renderer/lint.ts'
 import { supabase } from './supabase.ts'
 import { getProfile, listArticles, saveArticle, type Article, type ArticleSummary, type Cards } from './db.ts'
@@ -214,6 +217,8 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
   const truncated = result?.stop_reason === 'max_tokens'
   const noBoldSections = result ? findSectionsWithoutBold(result.article) : []
   const repeatedThumbNumbers = findRepeatedThumbNumbers(result?.cards ?? null)
+  const longSentences = result ? findLongSentences(result.article) : []
+  const commaJoined = result ? findCommaJoinedConclusion(result.article) : []
 
   // "이 설정으로 새로"(F) — 저장 원고 열람에서 넘어온 시드값을 한 번만 채워 넣는다.
   useEffect(() => {
@@ -445,6 +450,8 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
     unsupportedCardNumbers.length +
     noBoldSections.length +
     repeatedThumbNumbers.length +
+    longSentences.length +
+    commaJoined.length +
     (truncated ? 1 : 0)
 
   return (
@@ -662,6 +669,15 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
               )}
               {noBoldSections.length > 0 && (
                 <p>볼드가 하나도 없는 섹션이에요: {noBoldSections.join(', ')}</p>
+              )}
+              {longSentences.length > 0 && (
+                <p>
+                  {LONG_SENTENCE}자 넘는 문장이 {longSentences.length}개예요:{' '}
+                  {longSentences.map((s) => `「${s.slice(0, 20)}…」(${s.length}자)`).join(', ')}
+                </p>
+              )}
+              {commaJoined.length > 0 && (
+                <p>결론부터에서 두 사실을 쉼표로 이었어요: {commaJoined.map((s) => `「${s.slice(0, 20)}…」`).join(', ')}</p>
               )}
               {missingCardNumbers.length > 0 && (
                 <p>카드 핵심 수치가 본문에 없어요: {missingCardNumbers.join(', ')}</p>

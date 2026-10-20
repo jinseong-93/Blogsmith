@@ -28,6 +28,35 @@ export function findSectionsWithoutBold(article: string): string[] {
     .map((s) => s.head)
 }
 
+// 문장 길이 검수 — 프롬프트 v0.20 "한 문장은 모바일 2줄(약 60자) 이내"를 LLM이 가끔 어겨서 코드로 센다.
+// 소제목·태그 줄(#), 표(|), 이미지 자리표시자, 출처 줄은 문장이 아니라 뺀다. 볼드 기호·목록 번호는 길이에서 제외.
+export const LONG_SENTENCE = 60
+const NOT_PROSE = /^\s*(#|\||\[이미지|출처\s*[:：])/
+
+function proseSentences(text: string): string[] {
+  return text
+    .split('\n')
+    .filter((l) => l.trim() && !NOT_PROSE.test(l))
+    .flatMap((l) =>
+      l
+        .replace(/\*\*/g, '')
+        .replace(/^\s*(\d+\.|[-*])\s+/, '')
+        .trim()
+        .split(/(?<=[.?!])\s+/),
+    )
+}
+
+export function findLongSentences(article: string): string[] {
+  return proseSentences(article).filter((s) => s.length > LONG_SENTENCE)
+}
+
+// 🔍 결론부터에서 연결어미+쉼표로 두 사실을 이은 문장("~했고, ~했답니다") — 숫자 콤마(75,792)는 뒤에 공백이 없어 안 걸린다.
+export function findCommaJoinedConclusion(article: string): string[] {
+  const sec = article.split(/^##\s+/m).find((s) => s.split('\n')[0].includes('결론부터'))
+  if (!sec) return []
+  return proseSentences(sec.slice(sec.indexOf('\n') + 1)).filter((s) => /(고|며|는데|지만|면서),\s/.test(s))
+}
+
 // 카드 숫자 대조 (카드 이미지 스펙 §3.6) — 두 층(2026-09-30).
 // 핵심 수치(썸네일 amount·hero·전후 값·막대)는 본문에도 있어야 한다: 카드와 본문의 결론이 어긋나면 안 된다.
 // 보조 문구(제목·부제·노트·보충 줄·라벨)는 본문 또는 출처에 있으면 된다: 출처에도 없으면 지어낸 숫자로 의심.
