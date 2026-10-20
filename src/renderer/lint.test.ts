@@ -2,6 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  findCommaJoinedConclusion,
+  findLongSentences,
   findMediaInBody,
   findMissingCardNumbers,
   findSectionsWithoutBold,
@@ -118,4 +120,31 @@ test('썸네일 숫자 반복 — bignumber hero가 thumb.amount와 같으면 �
     data: { type: 'change', title: 'c', before: { label: '지금', amount: '3.3' }, after: { label: '개정', amount: '2.2' } },
   }
   assert.deepEqual(findRepeatedThumbNumbers(change), [])
+})
+
+test('긴 문장 — 60자 초과만, 소제목·태그·표·출처·자리표시자는 제외, 볼드 기호는 길이에서 뺀다', () => {
+  const long = '특별법 시행 이후 새롭게 보상 결정을 받은 사람은 특례 이의신청 대상이 아니라, 통지받은 날부터 90일 이내 일반 이의신청을 하면 돼요.'
+  const article = [
+    '[이미지: 썸네일]',
+    '## 아주 길고 긴 소제목이지만 소제목은 문장이 아니라서 검사하지 않아요 정말로 길어도 괜찮아요 그렇죠',
+    '**10월 23일**까지 보건소를 방문하세요.',
+    long,
+    '| 구분 | 아주 긴 표 칸이라도 표는 문장이 아니라서 검사하지 않는다 정말로 길어도 괜찮다 그렇다 |',
+    '출처: 동아일보 외',
+    '#코로나19백신 #피해보상특례이의신청 #질병관리청 #보건소방문신청 #이의신청23일마감 #백신부작용보상',
+  ].join('\n\n')
+  assert.deepEqual(findLongSentences(article), [long])
+})
+
+test('결론 쉼표 연결 — 결론부터 섹션의 "~고, "만, 숫자 콤마와 다른 섹션은 무시', () => {
+  const joined = '영화 측은 단순한 감기 기운이라고 설명했고, 근거는 없다고 해요.'
+  const article = [
+    '## 🔍 결론부터',
+    joined,
+    '신청 대상 75,792건 중 2,265건만 접수됐어요.',
+    '## 배경',
+    '감기는 코와 목에 오고, 폐렴은 폐에 와요.',
+  ].join('\n\n')
+  assert.deepEqual(findCommaJoinedConclusion(article), [joined])
+  assert.deepEqual(findCommaJoinedConclusion('## 배경\n\n했고, 했어요.'), [])
 })
