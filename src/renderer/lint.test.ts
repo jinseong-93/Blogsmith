@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   findCommaJoinedConclusion,
+  findExtraBodySections,
   findLongSentences,
   findMediaInBody,
   findMissingCardNumbers,
@@ -147,4 +148,11 @@ test('결론 쉼표 연결 — 결론부터 섹션의 "~고, "만, 숫자 콤마
   ].join('\n\n')
   assert.deepEqual(findCommaJoinedConclusion(article), [joined])
   assert.deepEqual(findCommaJoinedConclusion('## 배경\n\n했고, 했어요.'), [])
+})
+
+test('본문 소제목 상한 — 결론부터·FAQ·맨 끝 요약은 빼고 3개 초과면 본문 소제목 전부를 돌려준다', () => {
+  const art = (body: string[]) =>
+    ['## 🔍 결론부터', ...body, '## FAQ', '## 이렇게 정리해요'].map((h) => `${h}\n\n문장이에요.`).join('\n\n')
+  assert.deepEqual(findExtraBodySections(art(['## 가', '## 나', '## 다'])), [])
+  assert.deepEqual(findExtraBodySections(art(['## 가', '## 나', '## 다', '## 라'])), ['가', '나', '다', '라'])
 })

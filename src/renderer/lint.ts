@@ -28,6 +28,14 @@ export function findSectionsWithoutBold(article: string): string[] {
     .map((s) => s.head)
 }
 
+// 본문 소제목 3개 상한(프롬프트 v0.21) — 결론부터·FAQ와 맨 끝 요약(이름이 "요약"·"이렇게 정리해요" 등 제각각이라 위치로 뺀다)은 세지 않는다.
+export const MAX_BODY_SECTIONS = 3
+export function findExtraBodySections(article: string): string[] {
+  const heads = [...article.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1].trim()).slice(0, -1)
+  const body = heads.filter((h) => !h.includes('결론부터') && !/FAQ|자주 묻는/.test(h))
+  return body.length > MAX_BODY_SECTIONS ? body : []
+}
+
 // 문장 길이 검수 — 프롬프트 v0.20 "한 문장은 모바일 2줄(약 60자) 이내"를 LLM이 가끔 어겨서 코드로 센다.
 // 소제목·태그 줄(#), 표(|), 이미지 자리표시자, 출처 줄은 문장이 아니라 뺀다. 볼드 기호·목록 번호는 길이에서 제외.
 export const LONG_SENTENCE = 60

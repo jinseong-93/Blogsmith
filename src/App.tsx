@@ -4,6 +4,7 @@ import type { User } from '@supabase/supabase-js'
 import './App.css'
 import {
   findCommaJoinedConclusion,
+  findExtraBodySections,
   findLongSentences,
   findMediaInBody,
   findMissingCardNumbers,
@@ -11,6 +12,7 @@ import {
   findSectionsWithoutBold,
   findUnsupportedCardNumbers,
   LONG_SENTENCE,
+  MAX_BODY_SECTIONS,
 } from './renderer/lint.ts'
 import { supabase } from './supabase.ts'
 import { getProfile, listArticles, saveArticle, type Article, type ArticleSummary, type Cards } from './db.ts'
@@ -219,6 +221,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
   const repeatedThumbNumbers = findRepeatedThumbNumbers(result?.cards ?? null)
   const longSentences = result ? findLongSentences(result.article) : []
   const commaJoined = result ? findCommaJoinedConclusion(result.article) : []
+  const extraSections = result ? findExtraBodySections(result.article) : []
 
   // "이 설정으로 새로"(F) — 저장 원고 열람에서 넘어온 시드값을 한 번만 채워 넣는다.
   useEffect(() => {
@@ -452,6 +455,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
     repeatedThumbNumbers.length +
     longSentences.length +
     commaJoined.length +
+    (extraSections.length ? 1 : 0) +
     (truncated ? 1 : 0)
 
   return (
@@ -678,6 +682,11 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
               )}
               {commaJoined.length > 0 && (
                 <p>결론부터에서 두 사실을 쉼표로 이었어요: {commaJoined.map((s) => `「${s.slice(0, 20)}…」`).join(', ')}</p>
+              )}
+              {extraSections.length > 0 && (
+                <p>
+                  본문 소제목이 {extraSections.length}개예요(상한 {MAX_BODY_SECTIONS}개, 묶을 만한 섹션 확인): {extraSections.join(', ')}
+                </p>
               )}
               {missingCardNumbers.length > 0 && (
                 <p>카드 핵심 수치가 본문에 없어요: {missingCardNumbers.join(', ')}</p>

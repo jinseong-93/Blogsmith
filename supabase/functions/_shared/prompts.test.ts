@@ -76,7 +76,14 @@ test("가독성 강화 v0.8 — 한 문단 한 문장·섹션당 볼드 최소 1
   const sys = buildSystemPrompt("explain");
   assert.ok(sys.includes("한 문단에 문장을 두 개 붙이지 않는다"));
   assert.ok(sys.includes("섹션당 최소 1개, 최대 3개"));
-  assert.ok(sys.includes("소제목은 4~5개를 넘기지 않는다"));
+  assert.ok(sys.includes("본문 소제목은 3개 이하(🔍 결론부터·FAQ·요약은 세지 않는다)"));
+});
+
+test("v0.21 — 설명형 골격은 정의+배경 한 섹션, 본문 소제목 self-check 짝", () => {
+  const sys = buildSystemPrompt("explain");
+  assert.ok(sys.includes("정의와 배경은 한 섹션으로 묶는다"));
+  assert.ok(!sys.includes("각 소제목은 이 4단계에 대응"));
+  assert.ok(sys.includes("본문 소제목(결론부터·FAQ·요약 제외)이 4개 이상인가?"));
 });
 
 test("태그 출력 v0.8 — 개수·구성·금지 규칙이 공통부에 있고 카드 자리표시자를 밀어내지 않는다", () => {
