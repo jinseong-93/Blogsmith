@@ -44,11 +44,11 @@ export function gradeOf(total: number): "A" | "B" | "C" {
   return level === "낮음" ? "A" : level === "보통" ? "B" : "C";
 }
 
-// 사용자가 발행한 원고 키워드 — RLS를 우회하므로 user_id로 직접 거른다(access.ts와 같은 service role 패턴).
-async function publishedKeywords(userId: string): Promise<string[]> {
+// 사용자가 발행한 원고 키워드(최신순) — RLS를 우회하므로 user_id로 직접 거른다(access.ts와 같은 service role 패턴).
+export async function publishedKeywords(userId: string): Promise<string[]> {
   const url = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const res = await fetch(`${url}/rest/v1/articles?user_id=eq.${userId}&select=keyword`, {
+  const res = await fetch(`${url}/rest/v1/articles?user_id=eq.${userId}&select=keyword&order=created_at.desc`, {
     headers: { apikey: key, authorization: `Bearer ${key}` },
   });
   if (!res.ok) return [];

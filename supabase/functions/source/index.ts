@@ -1,6 +1,7 @@
 // 이슈 소싱 엔드포인트 — 언론사 여러 곳(FEEDS)의 최신 뉴스 RSS를 훑어 정보형 블로그 키워드 후보를 뽑고,
 // NAVER API HUB(블로그 검색·검색어트렌드) 실측 데이터로 2차 재선정해 최종 5개 + 근거 기사 URL을 낸다.
 // body.seed가 있으면 뉴스 대신 에버그린 추천(evergreen.ts — 시드 → 연관 키워드·검색수 → 출처 첨부)으로 분기.
+// body.suggest_seeds면 시드 단어 추천(seeds.ts — 제철 + 발행 글 형제 주제, Haiku 1회).
 import Anthropic from "@anthropic-ai/sdk";
 import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
@@ -20,7 +21,8 @@ import {
   type TrendDirection,
   type TrendSignal,
 } from "../_shared/naver.ts";
-import { evergreen } from "./evergreen.ts";
+import { evergreen, publishedKeywords } from "./evergreen.ts";
+import { suggestSeeds } from "./seeds.ts";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 2200;
@@ -373,10 +375,12 @@ Deno.serve(async (req) => {
 
   let topic = "";
   let seed = "";
+  let wantSeeds = false;
   try {
     const body = await req.json();
     topic = String(body.topic ?? "").trim();
     seed = String(body.seed ?? "").trim();
+    wantSeeds = body.suggest_seeds === true;
   } catch {
     // body 없어도 됨
   }
@@ -392,6 +396,15 @@ Deno.serve(async (req) => {
     }
   }
   if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);
+
+  if (wantSeeds) {
+    try {
+      const r = await suggestSeeds(new Anthropic({ apiKey }), await publishedKeywords(auth.userId));
+      return json(r);
+    } catch (e) {
+      return json({ error: String(e) }, 502);
+    }
+  }
 
   // 1) 언론사별 RSS 병렬 수집 — 하나 실패해도 나머지로 계속, 전부 실패할 때만 에러
   const feedResults = await Promise.allSettled(FEEDS.map((f) => fetchOneFeed(f.url, f.limit)));
