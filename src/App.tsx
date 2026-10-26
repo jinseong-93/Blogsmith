@@ -57,6 +57,7 @@ type SourceItem = {
   trend?: 'up' | 'down' | 'flat' // 최근 30일 검색 관심도 자기-상대 추세. 조회 실패하면 없음 (바닥 후보는 서버에서 제외)
   category?: string // 기존 카테고리 중 하나이거나 "새로 추천: 이름". LLM이 못 정하면 없음
   category_fallback?: string // category가 "새로 추천"일 때만 — 기존 카테고리 중 대안
+  volume?: number // 에버그린 추천만 — 검색광고 월간 검색수(PC+모바일)
 }
 
 type Usage = { input_tokens: number; output_tokens: number }
@@ -126,6 +127,7 @@ function KeywordCard({ item, action }: { item: SourceItem; action?: ReactNode })
         <span className={`grade grade-${item.grade}`}>{item.grade}</span>
         {item.keyword}
         <span className="itag">{intentLabel(item.intent_type)}</span>
+        {item.volume != null && <span className="itag">월 검색 {item.volume.toLocaleString()}회</span>}
         {item.competition != null && (
           <span className="itag">경쟁 {item.competition.toLocaleString()}건</span>
         )}
@@ -170,6 +172,7 @@ const STAGE_DEFS: { key: string; label: string }[] = [
 function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void }) {
   // 소싱
   const [topic, setTopic] = useState('')
+  const [seedWord, setSeedWord] = useState('') // 에버그린 추천 시드 단어 — 쉼표로 여러 개
   const [sourcing, setSourcing] = useState(false)
   const [sourceErr, setSourceErr] = useState('')
   const [srcRes, setSrcRes] = useState<SourceResult | null>(null)
@@ -247,12 +250,12 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
     return ex
   }
 
-  async function recommend() {
+  async function recommend(mode: 'news' | 'seed' = 'news') {
     setSourceErr('')
     setSrcRes(null)
     setSourcing(true)
     try {
-      const r = await callFn<SourceResult>('source', { topic: topic.trim() })
+      const r = await callFn<SourceResult>('source', mode === 'seed' ? { seed: seedWord.trim() } : { topic: topic.trim() })
       setSrcRes(r)
       setSpent((s) => s + usd(r.usage, r.model))
     } catch (e) {
@@ -707,8 +710,18 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
                   onChange={(e) => setTopic(e.target.value)}
                   placeholder="분야 (선택) — 예: 경제, IT, 재테크"
                 />
-                <button onClick={recommend} disabled={sourcing}>
+                <button onClick={() => recommend()} disabled={sourcing}>
                   {sourcing ? '이슈 검색 중…' : '키워드 추천받기'}
+                </button>
+              </div>
+              <div className="row">
+                <input
+                  value={seedWord}
+                  onChange={(e) => setSeedWord(e.target.value)}
+                  placeholder="에버그린 시드 — 예: 케첩, 마요네즈"
+                />
+                <button onClick={() => recommend('seed')} disabled={sourcing || !seedWord.trim()}>
+                  에버그린 추천받기
                 </button>
               </div>
               {sourceErr && <p className="error">⚠ {sourceErr}</p>}
@@ -716,7 +729,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
                 <>
                   <UsageMeta model={srcRes.model} usage={srcRes.usage} />
                   {srcRes.items.length === 0 && (
-                    <p className="stage-hint">오늘 뉴스에서는 검색 수요가 있는 키워드를 못 찾았어요. 잠시 뒤 다시 추천받아 보세요.</p>
+                    <p className="stage-hint">조건(검색 수요·출처)에 맞는 키워드를 못 찾았어요. 다시 추천받거나 다른 시드를 넣어 보세요.</p>
                   )}
                   <ul className="cards">
                     {srcRes.items.map((it, i) => (

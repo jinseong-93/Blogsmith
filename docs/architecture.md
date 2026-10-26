@@ -44,7 +44,8 @@
 - Supabase 프로젝트: `Blogsmith` (ref `glrgrifahpayfdpiiemc`, region `ap-northeast-2` 서울)
 - 함수 URL 형식: `https://glrgrifahpayfdpiiemc.supabase.co/functions/v1/<함수명>`
 - 시크릿: `ANTHROPIC_API_KEY` (`supabase secrets set` — generate가 사용), `NCP_CLIENT_ID`/`NCP_CLIENT_SECRET`
-  (NAVER API HUB — source의 2차 재선정이 사용, 2026-09-17)
+  (NAVER API HUB — source의 2차 재선정이 사용, 2026-09-17. 2026-10-26 뉴스·웹문서 검색 API 추가 등록 — 에버그린 출처),
+  `NAVER_AD_API_KEY`/`NAVER_AD_SECRET`/`NAVER_AD_CUSTOMER_ID` (네이버 검색광고 키워드도구 — source의 에버그린 추천, 2026-10-26)
 - CORS(2026-09-16 제한): `_shared/cors.ts` `corsHeaders(req)` — 운영 도메인(`https://blogsmith-amber.vercel.app`)
   + `http://localhost:*`만 허용, Origin 헤더를 반사(reflect)해 둘 다 통과시킨다(고정 문자열로는 두 오리진을
   동시에 못 담아서). `json` 헬퍼를 각 함수 핸들러 안으로 옮겨 요청마다 계산 — 실제 보안 경계는 CORS가
