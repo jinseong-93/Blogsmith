@@ -1,5 +1,6 @@
 // 이슈 소싱 엔드포인트 — 언론사 여러 곳(FEEDS)의 최신 뉴스 RSS를 훑어 정보형 블로그 키워드 후보를 뽑고,
 // NAVER API HUB(블로그 검색·검색어트렌드) 실측 데이터로 2차 재선정해 최종 5개 + 근거 기사 URL을 낸다.
+// body.seed가 있으면 뉴스 대신 에버그린 추천(evergreen.ts — 시드 → 연관 키워드·검색수 → 출처 첨부)으로 분기.
 import Anthropic from "@anthropic-ai/sdk";
 import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
@@ -19,6 +20,7 @@ import {
   type TrendDirection,
   type TrendSignal,
 } from "../_shared/naver.ts";
+import { evergreen } from "./evergreen.ts";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 2200;
@@ -368,15 +370,28 @@ Deno.serve(async (req) => {
   const limited = await checkSearchLimit(auth.userId, req);
   if (limited) return limited;
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
-  if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);
 
   let topic = "";
+  let seed = "";
   try {
-    topic = String((await req.json()).topic ?? "").trim();
+    const body = await req.json();
+    topic = String(body.topic ?? "").trim();
+    seed = String(body.seed ?? "").trim();
   } catch {
     // body 없어도 됨
   }
   if (topic.includes("�")) topic = "";
+
+  // 에버그린 추천 — 뉴스 대신 시드 단어에서 출발(evergreen.ts). 쉼표로 최대 5개.
+  if (seed) {
+    try {
+      const { items, related } = await evergreen(seed.split(","), auth.userId);
+      return json({ items, related, model: "naver-searchad", usage: { input_tokens: 0, output_tokens: 0 } });
+    } catch (e) {
+      return json({ error: String(e) }, 502);
+    }
+  }
+  if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);
 
   // 1) 언론사별 RSS 병렬 수집 — 하나 실패해도 나머지로 계속, 전부 실패할 때만 에러
   const feedResults = await Promise.allSettled(FEEDS.map((f) => fetchOneFeed(f.url, f.limit)));

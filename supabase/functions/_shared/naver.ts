@@ -1,5 +1,7 @@
-// NAVER API HUB 클라이언트 — 블로그 검색(경쟁도)·검색어트렌드(관심도 방향). source 함수의 키워드 재선정용.
-// 시크릿: NCP_CLIENT_ID / NCP_CLIENT_SECRET (supabase secrets set). 둘 다 없으면 호출부에서 잡아 폴백한다.
+// NAVER API HUB 클라이언트 — 블로그 검색(경쟁도)·검색어트렌드(관심도 방향)·뉴스/웹문서 검색(출처) + 검색광고 키워드도구(월간 검색수).
+// 시크릿: NCP_CLIENT_ID / NCP_CLIENT_SECRET, NAVER_AD_API_KEY / NAVER_AD_SECRET / NAVER_AD_CUSTOMER_ID (supabase secrets set).
+import { AI_BANNED_HOSTS, BLOCKED_HOSTS, hostMatches } from "./hosts.ts";
+
 const BASE = "https://naverapihub.apigw.ntruss.com";
 
 // Deno.env는 함수 안에서만 읽는다 — access.ts와 같은 이유(모듈 스코프에서 읽으면 node --test가 깨짐).
@@ -96,4 +98,73 @@ export async function fetchTrendDirections(
     }
   }
   return out;
+}
+
+// 출처 URL 하나 — 뉴스 검색(AI 금지 언론사 제외) → 없으면 웹문서 검색(블로그·카페도 제외). 둘 다 없으면 undefined.
+// 에버그린 키워드엔 근거 기사가 없어서, 카드 이후 흐름(extract → generate)을 뉴스 추천과 같게 하려고 붙인다.
+export async function findSourceUrl(keyword: string): Promise<string | undefined> {
+  const q = encodeURIComponent(keyword);
+  const news = await searchLinks(`${BASE}/search/v1/news?query=${q}&display=10`, "originallink");
+  const hit = news.find((u) => !hostMatches(u, AI_BANNED_HOSTS));
+  if (hit) return hit;
+  const web = await searchLinks(`${BASE}/search/v1/webkr?query=${q}&display=10`, "link");
+  return web.find((u) => !hostMatches(u, [...AI_BANNED_HOSTS, ...BLOCKED_HOSTS]));
+}
+
+async function searchLinks(url: string, field: "link" | "originallink"): Promise<string[]> {
+  const res = await fetch(url, { headers: ncpHeaders() });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.items ?? []).map((it: Record<string, string>) => it[field] || it.link).filter(Boolean);
+}
+
+// ── 검색광고 키워드도구 ──────────────────────────────────────────────
+// 실측(2026-10-26): 공백 있는 키워드는 400, 검색수 적으면 "< 10" 문자열, 롱테일 힌트는 연관어 없이 자기 자신만,
+// 연속 호출하면 200인데 빈 목록이 올 때가 있음(재호출하면 정상). context-notes.md 2026-10-26.
+const AD_BASE = "https://api.searchad.naver.com";
+const AD_HINT_LIMIT = 5; // hintKeywords 한 요청 최대 개수
+
+export type RelatedKeyword = { keyword: string; volume: number };
+
+// "< 10"(검색수 적음) → 0. 숫자면 그대로.
+export function adVolume(v: unknown): number {
+  return typeof v === "number" ? v : 0;
+}
+
+async function adHeaders(uri: string): Promise<Record<string, string>> {
+  const key = Deno.env.get("NAVER_AD_API_KEY");
+  const secret = Deno.env.get("NAVER_AD_SECRET");
+  const customer = Deno.env.get("NAVER_AD_CUSTOMER_ID");
+  if (!key || !secret || !customer) throw new Error("NAVER_AD_* not set");
+  const ts = String(Date.now());
+  // 서명 = base64(HMAC-SHA256(secret, "{ts}.GET.{uri}")) — naver/searchad-apidoc signaturehelper.py
+  const enc = new TextEncoder();
+  const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(`${ts}.GET.${uri}`)));
+  return {
+    "X-Timestamp": ts,
+    "X-API-KEY": key,
+    "X-Customer": customer,
+    "X-Signature": btoa(String.fromCharCode(...sig)),
+  };
+}
+
+// 시드(최대 5개)의 연관 키워드 + 월간 검색수(PC+모바일). 빈 목록이면 1초 쉬고 한 번 더.
+export async function fetchRelatedKeywords(seeds: string[]): Promise<RelatedKeyword[]> {
+  const hints = seeds.map((s) => s.replace(/\s+/g, "")).filter(Boolean).slice(0, AD_HINT_LIMIT);
+  const uri = "/keywordstool";
+  const url = `${AD_BASE}${uri}?hintKeywords=${encodeURIComponent(hints.join(","))}&showDetail=1`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 1000));
+    const res = await fetch(url, { headers: await adHeaders(uri) });
+    if (!res.ok) throw new Error(`keywordstool ${res.status}`);
+    const list = (await res.json()).keywordList ?? [];
+    if (list.length) {
+      return list.map((k: Record<string, unknown>) => ({
+        keyword: String(k.relKeyword),
+        volume: adVolume(k.monthlyPcQcCnt) + adVolume(k.monthlyMobileQcCnt),
+      }));
+    }
+  }
+  return [];
 }

@@ -4,6 +4,7 @@ import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { requireWriter } from "../_shared/access.ts";
 import { logUsage } from "../_shared/usage.ts";
+import { BLOCKED_HOSTS, hostMatches } from "../_shared/hosts.ts";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 800;
@@ -21,23 +22,6 @@ const SYSTEM = `너는 뉴스 리서처다. 주어진 키워드를 web_search로
 
 [출력] 다른 말 없이 JSON 문자열 배열만. 예: ["https://...","https://..."]`;
 
-// 개인 블로그·카페·지식인·위키 도메인 — 모델이 놓쳐도 코드에서 거른다.
-const BLOCKED_HOSTS = [
-  "tistory.com",
-  "blog.naver.com",
-  "cafe.naver.com",
-  "in.naver.com",
-  "blog.daum.net",
-  "cafe.daum.net",
-  "brunch.co.kr",
-  "namu.wiki",
-  "wikipedia.org",
-  "velog.io",
-  "medium.com",
-  "youtube.com",
-  "youtu.be",
-];
-
 const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
 
 function parseUrls(text: string): string[] {
@@ -52,14 +36,7 @@ function parseUrls(text: string): string[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter((x): x is string => typeof x === "string" && /^https?:\/\//.test(x))
-    .filter((u) => {
-      try {
-        const host = new URL(u).hostname.replace(/^www\./, "");
-        return !BLOCKED_HOSTS.some((b) => host === b || host.endsWith(`.${b}`));
-      } catch {
-        return false;
-      }
-    })
+    .filter((u) => !hostMatches(u, BLOCKED_HOSTS))
     .slice(0, 2);
 }
 
