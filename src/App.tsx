@@ -172,6 +172,8 @@ const STAGE_DEFS: { key: string; label: string }[] = [
 function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void }) {
   // 소싱
   const [topic, setTopic] = useState('')
+  const [seedOpts, setSeedOpts] = useState<string[] | null>(null) // 시드 추천 결과 — 칩을 누르면 seedWord에 채움
+  const [seeding, setSeeding] = useState(false)
   const [seedWord, setSeedWord] = useState('') // 에버그린 추천 시드 단어 — 쉼표로 여러 개
   const [sourcing, setSourcing] = useState(false)
   const [sourceErr, setSourceErr] = useState('')
@@ -249,6 +251,20 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
     const ex = await callFn<ExtractResult>('extract', { url: u })
     extractCache.current[u] = ex
     return ex
+  }
+
+  async function suggestSeedWords() {
+    setSourceErr('')
+    setSeeding(true)
+    try {
+      const r = await callFn<{ seeds: string[]; model: string; usage: Usage }>('source', { suggest_seeds: true })
+      setSeedOpts(r.seeds)
+      setSpent((s) => s + usd(r.usage, r.model))
+    } catch (e) {
+      setSourceErr(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSeeding(false)
+    }
   }
 
   async function recommend(mode: 'news' | 'seed' = 'news') {
@@ -722,10 +738,23 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
                   onChange={(e) => setSeedWord(e.target.value)}
                   placeholder="에버그린 시드 — 예: 케첩, 마요네즈"
                 />
+                <button className="ghost" onClick={suggestSeedWords} disabled={seeding}>
+                  {seeding ? '시드 고르는 중…' : '시드 추천'}
+                </button>
                 <button onClick={() => recommend('seed')} disabled={sourcing || !seedWord.trim()}>
                   에버그린 추천받기
                 </button>
               </div>
+              {seedOpts && (
+                <div className="filter-chips" style={{ flexWrap: 'wrap' }}>
+                  {seedOpts.length === 0 && <span className="stage-hint">시드를 못 골랐어요. 다시 눌러 보세요.</span>}
+                  {seedOpts.map((s) => (
+                    <button key={s} className={`chip${seedWord === s ? ' chip-on' : ''}`} onClick={() => setSeedWord(s)}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
               {sourceErr && <p className="error">⚠ {sourceErr}</p>}
               {srcRes && (
                 <>
