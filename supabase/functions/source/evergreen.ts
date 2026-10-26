@@ -19,15 +19,21 @@ const FINAL_COUNT = 5;
 
 const norm = (s: string) => s.replace(/\s+/g, "").toLowerCase();
 
-// 검색수 구간 안 + 이미 쓴 키워드와 겹치지 않는 것만, 검색수 큰 순. 겹침 = 공백 제거 후 서로 포함.
-// 같은 키워드로 두 번 쓰면 내 글끼리 순위를 나눠 먹는다.
-export function pickCandidates(related: RelatedKeyword[], published: string[]): RelatedKeyword[] {
+// 쇼핑형 — 키워드도구는 광고용이라 연관어가 "같이 장보는 상품" 위주다(케첩 → 먹태깡·풀무원두유, 2026-10-26 실화면).
+// 무게·수량 단위나 구매 의도 단어가 붙으면 정보형 글과 검색 의도가 다르다.
+// ponytail: 단어 목록 휴리스틱 — 새는 쇼핑어가 보이면 여기에 추가.
+const COMMERCIAL = /\d+(kg|g|ml|l|포기|개입|개|박스|봉|팩)|추천|세트|대용량|키트|가격비교|최저가|구매|판매|쇼핑|할인|브랜드|순위/;
+
+// 시드를 포함 + 쇼핑형 아님 + 검색수 구간 안 + 이미 쓴 키워드와 겹치지 않는 것만, 검색수 큰 순.
+// 시드 미포함은 주제 이탈(안동마가루·먹태깡). 겹침 = 공백 제거 후 서로 포함 — 같은 키워드로 두 번 쓰면 내 글끼리 순위를 나눠 먹는다.
+export function pickCandidates(related: RelatedKeyword[], published: string[], seeds: string[]): RelatedKeyword[] {
   const done = published.map(norm).filter(Boolean);
+  const topics = seeds.map(norm).filter(Boolean);
   return related
     .filter((r) => r.volume >= VOLUME_MIN && r.volume <= VOLUME_MAX)
     .filter((r) => {
       const k = norm(r.keyword);
-      return !done.some((d) => d.includes(k) || k.includes(d));
+      return topics.some((t) => k.includes(t)) && !COMMERCIAL.test(k) && !done.some((d) => d.includes(k) || k.includes(d));
     })
     .sort((a, b) => b.volume - a.volume);
 }
@@ -51,7 +57,7 @@ async function publishedKeywords(userId: string): Promise<string[]> {
 
 export async function evergreen(seeds: string[], userId: string) {
   const [related, published] = await Promise.all([fetchRelatedKeywords(seeds), publishedKeywords(userId)]);
-  const picked = pickCandidates(related, published).slice(0, MEASURE_COUNT);
+  const picked = pickCandidates(related, published, seeds).slice(0, MEASURE_COUNT);
 
   const totals = await Promise.all(picked.map((c) => searchBlogTotal(c.keyword).catch(() => undefined)));
   const measured = picked

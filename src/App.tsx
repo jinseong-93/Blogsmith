@@ -176,6 +176,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
   const [sourcing, setSourcing] = useState(false)
   const [sourceErr, setSourceErr] = useState('')
   const [srcRes, setSrcRes] = useState<SourceResult | null>(null)
+  const [srcMode, setSrcMode] = useState<'news' | 'seed'>('news') // 결과 안내 문구용 — 마지막 추천이 뉴스인지 에버그린인지
 
   // 이번 세션 누적 비용(추정)
   const [spent, setSpent] = useState(0)
@@ -253,6 +254,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
   async function recommend(mode: 'news' | 'seed' = 'news') {
     setSourceErr('')
     setSrcRes(null)
+    setSrcMode(mode)
     setSourcing(true)
     try {
       const r = await callFn<SourceResult>('source', mode === 'seed' ? { seed: seedWord.trim() } : { topic: topic.trim() })
@@ -728,8 +730,13 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
               {srcRes && (
                 <>
                   <UsageMeta model={srcRes.model} usage={srcRes.usage} />
-                  {srcRes.items.length === 0 && (
-                    <p className="stage-hint">조건(검색 수요·출처)에 맞는 키워드를 못 찾았어요. 다시 추천받거나 다른 시드를 넣어 보세요.</p>
+                  {srcMode === 'seed' && srcRes.items.length < 5 && (
+                    <p className="stage-hint">
+                      이 시드로는 넓힐 키워드가 {srcRes.items.length === 0 ? '없어요' : '적어요'}. 김장·가습기처럼 더 넓은 생활 주제를 넣어 보세요.
+                    </p>
+                  )}
+                  {srcMode === 'news' && srcRes.items.length === 0 && (
+                    <p className="stage-hint">오늘 뉴스에서는 검색 수요가 있는 키워드를 못 찾았어요. 잠시 뒤 다시 추천받아 보세요.</p>
                   )}
                   <ul className="cards">
                     {srcRes.items.map((it, i) => (

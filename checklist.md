@@ -382,4 +382,6 @@
   - [x] 새 함수(또는 source 분기) — 시드 → 연관어 → 검색수 구간 → 발행 키워드 제외 → 블로그 total → 출처 첨부 → 정렬
   - [x] 프론트 — 탭·시드 입력칸, `KeywordCard` 재사용 + 검색수 표시
   - [x] 소싱 스펙 v0.9 · architecture.md(시크릿) · DEVLOG
-  - [ ] test·lint·build → 커밋 → PR → 배포 → 실화면 확인
+  - [x] test·lint·build → 커밋 → PR #59 병합 → `source`·`related` 배포 → 실화면 확인(동작 OK, 품질 문제)
+  - [ ] 시드 포함·쇼핑형 제외 필터(v0.9.1) → PR → 배포 → 김장·가습기로 실화면 확인
+  - [ ] 시드 추천(시즌 + 발행 글 형제, Haiku 1회) — 별도 PR
