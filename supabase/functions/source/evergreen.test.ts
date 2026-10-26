@@ -9,23 +9,35 @@ const kw = (keyword: string, volume: number) => ({ keyword, volume });
 
 test("pickCandidates — 검색수 구간 밖은 빼고 큰 순으로", () => {
   const out = pickCandidates(
-    [kw("국산참기름", 10870), kw("저당케찹", 870), kw("케첩유통기한", 0), kw("마요네즈유통기한", 4100), kw("끝값", VOLUME_MIN)],
+    [kw("김장무", 10870), kw("김장재료", 870), kw("김장양념", 0), kw("김장김치양념", 4100), kw("김장끝값", VOLUME_MIN)],
     [],
+    ["김장"],
   );
-  assert.deepEqual(out.map((o) => o.keyword), ["마요네즈유통기한", "저당케찹", "끝값"]);
+  assert.deepEqual(out.map((o) => o.keyword), ["김장김치양념", "김장재료", "김장끝값"]);
   assert.ok(VOLUME_MAX < 10870);
+});
+
+test("pickCandidates — 시드 미포함(주제 이탈)과 쇼핑형은 제외", () => {
+  const out = pickCandidates(
+    [kw("먹태깡", 1930), kw("가습기청소", 2440), kw("가정용가습기추천", 900), kw("귤5KG", 4540), kw("김장세트", 380), kw("김장 재료", 2170)],
+    [],
+    ["가습기", "귤", " 김장 "],
+  );
+  assert.deepEqual(out.map((o) => o.keyword), ["가습기청소", "김장 재료"]);
 });
 
 test("pickCandidates — 이미 쓴 키워드는 공백 무시하고 서로 포함이면 제외", () => {
   const out = pickCandidates(
-    [kw("그릭요거트", 3000), kw("마요네즈유통기한", 3000), kw("저당소스", 2000)],
-    ["그릭 요거트 vs 일반 요거트", "마요네즈 유통기한"],
+    [kw("그릭요거트", 3000), kw("무가당그릭요거트", 3000), kw("그릭요거트먹는법", 2000)],
+    ["그릭 요거트 vs 일반 요거트", "무가당 그릭요거트"],
+    ["그릭요거트"],
   );
-  assert.deepEqual(out.map((o) => o.keyword), ["저당소스"]);
+  assert.deepEqual(out.map((o) => o.keyword), ["그릭요거트먹는법"]);
 });
 
-test("pickCandidates — 빈 발행 키워드가 전부를 지우지 않는다", () => {
-  assert.equal(pickCandidates([kw("저당소스", 2000)], ["", " "]).length, 1);
+test("pickCandidates — 빈 발행 키워드·빈 시드가 결과를 망치지 않는다", () => {
+  assert.equal(pickCandidates([kw("가습기청소", 2000)], ["", " "], ["가습기", ""]).length, 1);
+  assert.equal(pickCandidates([kw("가습기청소", 2000)], [], [""]).length, 0);
 });
 
 test("gradeOf — 경쟁 구간 그대로 A/B/C", () => {
