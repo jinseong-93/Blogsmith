@@ -1,15 +1,20 @@
-// 시드 추천 — 오늘 날짜(제철)와 최근 발행 키워드(형제 주제)로 에버그린 시드 단어 8개를 Haiku 1회로 뽑는다.
-// 시드는 출발 단어일 뿐이라 빗나가도 evergreen.ts가 실측 검색수·경쟁도로 다시 거른다. context-notes.md 2026-10-27.
+// 시드 추천 — 오늘 날짜(제철)와 최근 발행 키워드(형제 주제)로 Haiku 1회에 시드 후보 12개를 받고,
+// 검색광고 실측으로 에버그린 후보가 충분한 시드만 최대 8개 남긴다. context-notes.md 2026-10-27.
 import type Anthropic from "@anthropic-ai/sdk"; // 타입만 — node --test에서 SDK 없이 parseSeeds를 테스트하려고
 import { logUsage } from "../_shared/usage.ts";
 import { kstDateString } from "../_shared/access.ts";
+import { fetchRelatedKeywords, type RelatedKeyword } from "../_shared/naver.ts";
+import { pickCandidates } from "./evergreen.ts";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 400;
+const ASK_COUNT = 12; // LLM 후보 — 실측에서 떨어지는 만큼 넉넉하게
 const SEED_COUNT = 8;
+const MIN_CANDIDATES = 5; // 에버그린 카드 5장을 채울 만한 구간 내 후보 수
+const HINT_BATCH = 5; // 키워드도구 hintKeywords 최대 개수
 const RECENT_COUNT = 30; // 형제 주제 참고용 최근 발행 키워드 수
 
-const SYSTEM = `너는 한국어 생활 정보 블로그의 기획자다. 에버그린 글감을 넓혀 나갈 "시드 단어" ${SEED_COUNT}개를 고른다.
+const SYSTEM = `너는 한국어 생활 정보 블로그의 기획자다. 에버그린 글감을 넓혀 나갈 "시드 단어" ${ASK_COUNT}개를 고른다.
 시드는 네이버 검색광고 키워드도구에 넣어 연관 키워드를 넓히는 출발점이다.
 
 [좋은 시드]
@@ -24,7 +29,7 @@ const SYSTEM = `너는 한국어 생활 정보 블로그의 기획자다. 에버
 
 [출력] 다른 말 없이 JSON 문자열 배열만. 예: ["김장","가습기"]`;
 
-// LLM 출력 → 시드 배열. 공백 제거, 2~6글자만, 중복 제거, 최대 SEED_COUNT개.
+// LLM 출력 → 시드 배열. 공백 제거, 2~6글자만, 중복 제거, 최대 ASK_COUNT개.
 export function parseSeeds(text: string): string[] {
   const m = text.match(/\[[\s\S]*\]/);
   if (!m) return [];
@@ -39,7 +44,18 @@ export function parseSeeds(text: string): string[] {
     .filter((x): x is string => typeof x === "string")
     .map((s) => s.replace(/\s+/g, ""))
     .filter((s) => s.length >= 2 && s.length <= 6);
-  return [...new Set(seeds)].slice(0, SEED_COUNT);
+  return [...new Set(seeds)].slice(0, ASK_COUNT);
+}
+
+// 시드별로 evergreen과 같은 필터(pickCandidates)를 통과하는 후보 수를 세서, 충분한 시드만 많은 순으로.
+// 난방비처럼 LLM이 넓다고 본 시드도 실측 구간 후보가 1개뿐일 수 있다(2026-10-27 실화면).
+export function rankSeeds(seeds: string[], related: RelatedKeyword[], published: string[]): string[] {
+  return seeds
+    .map((s) => ({ s, n: pickCandidates(related, published, [s]).length }))
+    .filter((x) => x.n >= MIN_CANDIDATES)
+    .sort((a, b) => b.n - a.n)
+    .map((x) => x.s)
+    .slice(0, SEED_COUNT);
 }
 
 export async function suggestSeeds(client: Anthropic, published: string[]) {
@@ -60,5 +76,14 @@ export async function suggestSeeds(client: Anthropic, published: string[]) {
     .filter((b): b is Anthropic.TextBlock => b.type === "text")
     .map((b) => b.text)
     .join("\n");
-  return { seeds: parseSeeds(text), model: msg.model, usage: msg.usage };
+  const asked = parseSeeds(text);
+
+  // ponytail: 힌트 5개 묶음 호출이라 시드 하나만 넣었을 때(evergreen)와 연관어 목록이 조금 다를 수 있다. 어긋나면 시드별 호출로.
+  const related: RelatedKeyword[] = [];
+  for (let i = 0; i < asked.length; i += HINT_BATCH) {
+    related.push(...(await fetchRelatedKeywords(asked.slice(i, i + HINT_BATCH)).catch(() => [])));
+  }
+  const seeds = rankSeeds(asked, related, published);
+  console.log(JSON.stringify({ event: "seeds_ranked", asked, kept: seeds, related: related.length }));
+  return { seeds, model: msg.model, usage: msg.usage };
 }
