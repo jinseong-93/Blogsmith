@@ -761,7 +761,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
                   <UsageMeta model={srcRes.model} usage={srcRes.usage} />
                   {srcMode === 'seed' && srcRes.items.length < 5 && (
                     <p className="stage-hint">
-                      이 시드로는 넓힐 키워드가 {srcRes.items.length === 0 ? '없어요' : '적어요'}. 김장·가습기처럼 더 넓은 생활 주제를 넣어 보세요.
+                      이 시드로는 쓸 만한 키워드가 {srcRes.items.length === 0 ? '없어요' : '적어요'}. 시드 추천 칩 중 다른 걸 눌러 보세요.
                     </p>
                   )}
                   {srcMode === 'news' && srcRes.items.length === 0 && (
