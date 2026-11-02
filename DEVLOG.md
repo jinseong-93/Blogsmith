@@ -2,6 +2,12 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-11-02 — 안 쓰는 템플릿 에셋·export 정리
+
+무엇을: Vite 템플릿 잔재 `src/assets/`(react.svg·vite.svg·hero.png) 삭제. 파일 안에서만 쓰는 export 4개(`COMPETITION_LOW`·`COMPETITION_HIGH`·`COMMON_SYSTEM`·`Seed`)의 export 키워드 제거.
+왜: 소스를 가볍게 정리하자는 요청. knip으로 미사용 파일·export를 찾고 grep으로 실제 참조를 다시 확인했다.
+트레이드오프: 공개 함수 시그니처에 쓰이는 타입(`IntentType`·`NewArticle` 등)과 Deno 진입점이 쓰는 export는 knip이 미사용으로 잘못 잡아 그대로 뒀다. App.tsx 분리·html2canvas 지연 로딩은 이번 범위에서 제외.
+
 ## 2026-10-27 — 시드 추천 실측 검증 + 쇼핑형에 가격 추가(소싱 스펙 v0.10.1)
 
 무엇을: Haiku 시드 후보 12개 → 키워드도구(5개 묶음 3회)로 시드별 구간 내 후보 수를 세어 5개 미만 제외, 많은 순 최대 8개(`rankSeeds`). 쇼핑형 정규식 `가격비교`→`가격`. 적은 결과 안내 문구를 "다른 칩을 눌러 보세요"로.
