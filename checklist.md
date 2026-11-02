@@ -389,3 +389,10 @@
   - [x] 시드 추천 PR → 병합 → `source` 배포 → 실화면 확인 — 난방비 카드 1장, 보일러에 가격 키워드 섞임
   - [x] 시드 실측 검증(`rankSeeds`) + 쇼핑형 `가격` + 안내 문구 — 스펙 v0.10.1
   - [ ] 실측 검증 PR → 병합 → `source` 배포 → 실화면 확인(추천 칩마다 카드 5장 근처인지)
+
+## 정리 (2026-11-02)
+
+- [x] 안 쓰는 템플릿 에셋(`src/assets/`)·파일 안에서만 쓰는 export 정리 — knip 후보를 grep으로 재확인
+- [x] 문서 상태 최신화 — CLAUDE.md(Phase·테스트·함수 목록), README(프롬프트 버전·상태), architecture.md(source 분기·_shared)
+- [x] test·lint·build
+- [ ] (보류) App.tsx 분리, html2canvas 지연 로딩 — 이번 범위에서 제외(사용자 선택)

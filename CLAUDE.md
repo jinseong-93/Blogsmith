@@ -12,8 +12,9 @@
 - 소싱 스펙: `키워드-소싱-스펙.md` (소싱 레이어 — RSS 수집·후보 선정·NAVER 실측 재선정)
 - 콘텐츠 스펙: `정보형-글-뼈대-프롬프트-정의.md` (생성 레이어 골격·프롬프트)
 - 서식 스펙: `네이버-서식-매핑-규칙엔진-스펙-v0.3.md` (렌더 레이어 — 네이버 생존 서식·원고→서식 매핑)
+- 카드 스펙: `카드-이미지-자동화-스펙.md` (썸네일·데이터 카드 PNG)
 - 서버 구성: `docs/architecture.md` (인프라 붙을 때마다 갱신)
-- 진행 순서: 설계문서 7장 로드맵 (Phase 0~4). 현재 Phase 0.
+- 진행 순서: 설계문서 7장 로드맵 (Phase 0~4). Phase 0~3 완료, 현재 Phase 4(소싱 고도화 — 에버그린·시드 추천).
 
 ## 🛠️ 기술 스택
 - 언어: TypeScript (프론트), TypeScript/Deno (Edge Functions)
@@ -28,15 +29,15 @@
 - 설치:     `npm install`
 - 개발 서버: `npm run dev`
 - 빌드:     `npm run build`  (tsc 타입체크 + vite build)
-- 테스트:   `npm test`  (`node --test`, 타입 스트립). 현재 `src/renderer` self-check.
+- 테스트:   `npm test`  (`node --test`, 타입 스트립). `src/renderer`(렌더·lint) + `supabase/functions`(프롬프트·접근 제어·카드·NAVER·소싱) self-check.
 - 린트:     `npm run lint`  (oxlint)
 
 ## 📂 디렉토리 구조
 - `src/renderer/`        — 규칙 엔진 (렌더 레이어): 구조화 텍스트 → 서식 HTML
 - `src/clipboard.ts`     — 미리보기 copy 이벤트 가로채 text/html 클립보드에 얹기
 - `src/supabase.ts` / `src/db.ts` — Supabase 클라이언트(카카오 로그인 세션) / profiles·articles 조회·저장
-- `src/components/`       — React UI
-- `supabase/functions/`  — Edge Functions (health / extract / source / generate / _shared)
+- `src/components/`       — React UI (`cards/` = 카드 이미지 렌더·PNG 내보내기)
+- `supabase/functions/`  — Edge Functions (health / extract / source / related / titles / generate / _shared)
 - `supabase/migrations/` — DB 스키마 (`supabase db push --linked`)
 - `docs/`                — 서버 구성 등 문서
 - `DEVLOG.md`            — 개발 일지 (커밋마다 기록)

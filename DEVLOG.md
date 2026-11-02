@@ -2,6 +2,12 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-11-02 — 문서 현재 상태로 최신화
+
+무엇을: CLAUDE.md(현재 Phase 0 → Phase 4, 테스트 범위, 함수 목록에 related·titles, 카드 스펙 링크), README(프롬프트 v0.9 → v0.21, 상태 섹션, 카드 스펙 링크), architecture.md(source의 `seed`·`suggest_seeds` 분기, generate 프롬프트 버전, `_shared` 모듈 목록). checklist·context-notes에 이번 정리 기록.
+왜: 문서가 Phase 2 시점에 멈춰 있어 다음 세션이 상태를 잘못 읽는다.
+트레이드오프: 상태 줄만 고쳤다. DEVLOG·checklist·context-notes의 과거 기록은 손대지 않아 파일 길이는 그대로다.
+
 ## 2026-11-02 — 안 쓰는 템플릿 에셋·export 정리
 
 무엇을: Vite 템플릿 잔재 `src/assets/`(react.svg·vite.svg·hero.png) 삭제. 파일 안에서만 쓰는 export 4개(`COMPETITION_LOW`·`COMPETITION_HIGH`·`COMMON_SYSTEM`·`Seed`)의 export 키워드 제거.
