@@ -2,6 +2,13 @@
 
 > 작업 중 내린 결정과 그 이유. 계속 추가. 최신 항목을 위로.
 
+## 2026-11-02 — 소스·문서 정리 범위
+
+- 범위는 사용자 선택: (a) 미사용 파일·export만. App.tsx 분리·html2canvas 지연 로딩·`design_handoff_blogsmith_web/` 삭제·기록 파일 아카이브는 하지 않음.
+- knip은 Supabase 함수의 `index.ts`(Deno 진입점)를 몰라 함수 파일 7개·`requireWriter` 등을 미사용으로 잘못 잡는다. 결과는 grep으로 다시 확인해야 한다.
+- 공개 함수 시그니처에 쓰이는 타입(`IntentType`·`NewArticle`·카드 타입)은 export 유지. 값/타입 중 정의 파일 안에서만 쓰는 4개만 export 제거.
+- `supabase` devDependency는 배포 CLI용, `@anthropic-ai/sdk`는 Deno `npm:` import라 package.json 정리 대상 아님.
+
 ## 2026-10-27 — 시드 추천 실측 검증
 
 - **왜.** 추천 시드 난방비 → 카드 1장(난방비 자체, 경쟁 260만). LLM이 "넓다"고 본 시드가 실측 필터에선 좁았다. 화면이 스스로
