@@ -3,6 +3,7 @@
 import type Anthropic from "@anthropic-ai/sdk"; // 타입만 — node --test에서 SDK 없이 parseSeeds를 테스트하려고
 import { logUsage } from "../_shared/usage.ts";
 import { kstDateString } from "../_shared/access.ts";
+import { BLOG_CATEGORIES } from "../_shared/prompts.ts";
 import { fetchRelatedKeywords, type RelatedKeyword } from "../_shared/naver.ts";
 import { pickCandidates } from "./evergreen.ts";
 
@@ -14,18 +15,19 @@ const MIN_CANDIDATES = 5; // 에버그린 카드 5장을 채울 만한 구간 �
 const HINT_BATCH = 5; // 키워드도구 hintKeywords 최대 개수
 const RECENT_COUNT = 30; // 형제 주제 참고용 최근 발행 키워드 수
 
-const SYSTEM = `너는 한국어 생활 정보 블로그의 기획자다. 에버그린 글감을 넓혀 나갈 "시드 단어" ${ASK_COUNT}개를 고른다.
+const SYSTEM = `너는 한국어 생활·경제 정보 블로그의 기획자다. 에버그린 글감을 넓혀 나갈 "시드 단어" ${ASK_COUNT}개를 고른다.
 시드는 네이버 검색광고 키워드도구에 넣어 연관 키워드를 넓히는 출발점이다.
 
 [좋은 시드]
-- 넓은 생활 주제 명사 하나. 2~5글자, 띄어쓰기 없음. 예: 김장, 가습기, 난방비, 패딩, 전기장판
-- 그 단어 뒤에 "보관법·청소·세척·만드는법·종류·효능·고르는법" 같은 정보형 연관어가 많이 붙는 것
+- 넓은 주제 명사 하나. 2~5글자, 띄어쓰기 없음. 예: 김장, 가습기, 패딩, 연말정산, 자동차세, 청약, 실손보험
+- 그 단어 뒤에 "보관법·세척·고르는법·종류" 또는 "신청·조회·계산·환급·기간" 같은 정보형 연관어가 많이 붙는 것
 - 나쁜 예: 케첩·우편물처럼 너무 좁아 연관어가 거의 없는 단어, 브랜드·상품명, 뉴스 사건, 두 단어 이상 조합
 
 [구성]
 - 절반은 제철: 오늘 날짜 기준 앞으로 2~6주 안에 사람들이 찾기 시작할 생활 주제(계절·명절·날씨·연말정산 등)
 - 절반은 형제 주제: 아래 최근 발행 키워드와 같은 분야의 옆 주제. 이미 쓴 주제 자체는 다시 내지 않는다
-- 서로 다른 주제로
+- 서로 다른 주제로. 블로그 카테고리(${BLOG_CATEGORIES.join(" / ")})에 고르게 — 한 카테고리는 최대 4개.
+  최근 발행 키워드가 한 분야에 몰려 있어도 형제 주제를 그 분야로만 내지 않는다
 
 [출력] 다른 말 없이 JSON 문자열 배열만. 예: ["김장","가습기"]`;
 

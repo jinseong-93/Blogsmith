@@ -396,3 +396,15 @@
 - [x] 문서 상태 최신화 — CLAUDE.md(Phase·테스트·함수 목록), README(프롬프트 버전·상태), architecture.md(source 분기·_shared)
 - [x] test·lint·build
 - [ ] (보류) App.tsx 분리, html2canvas 지연 로딩 — 이번 범위에서 제외(사용자 선택)
+
+## 키워드 추천 카테고리 섞기 (2026-11-03, 소싱 스펙 v0.11)
+
+배경: 10/22(v0.8) 이후 발행 10편 중 8편이 건강·음식, 조회수는 이전 글보다 낫지 않음. 근거는 context-notes.md 2026-11-03.
+- [x] `source/mix.ts` `mixByCategory`(한 카테고리 상한 + 부족분 채우기) + 테스트 3개
+- [x] 2차 재선정은 전체 순서만 받고 코드가 등급순 → 섞기 → 등급순. 폴백 경로 2곳도 같은 함수
+- [x] 1차 프롬프트 한 카테고리 최대 3개 + 비건강 에버그린 예시
+- [x] 시드 추천 카테고리 분산 + 경제 시드 예시
+- [x] 소싱 스펙 v0.11 · 추천 방식 화면 · 이력 v14 · architecture.md · DEVLOG
+- [x] test·lint·build
+- [ ] PR 병합 → `supabase functions deploy source`
+- [ ] 추천 몇 번 돌려 최종 5개 카테고리 분포 확인, 2~3주 뒤 발행 분포·조회수 재확인(사용자)
