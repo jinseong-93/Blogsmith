@@ -7,6 +7,7 @@ import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { checkSearchLimit } from "../_shared/access.ts";
 import { logUsage } from "../_shared/usage.ts";
+import { mixByCategory } from "./mix.ts";
 import {
   BLOG_CATEGORIES,
   DEFAULT_INTENT,
@@ -29,6 +30,7 @@ const MAX_TOKENS = 2200;
 const RANK_MAX_TOKENS = 900;
 const CANDIDATE_COUNT = 8; // 1차 후보 — 2차 재선정이 "고를 거리"를 가지려면 최종 개수보다 넉넉해야 함
 const FINAL_COUNT = 5;
+const PER_CATEGORY = 2; // 최종 5개 중 한 카테고리 상한 — 건강·생활 쏠림(2026-11-03, 소싱 스펙 v0.11)
 // 언론사 3곳 RSS — 셋 다 개별 기사 URL이 깔끔하고(쿼리스트링 제거만으로 정리됨), 피드에 AI 사용
 // 제한 문구 없음을 실측 확인(2026-09-18). 한겨레·연합뉴스는 피드 자체에 "AI 학습 및 활용 금지"가
 // 명시돼 있어 후보에서 제외 — 이 프로젝트가 본문을 LLM에 그대로 먹이는 구조라 이 문구가 있으면 못 씀.
@@ -84,6 +86,8 @@ const SYSTEM = `너는 한국어 정보형 블로그 '아하'의 키워드 리�
 - 8개가 전부 C면, A로 풀 수 있는 주제를 목록에서 다시 찾는다.
 - 자극적 사건·연예 가십 제외. 실사 사진 없이 글로 설명 가능한 주제 우선.
 - 8개는 서로 다른 주제로. 같은 사건을 표현만 바꿔 여러 개로 만들어 자리를 채우지 않는다.
+- 카테고리를 섞는다. 한 카테고리(새로 추천이면 category_fallback 기준)는 8개 중 최대 3개. 목록에 다른 분야 기사가
+  있는 한 지킨다. 에버그린 각도는 건강·음식에만 있지 않다(피싱 구별법, 서비스센터 목록, 환급 조회 방법).
 - 검색량 수치를 지어내지 마라. "돈·일정·화제가 걸렸는가"로만 판단한다.
 
 [검색 의도 약한 유형 — A로 올리지 않고, 후보 선정도 신중히]
@@ -264,7 +268,7 @@ const RANK_SYSTEM = `너는 검색 데이터 분석가다. 아래 키워드 후�
 - 원래 등급(A/B/C)과 이유도 참고하되, 실측 데이터가 이를 뒤집을 수 있다.
 - 에버그린(유통기한·보관법·구별법·증상·위치)과 다음 행동(참여 방법·예약 방법) 키워드는 오래 꾸준히 검색되므로
   경쟁 글이 많아도 살린다(발행 실측: 이런 글만 몇 주째 조회수가 계속 늘었다).
-- 후보 중 5개만 고른다. 서로 다른 주제를 유지한다.
+- 후보 전부를 좋은 순서대로 낸다(빼지 않는다). 최종 5개는 코드가 카테고리를 섞어 고른다.
 - "조회 실패"인 항목은 실측 데이터가 없다는 뜻이니, 원래 등급·이유만으로 판단한다.
 
 [경쟁 구간 — 입력의 괄호 값을 그대로 따른다. 후보끼리 비교해서 다시 매기지 않는다]
@@ -312,8 +316,7 @@ function parseRanked(text: string, allowed: Set<string>) {
       keyword: x.keyword,
       grade: x.grade === "A" || x.grade === "B" || x.grade === "C" ? x.grade : undefined,
       why: typeof x.why === "string" && x.why.trim() ? x.why.trim() : undefined,
-    }))
-    .slice(0, FINAL_COUNT);
+    }));
 }
 
 // 8개 후보 + 실측 데이터 → 2차 Haiku 호출로 최종 5개 재선정. 재선정 실패(파싱 실패 등)하면
@@ -343,16 +346,21 @@ async function rank(
     .join("\n");
   const byKeyword = new Map(candidates.map((c) => [c.keyword, c]));
   const ranked = parseRanked(text, new Set(candidates.map((c) => c.keyword)));
+  const byGrade = (a: EnrichedCandidate, b: EnrichedCandidate) => GRADE_RANK[a.grade] - GRADE_RANK[b.grade];
   const items =
     !ranked || ranked.length === 0
-      ? candidates.slice(0, FINAL_COUNT)
-      : ranked
-          .map((r) => {
-            const base = byKeyword.get(r.keyword)!;
-            return { ...base, grade: r.grade ?? base.grade, why: r.why ?? base.why };
-          })
-          // 등급 배지와 순서가 따로 놀지 않게(B·A·B·C·B 사례) — 안정 정렬이라 같은 등급 안은 LLM 순서 유지
-          .sort((a, b) => GRADE_RANK[a.grade] - GRADE_RANK[b.grade]);
+      ? mixByCategory(candidates, FINAL_COUNT, PER_CATEGORY)
+      : mixByCategory(
+          ranked
+            .map((r) => {
+              const base = byKeyword.get(r.keyword)!;
+              return { ...base, grade: r.grade ?? base.grade, why: r.why ?? base.why };
+            })
+            // 등급 배지와 순서가 따로 놀지 않게(B·A·B·C·B 사례) — 안정 정렬이라 같은 등급 안은 LLM 순서 유지
+            .sort(byGrade),
+          FINAL_COUNT,
+          PER_CATEGORY,
+        ).sort(byGrade); // 상한에 밀렸다 끝에 채워진 항목도 등급 순서로
   return {
     items,
     usage: { input_tokens: msg.usage.input_tokens, output_tokens: msg.usage.output_tokens },
@@ -447,7 +455,7 @@ Deno.serve(async (req) => {
     // 3) NAVER API HUB로 경쟁도·트렌드 실측 → 2차 재선정. 시크릿 미설정·API 장애 등으로
     // 실측 데이터를 하나도 못 얻으면 재선정 자체를 건너뛰고 1차 후보 상위 5개를 그대로 낸다
     // (이 기능이 죽어도 "키워드 추천" 자체는 죽지 않는다).
-    let items: EnrichedCandidate[] = candidates.slice(0, FINAL_COUNT);
+    let items: EnrichedCandidate[] = mixByCategory(candidates, FINAL_COUNT, PER_CATEGORY);
     let usage: TokenUsage = {
       input_tokens: msg.usage.input_tokens,
       output_tokens: msg.usage.output_tokens,
@@ -467,7 +475,7 @@ Deno.serve(async (req) => {
           output_tokens: msg.usage.output_tokens + ranked.usage.output_tokens,
         };
       } else {
-        items = enriched.slice(0, FINAL_COUNT);
+        items = mixByCategory(enriched, FINAL_COUNT, PER_CATEGORY);
       }
     } catch {
       // NAVER API HUB 호출 전체가 실패해도(네트워크 등) 1차 결과로 계속 진행
