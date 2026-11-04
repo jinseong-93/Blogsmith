@@ -1372,7 +1372,7 @@ h2 {
   line-height: 1.6;
 }
 
-/* AI 사무실 — 파이프라인 단계별 직원 책상(Office.tsx). 그림은 CSS로만, 작업 중 애니메이션은 reduced-motion에서 끈다. */
+/* AI 사무실 — 탑뷰 픽셀 사무실(Office.tsx). 그림은 SVG rect, 움직임은 transform transition. reduced-motion이면 끈다. */
 .office {
   max-width: 1080px;
   margin: 0 auto;
@@ -1409,161 +1409,86 @@ h2 {
   background: var(--accent);
 }
 
-.office-floor {
+.office-scene {
+  position: relative;
+  margin: 1.5rem 0 1rem;
+  border: 4px solid var(--dark-bg);
+  border-radius: var(--radius);
+  background: #ebe4d6;
+  overflow: hidden;
+}
+
+.office-scene svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.px-label {
+  font-family: var(--font-mono);
+  font-size: 6px;
+  fill: var(--text);
+}
+
+.px-person {
+  transform-box: view-box;
+}
+
+.office-bubble {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  max-width: 44%;
+  padding: 0.3rem 0.55rem;
+  background: #fbfaf7;
+  border: 2px solid var(--dark-bg);
+  border-radius: 4px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.bubble-col-0 {
+  transform: translate(0, -100%);
+}
+
+.bubble-col-2 {
+  transform: translate(-100%, -100%);
+}
+
+.bubble-error {
+  border-color: #b3261e;
+  color: #b3261e;
+}
+
+.office-roster {
   list-style: none;
   padding: 0;
-  margin: 1.5rem 0;
+  margin: 0 0 1.5rem;
+}
+
+.office-roster li {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  counter-reset: desk;
-}
-
-.desk {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 1rem;
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  counter-increment: desk;
-}
-
-.desk::before {
-  content: counter(desk, decimal-leading-zero);
-  position: absolute;
-  top: 0.6rem;
-  left: 0.8rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--accent-700);
-}
-
-.desk-working {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-tint-strong);
-}
-
-.desk-error {
-  border-color: #b3261e;
-}
-
-/* 책상 그림 — 모니터·사람·책상 */
-.desk-art {
-  position: relative;
-  height: 110px;
-  margin: 0.5rem auto 0;
-  width: 160px;
-}
-
-.desk-monitor {
-  position: absolute;
-  right: 6px;
-  bottom: 30px;
-  width: 62px;
-  height: 44px;
-  padding: 7px 6px;
-  background: var(--dark-bg);
-  border-radius: 3px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.desk-monitor i {
-  display: block;
-  height: 3px;
-  width: 30%;
-  background: var(--accent-400);
-  opacity: 0.35;
-  border-radius: 2px;
-}
-
-.desk-done .desk-monitor i {
-  width: 80%;
-  opacity: 0.8;
-}
-
-.desk-error .desk-monitor i {
-  background: #e57368;
-  opacity: 0.8;
-}
-
-.desk-person {
-  position: absolute;
-  left: 30px;
-  bottom: 26px;
-  display: flex;
-  flex-direction: column;
+  grid-template-columns: 10px 6.5rem auto 1fr auto;
   align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 0.9rem;
 }
 
-.desk-headshape {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--text);
-}
-
-.desk-body {
-  width: 44px;
-  height: 30px;
-  margin-top: 3px;
-  border-radius: 22px 22px 4px 4px;
-  background: var(--accent-700);
-}
-
-.desk-idle .desk-person {
-  opacity: 0.55;
-}
-
-.desk-table {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 20px;
-  height: 8px;
-  background: var(--text);
-  border-radius: 2px;
-}
-
-.desk-bubble {
-  position: relative;
-  min-height: 2.8em;
-  padding: 0.5rem 0.7rem;
-  background: var(--bg);
-  border: 1px solid var(--hairline);
-  border-radius: 10px;
-  font-size: 0.88rem;
-  line-height: 1.4;
-}
-
-.desk-bubble::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  left: 46px;
+.roster-dot {
   width: 10px;
   height: 10px;
-  background: var(--bg);
-  border-left: 1px solid var(--hairline);
-  border-top: 1px solid var(--hairline);
-  transform: rotate(45deg);
 }
 
-.desk-name {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.desk-name strong {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 600;
+.roster-who {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: #666;
 }
 
 .desk-badge {
@@ -1572,6 +1497,7 @@ h2 {
   padding: 0.1rem 0.45rem;
   border-radius: var(--radius);
   border: 1px solid var(--hairline);
+  white-space: nowrap;
 }
 
 .badge-working {
@@ -1590,54 +1516,83 @@ h2 {
   color: #b3261e;
 }
 
-.desk-who {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: #666;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .desk-working .desk-person {
-    animation: desk-bob 0.9s ease-in-out infinite;
+  .px-working:not(.px-walking) .px-bob {
+    animation: px-type 0.5s steps(2) infinite;
   }
 
-  .desk-working .desk-monitor i {
-    opacity: 0.9;
-    animation: desk-type 1.2s steps(4) infinite;
+  .px-walking .px-leg-l {
+    animation: px-step 0.3s steps(2) infinite;
   }
 
-  .desk-working .desk-monitor i:nth-child(2) {
-    animation-delay: 0.3s;
+  .px-walking .px-leg-r {
+    animation: px-step 0.3s steps(2) infinite reverse;
   }
 
-  .desk-working .desk-monitor i:nth-child(3) {
-    animation-delay: 0.6s;
+  .px-screen {
+    animation: px-flicker 0.8s steps(2) infinite;
+  }
+
+  .px-dots rect {
+    animation: px-blink 1.2s steps(3) infinite;
+  }
+
+  .px-dots rect:nth-child(2) {
+    animation-delay: 0.4s;
+  }
+
+  .px-dots rect:nth-child(3) {
+    animation-delay: 0.8s;
   }
 }
 
-@keyframes desk-bob {
+@media (prefers-reduced-motion: reduce) {
+  .px-person {
+    transition: none !important;
+  }
+}
+
+@keyframes px-type {
   50% {
-    transform: translateY(-3px);
+    transform: translateY(-1px);
   }
 }
 
-@keyframes desk-type {
-  from {
-    width: 10%;
-  }
-  to {
-    width: 90%;
+@keyframes px-step {
+  50% {
+    transform: translateY(-2px);
   }
 }
 
-@media (max-width: 860px) {
-  .office-floor {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@keyframes px-flicker {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes px-blink {
+  0% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
   }
 }
 
 @media (max-width: 560px) {
-  .office-floor {
-    grid-template-columns: 1fr;
+  .office-roster li {
+    grid-template-columns: 10px 1fr auto;
+  }
+
+  .roster-say {
+    grid-column: 2 / -1;
+  }
+
+  .roster-who {
+    grid-column: 2 / -1;
+  }
+
+  .office-bubble {
+    font-size: 0.7rem;
   }
 }

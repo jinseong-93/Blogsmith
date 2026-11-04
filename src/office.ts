@@ -98,3 +98,34 @@ export function officeDesks(i: OfficeInput): Desk[] {
     { id: 'archivist', role: '기록 담당', who: 'Supabase DB', ...archivist },
   ]
 }
+
+// --- 탑뷰 사무실 배치(SVG 좌표, viewBox 320×220) ---
+export type Point = { x: number; y: number }
+
+const COLS = [60, 160, 260] // 책상 가운데 x
+const ROWS = [40, 120] // 책상 윗변 y
+export const AISLE_Y = 95 // 위·아래 줄 사이 통로
+export const CABINET: Point = { x: 282, y: 184 } // 기록 담당이 서류를 넣는 곳
+
+// 책상 i(0~5, 파이프라인 순서 Z자)의 위치 — desk = 책상 왼쪽 위, seat = 캐릭터 자리(스프라이트 왼쪽 위, 12×16).
+export function deskSpot(i: number): { desk: Point; seat: Point } {
+  const cx = COLS[i % 3]
+  const top = ROWS[Math.floor(i / 3)]
+  return { desk: { x: cx - 22, y: top }, seat: { x: cx - 6, y: top + 18 } }
+}
+
+// 서류 받을 자리 — 받는 사람 의자 왼쪽, 책상과 안 겹치게.
+export function handoffSpot(i: number): Point {
+  const { seat } = deskSpot(i)
+  return { x: seat.x - 30, y: seat.y }
+}
+
+// 걷는 경유지(출발점 제외). 같은 높이면 직선, 아니면 통로로 내려가 가로지른 뒤 들어간다 — 직선은 책상을 뚫고 지나간다.
+export function tripPath(from: Point, to: Point, aisleY: number = AISLE_Y): Point[] {
+  if (from.y === to.y) return [to]
+  return [
+    { x: from.x, y: aisleY },
+    { x: to.x, y: aisleY },
+    to,
+  ].filter((p, k, a) => k === 0 ? p.x !== from.x || p.y !== from.y : p.x !== a[k - 1].x || p.y !== a[k - 1].y)
+}

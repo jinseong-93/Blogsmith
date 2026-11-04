@@ -1,7 +1,7 @@
 // office.ts self-check — 진행 상태 → 책상 상태·말풍선. 실행: npm test
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { officeDesks, type OfficeInput } from './office.ts'
+import { AISLE_Y, CABINET, handoffSpot, deskSpot, officeDesks, tripPath, type OfficeInput } from './office.ts'
 
 const base: OfficeInput = {
   keyword: '',
@@ -58,4 +58,27 @@ test('편집자 경고 수, 실패는 error', () => {
   assert.equal(desk(i, 'editor').say, '서식 입힘 · 붙여넣기 전 경고 2건')
   assert.equal(desk(i, 'writer').say, '원고 완료 · 40.0초')
   assert.equal(desk(i, 'archivist').status, 'error')
+})
+
+test('tripPath — 같은 줄은 직선, 다른 줄은 통로 경유, 겹치는 점은 뺀다', () => {
+  assert.deepEqual(tripPath({ x: 54, y: 58 }, { x: 124, y: 58 }), [{ x: 124, y: 58 }])
+  assert.deepEqual(tripPath({ x: 254, y: 58 }, handoffSpot(3)), [
+    { x: 254, y: AISLE_Y },
+    { x: 24, y: AISLE_Y },
+    { x: 24, y: 138 },
+  ])
+  // 기록 담당 → 서류함: 아래로 내려간 뒤 옆으로(같은 x 점 제거)
+  assert.deepEqual(tripPath({ x: 254, y: 138 }, CABINET, CABINET.y), [{ x: 254, y: 184 }, CABINET])
+})
+
+test('handoffSpot — 받는 자리가 어느 책상과도 겹치지 않는다', () => {
+  for (let i = 0; i < 6; i++) {
+    const p = handoffSpot(i)
+    for (let j = 0; j < 6; j++) {
+      const d = deskSpot(j).desk
+      const overlapX = p.x < d.x + 44 && p.x + 12 > d.x
+      const overlapY = p.y < d.y + 14 && p.y + 16 > d.y
+      assert.ok(!(overlapX && overlapY), `받는 자리 ${i}가 책상 ${j}와 겹침`)
+    }
+  }
 })
