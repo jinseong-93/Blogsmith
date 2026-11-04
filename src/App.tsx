@@ -23,6 +23,8 @@ import { Landing } from './components/Landing.tsx'
 import { MyPage } from './components/MyPage.tsx'
 import { KeywordHistory } from './components/KeywordHistory.tsx'
 import { KeywordProcess } from './components/KeywordProcess.tsx'
+import { Office } from './components/Office.tsx'
+import type { OfficeInput } from './office.ts'
 
 // "이 설정으로 새로"(F) — 저장된 원고의 입력값으로 작성 화면을 미리 채운다.
 type Seed = { keyword: string; url: string; ref1: string; ref2: string; title: string; intent: string }
@@ -169,7 +171,15 @@ const STAGE_DEFS: { key: string; label: string }[] = [
   { key: 'save', label: '원고 저장' },
 ]
 
-function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void }) {
+function Writer({
+  seed,
+  onSeeded,
+  onOffice,
+}: {
+  seed: Seed | null
+  onSeeded: () => void
+  onOffice: (o: OfficeInput) => void
+}) {
   // 소싱
   const [topic, setTopic] = useState('')
   const [seedOpts, setSeedOpts] = useState<string[] | null>(null) // 시드 추천 결과 — 칩을 누르면 seedWord에 채움
@@ -228,6 +238,41 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
   const longSentences = result ? findLongSentences(result.article) : []
   const commaJoined = result ? findCommaJoinedConclusion(result.article) : []
   const extraSections = result ? findExtraBodySections(result.article) : []
+
+  // AI 사무실 페이지에 올려 줄 진행 상태 — 기존 상태에서 파생만 한다(Office.tsx).
+  const office: OfficeInput = {
+    keyword,
+    seeding,
+    sourcing,
+    srcMode,
+    srcCount: srcRes ? srcRes.items.length : null,
+    seedCount: seedOpts ? seedOpts.length : null,
+    sourceErr,
+    finding,
+    relErr,
+    refCount: [ref1, ref2].filter((r) => r.trim()).length,
+    titling,
+    titleCount: titleOpts ? titleOpts.length : null,
+    titleErr,
+    log,
+    warnings:
+      [
+        mediaInBody,
+        missingCardNumbers,
+        unsupportedCardNumbers,
+        noBoldSections,
+        repeatedThumbNumbers,
+        longSentences,
+        commaJoined,
+        extraSections,
+      ].reduce((n, a) => n + a.length, 0) + (truncated ? 1 : 0),
+    spent,
+  }
+  const officeKey = JSON.stringify(office)
+  useEffect(() => {
+    onOffice(office)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [officeKey])
 
   // "이 설정으로 새로"(F) — 저장 원고 열람에서 넘어온 시드값을 한 번만 채워 넣는다.
   useEffect(() => {
@@ -911,7 +956,7 @@ function Writer({ seed, onSeeded }: { seed: Seed | null; onSeeded: () => void })
   )
 }
 
-type Page = 'landing' | 'write' | 'mypage' | 'article' | 'history' | 'process'
+type Page = 'landing' | 'write' | 'mypage' | 'article' | 'history' | 'process' | 'office'
 
 // 로그인 게이트 + 상단 바. 작성 화면은 마이페이지에 다녀와도 입력·결과가 남도록 숨기기만 한다.
 function App() {
@@ -924,6 +969,7 @@ function App() {
   const [listErr, setListErr] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [seed, setSeed] = useState<Seed | null>(null)
+  const [office, setOffice] = useState<OfficeInput | null>(null) // Writer가 올려 주는 진행 상태(AI 사무실)
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -983,6 +1029,11 @@ function App() {
             마이페이지
           </a>
         )}
+        {page !== 'office' && (
+          <a href="#office" onClick={(e) => (e.preventDefault(), setPage('office'))}>
+            AI 사무실
+          </a>
+        )}
         {page !== 'process' && (
           <a href="#process" onClick={(e) => (e.preventDefault(), setPage('process'))}>
             추천 방식
@@ -999,7 +1050,7 @@ function App() {
       </nav>
       {page === 'landing' && <Landing onEnter={() => setPage('write')} />}
       <div hidden={page !== 'write'}>
-        <Writer seed={seed} onSeeded={() => setSeed(null)} />
+        <Writer seed={seed} onSeeded={() => setSeed(null)} onOffice={setOffice} />
       </div>
       {page === 'mypage' && (
         <MyPage
@@ -1013,6 +1064,7 @@ function App() {
           onDeleted={handleDeleted}
         />
       )}
+      {page === 'office' && office && <Office input={office} onWrite={() => setPage('write')} />}
       {page === 'process' && <KeywordProcess />}
       {page === 'history' && <KeywordHistory />}
       {page === 'article' && openId && (

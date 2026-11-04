@@ -415,4 +415,16 @@
 - [x] 시드 출력 `{seed, category}` + `parseSeeds`(문자열 형식도 허용) + `rankSeeds`에 `mixByCategory`(최대 3개) + 테스트
 - [x] 소싱 스펙 v0.11.1 · 이력 v15 · architecture.md · DEVLOG
 - [x] test·lint·build
-- [ ] PR 병합 → `npx supabase functions deploy source` → 시드 추천 칩 분포 확인(사용자)
+- [x] PR 병합 → `npx supabase functions deploy source`
+- [ ] 시드 추천 칩 분포 확인(사용자)
+
+## AI 사무실 화면 (2026-11-04)
+
+배경: 파이프라인 단계를 "직원"으로 보여 주는 별도 페이지(포트폴리오용 시각화). 백엔드 변경 없음. 결정은 context-notes.md 2026-11-04.
+- [x] 상태 계산은 `src/office.ts`(순수 함수 + 테스트 4개), Writer 기존 상태 → 직원 6명 상태(`OfficeState`) 파생, `onOffice`로 App에 올림
+- [x] `src/components/Office.tsx` — 책상 6개(리서처·자료조사원·카피라이터·작가·편집자·기록 담당), 상태·말풍선·모델·세션 비용
+- [x] CSS(`office-*`, 디자인 토큰, 작업 중 애니메이션 + reduced-motion)
+- [x] 상단 메뉴 "AI 사무실"
+- [x] 로컬 화면 스크린샷 확인(임시 미리보기 페이지로 컴포넌트만 렌더 — 1280px·390px, 가로 스크롤 없음)
+- [x] README·CLAUDE.md·DEVLOG, test·lint·build
+- [ ] PR 병합(Vercel 자동 배포) → 로그인 상태에서 생성 중 사무실 페이지 확인(사용자)
