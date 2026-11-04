@@ -406,5 +406,13 @@
 - [x] 시드 추천 카테고리 분산 + 경제 시드 예시
 - [x] 소싱 스펙 v0.11 · 추천 방식 화면 · 이력 v14 · architecture.md · DEVLOG
 - [x] test·lint·build
-- [ ] PR 병합 → `supabase functions deploy source`
+- [x] PR 병합 → `supabase functions deploy source`
 - [ ] 추천 몇 번 돌려 최종 5개 카테고리 분포 확인, 2~3주 뒤 발행 분포·조회수 재확인(사용자)
+
+## 시드 추천 카테고리 섞기 (2026-11-04, 소싱 스펙 v0.11.1)
+
+배경: v0.11 배포 후 시드 7개 중 4개가 건강. 근거는 context-notes.md 2026-11-04.
+- [x] 시드 출력 `{seed, category}` + `parseSeeds`(문자열 형식도 허용) + `rankSeeds`에 `mixByCategory`(최대 3개) + 테스트
+- [x] 소싱 스펙 v0.11.1 · 이력 v15 · architecture.md · DEVLOG
+- [x] test·lint·build
+- [ ] PR 병합 → `npx supabase functions deploy source` → 시드 추천 칩 분포 확인(사용자)
