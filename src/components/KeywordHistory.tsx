@@ -6,6 +6,15 @@ type Version = { v: string; date: string; title: string; points: string[] }
 // 최신이 위. 원문 근거는 DEVLOG.md의 같은 날짜 항목.
 const VERSIONS: Version[] = [
   {
+    v: 'v15',
+    date: '2026-11-04',
+    title: '시드 추천도 카테고리 섞기',
+    points: [
+      'v14 후에도 시드 7개 중 4개가 건강(비타민·우울증·혈압계·알레르기) — 연관어가 많은 시드가 많은 순 정렬에서 유리',
+      '시드마다 카테고리를 붙여 받고, 최종 시드 중 같은 카테고리는 3개까지(코드가 섞음)',
+    ],
+  },
+  {
     v: 'v14',
     date: '2026-11-03',
     title: '카테고리 섞기 — 건강·생활 쏠림 완화',
