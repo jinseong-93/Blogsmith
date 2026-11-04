@@ -23,7 +23,7 @@ import { Landing } from './components/Landing.tsx'
 import { MyPage } from './components/MyPage.tsx'
 import { KeywordHistory } from './components/KeywordHistory.tsx'
 import { KeywordProcess } from './components/KeywordProcess.tsx'
-import { Office } from './components/Office.tsx'
+import { MiniOffice, Office } from './components/Office.tsx'
 import type { OfficeInput } from './office.ts'
 
 // "이 설정으로 새로"(F) — 저장된 원고의 입력값으로 작성 화면을 미리 채운다.
@@ -1065,6 +1065,7 @@ function App() {
         />
       )}
       {page === 'office' && office && <Office input={office} onWrite={() => setPage('write')} />}
+      {page === 'write' && office && <MiniOffice input={office} onOpen={() => setPage('office')} />}
       {page === 'process' && <KeywordProcess />}
       {page === 'history' && <KeywordHistory />}
       {page === 'article' && openId && (

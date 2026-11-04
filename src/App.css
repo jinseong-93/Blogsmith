@@ -1596,3 +1596,80 @@ h2 {
     font-size: 0.7rem;
   }
 }
+
+/* 작성 화면 미니 사무실 — 오른쪽 아래 고정 창(Office.tsx MiniOffice). */
+.mini-office {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  background: var(--bg);
+  border: 2px solid var(--dark-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-modal);
+}
+
+.mini-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.5rem 0.35rem 0.7rem;
+  background: var(--dark-bg);
+  color: var(--dark-text);
+  font-size: 0.85rem;
+}
+
+.mini-head strong {
+  flex: 1;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.mini-head .office-live::before {
+  margin-right: 0;
+  background: rgba(243, 242, 242, 0.35);
+}
+
+.mini-head .office-live.on::before {
+  background: var(--accent-400);
+}
+
+.mini-spacer {
+  height: 90px;
+}
+
+.mini-spacer.open {
+  height: 330px;
+}
+
+.mini-btn {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.75rem;
+  background: transparent;
+  color: var(--accent-400);
+  border: 1px solid rgba(243, 242, 242, 0.3);
+  border-radius: var(--radius);
+}
+
+.office-scene-compact {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.office-scene-compact .px-label {
+  display: none;
+}
+
+.mini-line {
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-top: 1px solid var(--hairline);
+}

@@ -205,9 +205,44 @@ function Room() {
   )
 }
 
+// 사무실 장면(벽·책상·캐릭터·걷기) — 사무실 페이지와 작성 화면 미니 창이 같이 쓴다.
+// compact(미니 창)면 SVG 이름표·말풍선을 숨긴다 — 폭 340px에선 글씨가 6px대라 못 읽는다.
+function OfficeScene({ desks, compact = false }: { desks: Desk[]; compact?: boolean }) {
+  const walkers = useWalkers(desks)
+  return (
+    <div className={compact ? 'office-scene office-scene-compact' : 'office-scene'}>
+      <svg viewBox={`0 0 ${W} ${H}`} shapeRendering="crispEdges" role="img" aria-label="AI 사무실 장면">
+        <Room />
+        {desks.map((d, i) => (
+          <DeskArt key={d.id} i={i} d={d} />
+        ))}
+        {desks.map((d) => (
+          <Person key={d.id} id={d.id} w={walkers[d.id]} status={d.status} />
+        ))}
+      </svg>
+      {!compact &&
+        desks.map((d, i) => {
+          if (walkers[d.id].walking || (d.status !== 'working' && d.status !== 'error')) return null
+          // 책상 윗변 위에 띄운다(머리 위면 책상·모니터를 가린다). 양 끝 열은 안쪽으로 정렬해 장면 밖으로 안 잘리게.
+          const { desk } = deskSpot(i)
+          const col = i % 3
+          const x = col === 0 ? desk.x : col === 2 ? desk.x + 44 : desk.x + 22
+          return (
+            <div
+              key={d.id}
+              className={`office-bubble bubble-${d.status} bubble-col-${col}`}
+              style={{ left: `${(x / W) * 100}%`, top: `${((desk.y - 2) / H) * 100}%` }}
+            >
+              {d.say}
+            </div>
+          )
+        })}
+    </div>
+  )
+}
+
 export function Office({ input, onWrite }: { input: OfficeInput; onWrite: () => void }) {
   const desks = officeDesks(input)
-  const walkers = useWalkers(desks)
   const busy = desks.some((d) => d.status === 'working')
   return (
     <main className="office">
@@ -224,33 +259,7 @@ export function Office({ input, onWrite }: { input: OfficeInput; onWrite: () => 
         </div>
       </header>
 
-      <div className="office-scene">
-        <svg viewBox={`0 0 ${W} ${H}`} shapeRendering="crispEdges" role="img" aria-label="AI 사무실 장면">
-          <Room />
-          {desks.map((d, i) => (
-            <DeskArt key={d.id} i={i} d={d} />
-          ))}
-          {desks.map((d) => (
-            <Person key={d.id} id={d.id} w={walkers[d.id]} status={d.status} />
-          ))}
-        </svg>
-        {desks.map((d, i) => {
-          if (walkers[d.id].walking || (d.status !== 'working' && d.status !== 'error')) return null
-          // 책상 윗변 위에 띄운다(머리 위면 책상·모니터를 가린다). 양 끝 열은 안쪽으로 정렬해 장면 밖으로 안 잘리게.
-          const { desk } = deskSpot(i)
-          const col = i % 3
-          const x = col === 0 ? desk.x : col === 2 ? desk.x + 44 : desk.x + 22
-          return (
-            <div
-              key={d.id}
-              className={`office-bubble bubble-${d.status} bubble-col-${col}`}
-              style={{ left: `${(x / W) * 100}%`, top: `${((desk.y - 2) / H) * 100}%` }}
-            >
-              {d.say}
-            </div>
-          )
-        })}
-      </div>
+      <OfficeScene desks={desks} />
 
       <ol className="office-roster">
         {desks.map((d) => (
@@ -268,5 +277,64 @@ export function Office({ input, onWrite }: { input: OfficeInput; onWrite: () => 
         작성 화면으로
       </button>
     </main>
+  )
+}
+
+const MINI_KEY = 'blogsmith.miniOffice.open'
+
+// 처음 상태 — 기억한 값, 없으면 넓은 화면은 펼침·모바일은 접힘. 저장소가 막혀 있어도 동작한다.
+function initialOpen(): boolean {
+  try {
+    const v = localStorage.getItem(MINI_KEY)
+    if (v !== null) return v === '1'
+  } catch {
+    // 개인 정보 보호 모드 등 — 기본값으로
+  }
+  return !window.matchMedia?.('(max-width: 560px)').matches
+}
+
+// 미니 창 한 줄 상태 — 작업 중 > 실패 > 마지막으로 끝난 직원 > 대기 안내 순.
+function miniLine(desks: Desk[]): string {
+  const d =
+    desks.find((x) => x.status === 'working') ??
+    desks.find((x) => x.status === 'error') ??
+    [...desks].reverse().find((x) => x.status === 'done')
+  return d ? `${d.role} · ${d.say}` : '추천이나 생성을 시작하면 직원들이 일해요'
+}
+
+// 작성 화면 오른쪽 아래에 떠 있는 작은 사무실 — 짧은 작업(추천·제목·참고 찾기)도 화면을 안 옮기고 보이게.
+export function MiniOffice({ input, onOpen }: { input: OfficeInput; onOpen: () => void }) {
+  const [open, setOpen] = useState(initialOpen)
+  const desks = officeDesks(input)
+  const busy = desks.some((d) => d.status === 'working')
+  function toggle() {
+    setOpen((o) => {
+      try {
+        localStorage.setItem(MINI_KEY, o ? '0' : '1')
+      } catch {
+        // 저장 못 해도 이번 화면에선 동작
+      }
+      return !o
+    })
+  }
+  return (
+    <>
+      {/* 창 높이만큼 페이지 끝을 늘려, 스크롤하면 맨 아래 내용(생성 버튼·원고 판)도 창에 안 가린다 */}
+      <div className={open ? 'mini-spacer open' : 'mini-spacer'} aria-hidden="true" />
+      <aside className={open ? 'mini-office open' : 'mini-office'} aria-label="AI 사무실 미니 창">
+        <div className="mini-head">
+          <span className={busy ? 'office-live on' : 'office-live'} />
+          <strong>AI 사무실</strong>
+          <button className="mini-btn" onClick={onOpen}>
+            크게 보기
+          </button>
+          <button className="mini-btn" onClick={toggle} aria-expanded={open}>
+            {open ? '접기' : '펴기'}
+          </button>
+        </div>
+        {open && <OfficeScene desks={desks} compact />}
+        <p className="mini-line">{miniLine(desks)}</p>
+      </aside>
+    </>
   )
 }
