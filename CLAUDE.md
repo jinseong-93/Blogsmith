@@ -36,7 +36,8 @@
 - `src/renderer/`        — 규칙 엔진 (렌더 레이어): 구조화 텍스트 → 서식 HTML
 - `src/clipboard.ts`     — 미리보기 copy 이벤트 가로채 text/html 클립보드에 얹기
 - `src/supabase.ts` / `src/db.ts` — Supabase 클라이언트(카카오 로그인 세션) / profiles·articles 조회·저장
-- `src/components/`       — React UI (`cards/` = 카드 이미지 렌더·PNG 내보내기)
+- `src/components/`       — React UI (`cards/` = 카드 이미지 렌더·PNG 내보내기, `Office.tsx` = AI 사무실 페이지)
+- `src/office.ts`        — AI 사무실 상태 계산(작성 화면 진행 상태 → 직원 책상 6개)
 - `supabase/functions/`  — Edge Functions (health / extract / source / related / titles / generate / _shared)
 - `supabase/migrations/` — DB 스키마 (`supabase db push --linked`)
 - `docs/`                — 서버 구성 등 문서
