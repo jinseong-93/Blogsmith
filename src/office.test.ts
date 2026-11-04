@@ -1,7 +1,7 @@
 // office.ts self-check — 진행 상태 → 책상 상태·말풍선. 실행: npm test
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AISLE_Y, CABINET, handoffSpot, deskSpot, officeDesks, tripPath, type OfficeInput } from './office.ts'
+import { AISLE_Y, CABINET, CHAR_H, CHAR_W, DESK_H, DESK_W, deskSpot, officeDesks, route, type OfficeInput } from './office.ts'
 
 const base: OfficeInput = {
   keyword: '',
@@ -60,25 +60,28 @@ test('편집자 경고 수, 실패는 error', () => {
   assert.equal(desk(i, 'archivist').status, 'error')
 })
 
-test('tripPath — 같은 줄은 직선, 다른 줄은 통로 경유, 겹치는 점은 뺀다', () => {
-  assert.deepEqual(tripPath({ x: 54, y: 58 }, { x: 124, y: 58 }), [{ x: 124, y: 58 }])
-  assert.deepEqual(tripPath({ x: 254, y: 58 }, handoffSpot(3)), [
-    { x: 254, y: AISLE_Y },
-    { x: 24, y: AISLE_Y },
-    { x: 24, y: 138 },
-  ])
-  // 기록 담당 → 서류함: 아래로 내려간 뒤 옆으로(같은 x 점 제거)
-  assert.deepEqual(tripPath({ x: 254, y: 138 }, CABINET, CABINET.y), [{ x: 254, y: 184 }, CABINET])
+test('route — 다음 책상 옆으로 통로를 거쳐 간다, 기록 담당은 서류함', () => {
+  assert.deepEqual(route(0).at(-1), deskSpot(1).side)
+  assert.deepEqual(route(2), [deskSpot(2).side, { x: 220, y: AISLE_Y }, { x: 20, y: AISLE_Y }, deskSpot(3).side])
+  assert.deepEqual(route(5).at(-1), CABINET)
 })
 
-test('handoffSpot — 받는 자리가 어느 책상과도 겹치지 않는다', () => {
+test('route — 책상 옆으로 나온 뒤엔 걷는 내내 어떤 책상과도 안 겹친다', () => {
+  const desks = [0, 1, 2, 3, 4, 5].map((j) => deskSpot(j).desk)
   for (let i = 0; i < 6; i++) {
-    const p = handoffSpot(i)
-    for (let j = 0; j < 6; j++) {
-      const d = deskSpot(j).desk
-      const overlapX = p.x < d.x + 44 && p.x + 12 > d.x
-      const overlapY = p.y < d.y + 14 && p.y + 16 > d.y
-      assert.ok(!(overlapX && overlapY), `받는 자리 ${i}가 책상 ${j}와 겹침`)
+    const pts = route(i)
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1]
+      const b = pts[k]
+      const n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y))
+      for (let t = 0; t <= n; t++) {
+        const x = a.x + ((b.x - a.x) * t) / n
+        const y = a.y + ((b.y - a.y) * t) / n
+        for (const d of desks) {
+          const hit = x < d.x + DESK_W && x + CHAR_W > d.x && y < d.y + DESK_H && y + CHAR_H > d.y
+          assert.ok(!hit, `직원 ${i} 경로 (${x},${y})가 책상 (${d.x},${d.y})과 겹침`)
+        }
+      }
     }
   }
 })
