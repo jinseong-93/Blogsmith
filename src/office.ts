@@ -99,33 +99,38 @@ export function officeDesks(i: OfficeInput): Desk[] {
   ]
 }
 
-// --- 탑뷰 사무실 배치(SVG 좌표, viewBox 320×220) ---
+// --- 사무실 배치(SVG 좌표, viewBox 320×220) ---
 export type Point = { x: number; y: number }
 
+export const CHAR_W = 14 // 캐릭터 스프라이트 크기
+export const CHAR_H = 18
+export const DESK_W = 48
+export const DESK_H = 16
 const COLS = [60, 160, 260] // 책상 가운데 x
-const ROWS = [40, 120] // 책상 윗변 y
-export const AISLE_Y = 95 // 위·아래 줄 사이 통로
-export const CABINET: Point = { x: 282, y: 184 } // 기록 담당이 서류를 넣는 곳
+const ROWS = [56, 136] // 책상 윗변 y
+export const AISLE_Y = 88 // 위·아래 줄 사이 통로(캐릭터 윗변)
+export const BOTTOM_AISLE_Y = 160 // 아래 줄 밑 통로 — 서류함 가는 길
+export const CABINET: Point = { x: 274, y: BOTTOM_AISLE_Y } // 서류함 앞
 
-// 책상 i(0~5, 파이프라인 순서 Z자)의 위치 — desk = 책상 왼쪽 위, seat = 캐릭터 자리(스프라이트 왼쪽 위, 12×16).
-export function deskSpot(i: number): { desk: Point; seat: Point } {
+// 책상 i(0~5, 파이프라인 순서 Z자) — desk = 책상 왼쪽 위, seat = 앉은 캐릭터 왼쪽 위(책상 뒤, 하체는 책상에 가려짐),
+// side = 책상 왼쪽 옆에 선 자리(걸어 나오는 곳이자 서류 받는 곳).
+export function deskSpot(i: number): { desk: Point; seat: Point; side: Point } {
   const cx = COLS[i % 3]
   const top = ROWS[Math.floor(i / 3)]
-  return { desk: { x: cx - 22, y: top }, seat: { x: cx - 6, y: top + 18 } }
+  return {
+    desk: { x: cx - DESK_W / 2, y: top },
+    seat: { x: cx - CHAR_W / 2, y: top - 15 },
+    side: { x: cx - DESK_W / 2 - CHAR_W - 2, y: top - 15 },
+  }
 }
 
-// 서류 받을 자리 — 받는 사람 의자 왼쪽, 책상과 안 겹치게.
-export function handoffSpot(i: number): Point {
-  const { seat } = deskSpot(i)
-  return { x: seat.x - 30, y: seat.y }
-}
-
-// 걷는 경유지(출발점 제외). 같은 높이면 직선, 아니면 통로로 내려가 가로지른 뒤 들어간다 — 직선은 책상을 뚫고 지나간다.
-export function tripPath(from: Point, to: Point, aisleY: number = AISLE_Y): Point[] {
-  if (from.y === to.y) return [to]
-  return [
-    { x: from.x, y: aisleY },
-    { x: to.x, y: aisleY },
-    to,
-  ].filter((p, k, a) => k === 0 ? p.x !== from.x || p.y !== from.y : p.x !== a[k - 1].x || p.y !== a[k - 1].y)
+// 서류 전달 경유지(자리 제외, 마지막이 도착점). 다음 책상 옆으로 — 같은 줄이어도 통로로 돈다(자리 높이로 가면 동료를 지나친다).
+// 마지막 직원(기록 담당)은 아래 통로로 서류함까지.
+export function route(i: number): Point[] {
+  const { side } = deskSpot(i)
+  const pts =
+    i < 5
+      ? [side, { x: side.x, y: AISLE_Y }, { x: deskSpot(i + 1).side.x, y: AISLE_Y }, deskSpot(i + 1).side]
+      : [side, { x: side.x, y: BOTTOM_AISLE_Y }, CABINET]
+  return pts.filter((p, k) => k === 0 || p.x !== pts[k - 1].x || p.y !== pts[k - 1].y)
 }

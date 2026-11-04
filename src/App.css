@@ -1435,35 +1435,6 @@ h2 {
   transform-box: view-box;
 }
 
-.office-bubble {
-  position: absolute;
-  transform: translate(-50%, -100%);
-  max-width: 44%;
-  padding: 0.3rem 0.55rem;
-  background: #fbfaf7;
-  border: 2px solid var(--dark-bg);
-  border-radius: 4px;
-  font-size: 0.8rem;
-  line-height: 1.35;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
-}
-
-.bubble-col-0 {
-  transform: translate(0, -100%);
-}
-
-.bubble-col-2 {
-  transform: translate(-100%, -100%);
-}
-
-.bubble-error {
-  border-color: #b3261e;
-  color: #b3261e;
-}
-
 .office-roster {
   list-style: none;
   padding: 0;
@@ -1521,6 +1492,10 @@ h2 {
     animation: px-type 0.5s steps(2) infinite;
   }
 
+  .px-walking .px-bob {
+    animation: px-type 0.3s steps(2) infinite;
+  }
+
   .px-walking .px-leg-l {
     animation: px-step 0.3s steps(2) infinite;
   }
@@ -1529,12 +1504,20 @@ h2 {
     animation: px-step 0.3s steps(2) infinite reverse;
   }
 
-  .px-screen {
-    animation: px-flicker 0.8s steps(2) infinite;
+  .px-glow {
+    animation: px-flicker 0.9s steps(2) infinite;
+  }
+
+  .px-steam {
+    animation: px-rise 1.4s steps(4) infinite;
+  }
+
+  .px-bubble {
+    animation: px-pop 1.6s steps(2) infinite;
   }
 
   .px-dots rect {
-    animation: px-blink 1.2s steps(3) infinite;
+    animation: px-blink 1.2s steps(1) infinite;
   }
 
   .px-dots rect:nth-child(2) {
@@ -1571,11 +1554,30 @@ h2 {
 }
 
 @keyframes px-blink {
-  0% {
+  0%,
+  33% {
+    opacity: 1;
+  }
+  34%,
+  100% {
     opacity: 0.2;
   }
+}
+
+@keyframes px-rise {
+  from {
+    transform: translateY(0);
+    opacity: 0.9;
+  }
+  to {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
+}
+
+@keyframes px-pop {
   50% {
-    opacity: 1;
+    transform: translateY(-1px);
   }
 }
 
@@ -1592,9 +1594,10 @@ h2 {
     grid-column: 2 / -1;
   }
 
-  .office-bubble {
-    font-size: 0.7rem;
+  .px-label {
+    display: none;
   }
+
 }
 
 /* 작성 화면 미니 사무실 — 오른쪽 아래 고정 창(Office.tsx MiniOffice). */
