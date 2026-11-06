@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import './App.css'
 import {
+  findAcronyms,
   findCommaJoinedConclusion,
   findExtraBodySections,
   findLongSentences,
@@ -245,6 +246,7 @@ function Writer({
   const repeatedThumbNumbers = findRepeatedThumbNumbers(result?.cards ?? null)
   const longSentences = result ? findLongSentences(result.article) : []
   const commaJoined = result ? findCommaJoinedConclusion(result.article) : []
+  const acronyms = result ? findAcronyms(result.article, result.cards) : []
   const extraSections = result ? findExtraBodySections(result.article) : []
 
   // AI 사무실 페이지에 올려 줄 진행 상태 — 기존 상태에서 파생만 한다(Office.tsx).
@@ -272,6 +274,7 @@ function Writer({
         repeatedThumbNumbers,
         longSentences,
         commaJoined,
+        acronyms.slice(0, 1), // 약어는 종류가 여러 개여도 경고 1건(붙여넣기 전 확인과 같게)
         extraSections,
       ].reduce((n, a) => n + a.length, 0) + (truncated ? 1 : 0),
     spent,
@@ -550,6 +553,7 @@ function Writer({
     repeatedThumbNumbers.length +
     longSentences.length +
     commaJoined.length +
+    (acronyms.length ? 1 : 0) +
     (extraSections.length ? 1 : 0) +
     (truncated ? 1 : 0)
 
@@ -777,6 +781,11 @@ function Writer({
               )}
               {commaJoined.length > 0 && (
                 <p>결론부터에서 두 사실을 쉼표로 이었어요: {commaJoined.map((s) => `「${s.slice(0, 20)}…」`).join(', ')}</p>
+              )}
+              {acronyms.length > 0 && (
+                <p>
+                  영문 약어·측정 단위가 {acronyms.length}종이에요(쉬운 말로 풀었는지 확인): {acronyms.join(', ')}
+                </p>
               )}
               {extraSections.length > 0 && (
                 <p>

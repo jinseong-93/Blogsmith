@@ -511,3 +511,12 @@
 - [x] 화면 — 카드에 "↺ ○/○에 쓴 「…」과 겹쳐요"
 - [x] 스펙 v0.12.2, 추천 방식 화면, 이력 v18, DEVLOG, test·lint·build
 - [ ] PR 병합 → `npx supabase functions deploy source`(사용자)
+
+## 생성 프롬프트 v0.23 — 전문 용어 풀어 쓰기 (2026-11-06)
+
+배경: "검정콩 vs 황색콩" 원고가 연구 보도자료 측정 지표(DPPH·FRAP·ABTS·mg AAE/g 등)를 설명 없이 옮기고, 비교 카드 항목명도 "DPPH"·"FRAP".
+- [x] 공통 프롬프트 [문장·구조]에 전문 용어 규칙 + self-check 짝 + 조립 테스트
+- [x] `findAcronyms`(본문·표·카드 영문 대문자 약어 3종 이상, 흔한 약어 제외) + 붙여넣기 전 확인 + 테스트
+- [x] 생성 스펙 v0.23 미러, DEVLOG, test·lint·build
+- [ ] PR 병합 → `npx supabase functions deploy generate`(사용자)
+- [ ] 문장 다듬기가 검정콩 원고의 긴 문장 3개를 못 고친 원인 — 진행 로그 "문장 다듬기" 줄 받아 확인
