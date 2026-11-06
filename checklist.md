@@ -502,3 +502,12 @@
 - [x] AI 사무실 편집자 — 다듬는 중 표시, 결과 "N문장 중 M개 다듬음 · 경고 K건"
 - [x] README·CLAUDE.md·architecture.md·생성 스펙·DEVLOG, test·lint·build
 - [ ] 병합 → `npx supabase functions deploy generate related polish`(사용자) → 원고 1편으로 다듬기 결과 확인
+
+## 뉴스 추천 최근 7일 발행 주제 거르기 (2026-11-06, 소싱 스펙 v0.12.2)
+
+배경: 뉴스 추천엔 발행 키워드 제외가 없어 11/4에 쓴 토핑 요거트가 11/6 다시 추천됨. 같은 키워드도 시기가 다르면 다시 쓸 수 있다(사용자) → 7일.
+- [x] `source/dedup.ts` — 핵심 단어 2개 이상 겹침(흔한 단어·조사 제외), 7일 안 제외·오래된 겹침 표시 + 테스트 4개
+- [x] `publishedArticles`(키워드+작성 시각), 1차 프롬프트에 7일 안 발행 키워드 힌트, 1차 결과 코드 거르기, 전부 빠지면 빈 결과
+- [x] 화면 — 카드에 "↺ ○/○에 쓴 「…」과 겹쳐요"
+- [x] 스펙 v0.12.2, 추천 방식 화면, 이력 v18, DEVLOG, test·lint·build
+- [ ] PR 병합 → `npx supabase functions deploy source`(사용자)

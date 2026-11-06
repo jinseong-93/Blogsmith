@@ -21,7 +21,8 @@ import {
   type TrendDirection,
   type TrendSignal,
 } from "../_shared/naver.ts";
-import { evergreen, publishedKeywords } from "./evergreen.ts";
+import { evergreen, publishedArticles, publishedKeywords } from "./evergreen.ts";
+import { dedupByRecency, recentKeywords, type SeenBefore } from "./dedup.ts";
 import { suggestSeeds } from "./seeds.ts";
 
 const MODEL = "claude-haiku-4-5";
@@ -225,6 +226,7 @@ type Candidate = {
   intent_type: string;
   category?: string; // 기존 4개 중 하나이거나 "새로 추천: 이름". LLM이 못 정하면 없음(화면에서 생략)
   category_fallback?: string; // category가 "새로 추천"일 때만 — 기존 카테고리 중 대안
+  seen_before?: SeenBefore; // 7일보다 오래전에 비슷한 글을 썼으면 — 화면에 "○/○에 쓴 글과 겹침"(dedup.ts)
 };
 type EnrichedCandidate = Candidate & { competition?: number; trend?: TrendSignal };
 
@@ -435,8 +437,17 @@ Deno.serve(async (req) => {
   const list = feed
     .map((it, i) => `${i + 1}. ${it.title}\n   ${it.summary}`)
     .join("\n");
+  // 최근 7일 발행 키워드 — 1차 LLM에 "같은 주제는 내지 마라" 힌트로 주고, 결과도 코드로 한 번 더 거른다(dedup.ts).
+  // 조회 실패해도 추천은 계속(거르기만 빠진다).
+  const published = await publishedArticles(auth.userId).catch(() => []);
+  const now = new Date();
+  const recent = recentKeywords(published, now);
   const userText =
-    (topic ? `분야 우선순위: ${topic}\n\n` : "") + `오늘의 뉴스 목록:\n${list}`;
+    (topic ? `분야 우선순위: ${topic}\n\n` : "") +
+    (recent.length
+      ? `최근 7일 발행 키워드(같은 주제는 후보로 내지 않는다):\n${recent.map((k) => `- ${k}`).join("\n")}\n\n`
+      : "") +
+    `오늘의 뉴스 목록:\n${list}`;
 
   const client = new Anthropic({ apiKey });
   try {
@@ -451,10 +462,12 @@ Deno.serve(async (req) => {
       .filter((b): b is Anthropic.TextBlock => b.type === "text")
       .map((b) => b.text)
       .join("\n");
-    const candidates = parseItems(text, feed);
-    if (!candidates || candidates.length === 0) {
+    const parsed = parseItems(text, feed);
+    if (!parsed || parsed.length === 0) {
       return json({ error: "no items parsed", raw: text }, 502);
     }
+    // 전부 최근 7일 주제로 빠지면 빈 후보 — 오류가 아니라 빈 결과(화면이 안내 문구)로 끝난다.
+    const candidates = dedupByRecency(parsed, published, now);
 
     // 3) NAVER API HUB로 경쟁도·트렌드 실측 → 2차 재선정. 시크릿 미설정·API 장애 등으로
     // 실측 데이터를 하나도 못 얻으면 재선정 자체를 건너뛰고 1차 후보 상위 5개를 그대로 낸다

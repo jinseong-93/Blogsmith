@@ -61,6 +61,7 @@ type SourceItem = {
   category?: string // 기존 카테고리 중 하나이거나 "새로 추천: 이름". LLM이 못 정하면 없음
   category_fallback?: string // category가 "새로 추천"일 때만 — 기존 카테고리 중 대안
   volume?: number // 에버그린 추천만 — 검색광고 월간 검색수(PC+모바일)
+  seen_before?: { keyword: string; date: string } // 뉴스 추천 — 7일보다 오래전에 비슷한 글을 씀(새로 쓸지 예전 글을 고칠지 판단용)
 }
 
 type Usage = { input_tokens: number; output_tokens: number }
@@ -150,6 +151,11 @@ function KeywordCard({ item, action }: { item: SourceItem; action?: ReactNode })
         )}
       </div>
       <div className="why">{item.why}</div>
+      {item.seen_before && (
+        <div className="why">
+          ↺ {item.seen_before.date.slice(5).replace('-', '/')}에 쓴 「{item.seen_before.keyword}」과 겹쳐요 — 새로 쓸지, 예전 글을 고칠지 골라 주세요.
+        </div>
+      )}
       <a href={item.url} target="_blank" rel="noreferrer">
         {item.url}
       </a>
