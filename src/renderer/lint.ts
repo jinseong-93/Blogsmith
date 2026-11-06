@@ -59,10 +59,19 @@ export function findLongSentences(article: string): string[] {
 }
 
 // 🔍 결론부터에서 연결어미+쉼표로 두 사실을 이은 문장("~했고, ~했답니다") — 숫자 콤마(75,792)는 뒤에 공백이 없어 안 걸린다.
+// 대비("독감은 ~ 오고, 감기는 ~")는 뺀다 — 쉼표 앞뒤 첫 어절이 둘 다 은/는이면 A vs B 구별 결론의 자연스러운 형태(2026-11-06).
+const COMMA_JOIN = /(고|며|는데|지만|면서),\s/
+function isContrast(s: string): boolean {
+  const m = s.match(COMMA_JOIN)
+  if (!m || m.index === undefined) return false
+  const head = (t: string) => t.trim().split(/\s+/)[0] ?? ''
+  return /[은는]$/.test(head(s.slice(0, m.index))) && /[은는]$/.test(head(s.slice(m.index + m[0].length)))
+}
+
 export function findCommaJoinedConclusion(article: string): string[] {
   const sec = article.split(/^##\s+/m).find((s) => s.split('\n')[0].includes('결론부터'))
   if (!sec) return []
-  return proseSentences(sec.slice(sec.indexOf('\n') + 1)).filter((s) => /(고|며|는데|지만|면서),\s/.test(s))
+  return proseSentences(sec.slice(sec.indexOf('\n') + 1)).filter((s) => COMMA_JOIN.test(s) && !isContrast(s))
 }
 
 // 카드 숫자 대조 (카드 이미지 스펙 §3.6) — 두 층(2026-09-30).

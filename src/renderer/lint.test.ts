@@ -176,3 +176,9 @@ test('compare 카드 — 셀 숫자는 보조 문구 층(본문·출처에 있�
   // "3"은 본문 "38"에 부분 포함돼 통과(기존 느슨한 비교 그대로) — 회복 기간 숫자만 걸린다
   assert.deepEqual(findUnsupportedCardNumbers('38도 이상 열.', '', cards), ['1', '2', '5'])
 })
+
+test('쉼표 결론 — 대비("A는 ~고, B는 ~")는 경고하지 않는다', () => {
+  const art = (s: string) => `## 🔍 결론부터\n\n${s}\n\n## 다음\n\n본문.`
+  assert.deepEqual(findCommaJoinedConclusion(art('독감은 오한·고열이 먼저 오고, 감기는 콧물이 먼저 나타나요.')), [])
+  assert.equal(findCommaJoinedConclusion(art('환자가 2주 연속 늘었고, 입원도 2.6배예요.')).length, 1)
+})
