@@ -46,14 +46,19 @@ export function gradeOf(total: number): "A" | "B" | "C" {
 }
 
 // 사용자가 발행한 원고 키워드(최신순) — RLS를 우회하므로 user_id로 직접 거른다(access.ts와 같은 service role 패턴).
-export async function publishedKeywords(userId: string): Promise<string[]> {
+// 발행 원고 키워드·작성 시각(최신순). 뉴스 추천은 시각으로 최근 7일만 거르고(dedup.ts), 에버그린·시드는 키워드만 쓴다.
+export async function publishedArticles(userId: string): Promise<{ keyword: string; created_at: string }[]> {
   const url = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const res = await fetch(`${url}/rest/v1/articles?user_id=eq.${userId}&select=keyword&order=created_at.desc`, {
+  const res = await fetch(`${url}/rest/v1/articles?user_id=eq.${userId}&select=keyword,created_at&order=created_at.desc`, {
     headers: { apikey: key, authorization: `Bearer ${key}` },
   });
   if (!res.ok) return [];
-  return ((await res.json()) as { keyword: string }[]).map((r) => r.keyword);
+  return (await res.json()) as { keyword: string; created_at: string }[];
+}
+
+export async function publishedKeywords(userId: string): Promise<string[]> {
+  return (await publishedArticles(userId)).map((r) => r.keyword);
 }
 
 export async function evergreen(seeds: string[], userId: string) {
