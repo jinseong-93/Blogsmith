@@ -196,3 +196,9 @@ test("상시 검색형 키워드면 상시 검색형 규칙 블록이 유형 블
   assert.ok(on.indexOf("[상시 검색형") < on.indexOf("[카드 데이터"));
   assert.ok(!buildSystemPrompt("explain").includes("[상시 검색형")); // 키워드 없이 부르면 예전과 같다
 });
+
+test("v0.23 — 전문 용어 풀어 쓰기 + self-check 짝", () => {
+  const sys = buildSystemPrompt("compare");
+  assert.ok(sys.includes("전문 용어는 풀어 쓴다."));
+  assert.ok(sys.includes("설명 없는 영문 약어·측정 단위"));
+});

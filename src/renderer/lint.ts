@@ -74,6 +74,35 @@ export function findCommaJoinedConclusion(article: string): string[] {
   return proseSentences(sec.slice(sec.indexOf('\n') + 1)).filter((s) => COMMA_JOIN.test(s) && !isContrast(s))
 }
 
+// 전문 용어 — 영문 대문자 약어(DPPH·FRAP·AAE 등)가 본문·표·카드에 3종 이상이면 경고(프롬프트 v0.23, 2026-11-06).
+// "설명했는지"는 코드로 못 가려서 종류 수로만 본다. 독자가 아는 약어는 뺀다. 소제목·태그·출처 줄은 보지 않는다.
+export const MAX_ACRONYMS = 3
+const KNOWN_ACRONYMS = new Set([
+  'FAQ', 'AI', 'IT', 'TV', 'PC', 'SNS', 'KTX', 'SRT', 'ATM', 'USB', 'LED', 'CCTV', 'GPS', 'QR', 'URL', 'ID', 'PDF',
+  'LH', 'SH', 'KB', 'NH', 'IBK', 'KT', 'SK', 'LG', 'CJ', 'GS', 'KBS', 'MBC', 'SBS', 'MRI', 'CT', 'ADHD', 'EV', 'OTT',
+])
+const NOT_TEXT = /^\s*(#|\[이미지|출처\s*[:：])/
+
+export function findAcronyms(article: string, cards: Cards | null): string[] {
+  const d = cards?.data
+  const cardTexts = !d
+    ? []
+    : [
+        d.title,
+        ...(d.type === 'compare'
+          ? d.rows.flatMap((r) => [r.item, r.left, r.right])
+          : d.type === 'bignumber' || d.type === 'change'
+            ? []
+            : d.rows.map((r) => r.name)),
+      ]
+  const text = [
+    ...article.split('\n').filter((l) => !NOT_TEXT.test(l) && !TAG_LINE.test(l)),
+    ...cardTexts,
+  ].join('\n')
+  const found = [...new Set(text.match(/\b[A-Z][A-Z0-9]+\b/g) ?? [])].filter((t) => !KNOWN_ACRONYMS.has(t) && !/^\d/.test(t))
+  return found.length >= MAX_ACRONYMS ? found : []
+}
+
 // 카드 숫자 대조 (카드 이미지 스펙 §3.6) — 두 층(2026-09-30).
 // 핵심 수치(썸네일 amount·hero·전후 값·막대)는 본문에도 있어야 한다: 카드와 본문의 결론이 어긋나면 안 된다.
 // 보조 문구(제목·부제·노트·보충 줄·라벨)는 본문 또는 출처에 있으면 된다: 출처에도 없으면 지어낸 숫자로 의심.

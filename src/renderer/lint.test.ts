@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  findAcronyms,
   findCommaJoinedConclusion,
   findExtraBodySections,
   findLongSentences,
@@ -181,4 +182,22 @@ test('쉼표 결론 — 대비("A는 ~고, B는 ~")는 경고하지 않는다', 
   const art = (s: string) => `## 🔍 결론부터\n\n${s}\n\n## 다음\n\n본문.`
   assert.deepEqual(findCommaJoinedConclusion(art('독감은 오한·고열이 먼저 오고, 감기는 콧물이 먼저 나타나요.')), [])
   assert.equal(findCommaJoinedConclusion(art('환자가 2주 연속 늘었고, 입원도 2.6배예요.')).length, 1)
+})
+
+test('영문 약어 — 본문·표·카드에 3종 이상이면 목록, 흔한 약어·소제목·태그·출처는 빼고 센다', () => {
+  const article = [
+    '## FAQ',
+    '총 페놀 함량은 평균 4.80mg GAE/g이에요.',
+    '| DPPH 소거능(mg AAE/g) | 1.34 | 0.96 |',
+    'ABTS 라디칼 소거능도 검정콩이 앞섰어요.',
+    '출처: KBS 외',
+    '#DPPH #검정콩',
+  ].join('\n')
+  assert.deepEqual(findAcronyms(article, null), ['GAE', 'DPPH', 'AAE', 'ABTS'])
+  assert.deepEqual(findAcronyms('항산화력(DPPH 기준)이 높아요. SNS에서도 화제예요.', null), [])
+  const cards: Cards = {
+    thumb: { category: 'x', title: 't' },
+    data: { type: 'compare', title: '성분 비교', left: '검정콩', right: '황색콩', rows: [{ item: 'DPPH', left: '1.34', right: '0.96' }, { item: 'FRAP', left: '3.66', right: '1.45' }] },
+  }
+  assert.deepEqual(findAcronyms('ABTS도 높아요.', cards), ['ABTS', 'DPPH', 'FRAP'])
 })
