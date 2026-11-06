@@ -198,7 +198,7 @@ function buildCardGuide(intent: IntentType): string {
   이 블록은 원고 밖 부록이라 "원고 밖 메모·주석 금지" 규칙과 무관하다(이 블록만 예외).
 - 스키마:
   {"thumb":{"category":"${category}","title":"...(\\n으로 줄바꿈 가능)","amount":"핵심 수치 한 줄(없으면 생략)","sub":"...","caption":"오늘 이슈, 쉽게 정리"},
-   "data": 아래 3종 중 하나 또는 null}
+   "data": 아래 4종 중 하나 또는 null}
 - thumb.category는 "${category}"를 그대로 쓴다(바꾸지 않는다).
 - data는 공통으로 "title", "subtitle"(선택), "note"(선택, 한 줄 보충), "source":"출처: {매체명} 외"를 갖고,
   "type"에 따라 나머지 필드가 다르다. 데이터 모양에 맞는 type 하나를 고른다.
@@ -209,7 +209,11 @@ function buildCardGuide(intent: IntentType): string {
     "type":"bignumber","title":"카드 제목","hero":"7.8","unit":"%","heroLabel":"숫자 설명 한 줄","subs":["보충 한 줄", ...] (subs 0~3개)
   · change — 한 값이 전→후로 바뀜(가격 인상·금리 변경·시간 변경):
     "type":"change","title":"카드 제목","before":{"label":"지금","amount":"...","unit":"..."},"after":{"label":"언제부터","amount":"...","unit":"..."},"diff":"변화 한 줄(예: 200원 올라요)"
-- 두 값 비교는 ranking이 아니라 change다(같은 대상의 전·후일 때). 서로 다른 두 대상 비교면 ranking.
+  · compare — 두 대상(A vs B)의 항목별 차이(원인·증상·기간처럼 숫자가 아닌 것 포함):
+    "type":"compare","title":"카드 제목","left":"A 이름","right":"B 이름","rows":[{"item":"항목명 한 단어","left":"A 값 짧게","right":"B 값 짧게"}] (rows 2~5개,
+    값은 10자 안팎 — 칸이 좁아 길면 두 줄이 된다. 본문 비교표와 같은 내용을 줄여서)
+- 두 값 비교는 ranking이 아니라 change다(같은 대상의 전·후일 때). 서로 다른 두 대상의 같은 수치 비교면 ranking,
+  두 대상의 성질 비교(무엇이 다른가)면 compare.
 - 데이터 카드는 썸네일을 보완한다 — 같은 숫자를 두 번 보여주지 않는다. bignumber의 hero로 thumb.amount와 같은 숫자를
   쓰지 않는다. 썸네일 숫자는 ranking의 한 행이나 change의 전·후 값처럼 비교·변화 속 한 칸으로는 들어가도 된다.
   썸네일과 다른 정보(비교·변화·다른 핵심 수치)가 없으면 "data": null로 두고, 비교 데이터는 본문 표로 쓴다.
@@ -223,8 +227,30 @@ function buildCardGuide(intent: IntentType): string {
 - 셋 다 안 맞거나 카드로 그릴 검증된 수치가 없으면 "data": null (썸네일만).`;
 }
 
-export function buildSystemPrompt(intent: IntentType): string {
-  return `${COMMON_SYSTEM}\n\n[본문 유형 블록]\n${INTENT_BLOCKS[intent].block}\n\n${buildCardGuide(intent)}`;
+// 상시 검색형 키워드 — 시점과 무관하게 늘 검색되는 질문(구별·차이·증상·보관·유통기한·부작용·효능…). 생성 프롬프트(v0.22)와
+// 참고 기사 검색(related)이 같은 판정을 쓴다. LLM에 판정을 맡기면 흔들려서 코드로. "신청방법·마감"처럼 기한 있는 방법형은 제외.
+const EVERGREEN_RE =
+  /구별|차이|\bvs\b|증상|보관|유통기한|부작용|효능|효과|영양|먹는\s?법|고르는\s?법|세척|세탁|청소|원인|예방법|주의사항|복용/i;
+export function isEvergreenKeyword(keyword: string): boolean {
+  return EVERGREEN_RE.test(keyword);
+}
+
+// 상시 검색형 원고 규칙(v0.22) — 출처가 뉴스여도 글은 검색자의 질문에 답하는 구성으로. 사실 범위는 그대로(출처 밖 금지).
+const EVERGREEN_BLOCK = `[상시 검색형 키워드 — 이 원고에 적용] (키워드가 시점과 무관하게 늘 검색되는 질문이다)
+- 독자는 지금 뉴스가 아니라 키워드의 질문("A야 B야?", "어떻게 보관해?", "무슨 증상이야?")의 답을 찾으러 왔다.
+- 🔍 결론부터는 그 질문의 답(구별 기준·핵심 방법)으로 쓴다. 이번 주 통계·발표 수치는 결론부터에 최대 한 줄.
+- 첫 본문 섹션은 질문에 바로 답하는 섹션 — A vs B면 항목별 차이(원인·증상 순서·기간 등)를, 방법이면 핵심 방법을 쓴다.
+  A vs B면 이 섹션에 비교표(항목 3~5행)를 둔다.
+- 출처의 이번 주·이번 달 통계, 발표 일정 같은 시의성 수치는 "요즘 상황" 성격의 섹션 하나에만, 문장 3개 이내로 모은다.
+  "○월 ○째 주", "전주 대비" 같은 시점 표현은 그 섹션에서만 쓴다.
+- 출처에 질문의 답이 적으면 그 섹션도 짧게 쓴다. 출처에 없는 사실로 채우지 않는다([사실·정직성] 우선).
+- 카드: thumb.amount에 이번 주 통계 숫자를 쓰지 않는다(다음 주면 지난 숫자) — 구별·방법의 핵심 수치가 없으면 amount를 생략한다.
+  data는 A vs B면 compare 카드를 우선 고르고, 시의성 통계로 data를 만들지 않는다.`;
+
+export function buildSystemPrompt(intent: IntentType, keyword = ""): string {
+  const base = `${COMMON_SYSTEM}\n\n[본문 유형 블록]\n${INTENT_BLOCKS[intent].block}`;
+  const evergreen = isEvergreenKeyword(keyword) ? `\n\n${EVERGREEN_BLOCK}` : "";
+  return `${base}${evergreen}\n\n${buildCardGuide(intent)}`;
 }
 
 export function buildUserPrompt(input: {

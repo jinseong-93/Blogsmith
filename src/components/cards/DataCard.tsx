@@ -1,7 +1,7 @@
-// 데이터 카드 3종(ranking 막대·bignumber 핵심 수치·change 전→후) — 남색 잉크+전구 노랑, 아하 마크, 760px 고정폭
+// 데이터 카드 4종(ranking 막대·bignumber 핵심 수치·change 전→후·compare A vs B) — 남색 잉크+전구 노랑, 아하 마크, 760px 고정폭
 // (카드 이미지 스펙 §3·§3.5). 공통 헤더(마크·제목)·푸터(노트·출처·워터마크) 안에 type별 본문만 바뀐다.
 import type { ReactNode } from 'react'
-import type { CardData, CardRow, CardValue } from '../../db.ts'
+import type { CardData, CardRow, CardValue, CompareRow } from '../../db.ts'
 
 export const INK = '#16324f'
 export const LINE = '#1a3d5c'
@@ -216,6 +216,60 @@ function Change({ data }: { data: Extract<CardData, { type: 'change' }> }) {
   )
 }
 
+// compare — A·B 두 열 표. 항목명은 왼쪽 좁은 칸, A는 남색 머리표, B는 연한 머리표(대칭으로 보이되 구분되게).
+const ITEM_W = 132
+const COL_W = (CONTENT_W - ITEM_W - 16) / 2
+
+function Compare({ data }: { data: { left: string; right: string; rows: CompareRow[] } }) {
+  const head = (label: string, strong: boolean) => (
+    <div
+      style={{
+        width: COL_W,
+        boxSizing: 'border-box',
+        padding: '12px 16px',
+        borderRadius: 10,
+        background: strong ? INK : PAPER,
+        color: strong ? '#fff' : INK,
+        fontSize: 24,
+        fontWeight: 800,
+        textAlign: 'center',
+      }}
+    >
+      {label}
+    </div>
+  )
+  return (
+    <>
+      <div style={{ marginTop: 18, display: 'flex', gap: 8, paddingLeft: ITEM_W }}>
+        {head(data.left, true)}
+        {head(data.right, false)}
+      </div>
+      {data.rows.map((r, i) => (
+        <div
+          key={i}
+          style={{
+            display: 'flex',
+            gap: 8,
+            alignItems: 'center',
+            padding: '16px 0',
+            borderBottom: i < data.rows.length - 1 ? '1px solid #eef2f6' : 0,
+          }}
+        >
+          <div style={{ width: ITEM_W, flex: 'none', fontSize: 19, fontWeight: 700, color: MUTED }}>{r.item}</div>
+          {[r.left, r.right].map((v, k) => (
+            <div
+              key={k}
+              style={{ width: COL_W, boxSizing: 'border-box', padding: '0 16px', fontSize: 21, fontWeight: 700, lineHeight: 1.35, textAlign: 'center', wordBreak: 'keep-all', color: k ? LINE : INK }}
+            >
+              {v}
+            </div>
+          ))}
+        </div>
+      ))}
+    </>
+  )
+}
+
 export function DataCard({ data }: { data: CardData }) {
   return (
     <Frame data={data}>
@@ -223,6 +277,8 @@ export function DataCard({ data }: { data: CardData }) {
         <BigNumber data={data} />
       ) : data.type === 'change' ? (
         <Change data={data} />
+      ) : data.type === 'compare' ? (
+        <Compare data={data} />
       ) : (
         <Ranking rows={data.rows} />
       )}

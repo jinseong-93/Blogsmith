@@ -55,7 +55,7 @@ test('편집자 경고 수, 실패는 error', () => {
     { key: 'save', status: 'error' as const, detail: '저장 실패' },
   ]
   const i = { ...base, log, warnings: 2 }
-  assert.equal(desk(i, 'editor').say, '서식 입힘 · 붙여넣기 전 경고 2건')
+  assert.equal(desk(i, 'editor').say, '경고 2건')
   assert.equal(desk(i, 'writer').say, '원고 완료 · 40.0초')
   assert.equal(desk(i, 'archivist').status, 'error')
 })
@@ -84,4 +84,16 @@ test('route — 책상 옆으로 나온 뒤엔 걷는 내내 어떤 책상과도
       }
     }
   }
+})
+
+test('편집자 — 다듬는 중이면 작업 중, 끝나면 다듬은 결과와 경고 수', () => {
+  const working = { ...base, log: [{ key: 'gen', status: 'done' as const }, { key: 'polish', status: 'active' as const }, { key: 'check', status: 'pending' as const }] }
+  assert.equal(desk(working, 'editor').status, 'working')
+  assert.equal(desk(working, 'editor').say, '긴 문장 나누는 중')
+  const done = {
+    ...base,
+    warnings: 1,
+    log: [{ key: 'polish', status: 'done' as const, detail: '7문장 중 6개 다듬음' }, { key: 'check', status: 'done' as const }],
+  }
+  assert.equal(desk(done, 'editor').say, '7문장 중 6개 다듬음 · 경고 1건')
 })

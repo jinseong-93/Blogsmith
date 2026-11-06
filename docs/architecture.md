@@ -57,7 +57,7 @@
   로그인 후 `window.location.origin`으로 복귀 → Site URL·Redirect URLs에 등록 필요. Vercel 배포(2026-09-16, `https://blogsmith-amber.vercel.app`)
   후 Site URL을 그 도메인으로, Redirect URLs에 그 도메인 + `http://localhost:*`(로컬 개발용) 등록.
   앱은 로그인 필수(UI 게이트).
-- **함수 인증(2026-09-14)**: health 외 5개 함수가 `_shared/auth.ts` `requireUser`로 **사용자 JWT만** 통과(프로젝트 JWKS ES256,
+- **함수 인증(2026-09-14)**: health 외 함수 전부(현재 6개 — 2026-11-06 polish 추가)가 `_shared/auth.ts` `requireUser`로 **사용자 JWT만** 통과(프로젝트 JWKS ES256,
   issuer `…/auth/v1`, aud `authenticated`, `jose`). 게이트웨이 `verify_jwt=true`는 publishable 키도 통과시켜서 함수 안에서 재검사.
   프론트 `callFn`은 세션 `access_token`을 Bearer로 보낸다. 실측: publishable 키·키 없음·위조 JWT 모두 401.
 - **접근 제어(2026-09-16)**: Vercel 공개 배포 후 추가 — `requireUser`가 이제 `{userId}`를 반환하고, 5개 함수가
@@ -87,9 +87,10 @@
   `seed` 분기(에버그린 추천 — 검색광고 키워드도구 연관어·월간 검색수 → 출처 첨부, `source/evergreen.ts`) 2026-10-26 ·
   `suggest_seeds` 분기(시드 추천 — Haiku 4.5 + 키워드도구 실측 검증, `source/seeds.ts`) 2026-10-27 ·
   최종 5개 카테고리 섞기 2026-11-03~04 → 2026-11-06 폐기(`mix.ts` 삭제), 일상 생활정보 우선 프롬프트(소싱 스펙 v0.12) · 피드 비율 경제 15→5·건강 15→30, 2차 정책·속보형 제외(v0.12.1) |
-| related | 키워드 → `web_search_20250305`(basic, 1회)로 같은 주제 언론사·공공기관 기사 URL 최대 2개. 개인 블로그·카페·지식인·위키 도메인은 코드에서 차단. **Haiku 4.5**, `verify_jwt=true`. ~6초·~$0.023 | 배포됨 2026-09-09 |
+| related | 키워드 → `web_search_20250305`(basic, 1회)로 같은 주제 언론사·공공기관 기사 URL 최대 2개. 개인 블로그·카페·지식인·위키 도메인은 코드에서 차단. 상시 검색형 키워드(`isEvergreenKeyword`)면 공공기관 안내 페이지 우선·최근 2주 규칙 제외(`related/prompt.ts`, 2026-11-06). **Haiku 4.5**, `verify_jwt=true`. ~6초·~$0.023 | 배포됨 2026-09-09 |
 | titles | 키워드+출처본문(앞 2000자) → 네이버 노출용 정보형 제목 3개. **Haiku 4.5**, `verify_jwt=true`. ~4초·~$0.001 | 배포됨 2026-09-09 |
 | generate | 키워드+제목+의도유형+출처본문 → 원고 + 카드 JSON(`_shared/cards.ts`) + 카테고리 추천(`_shared/category.ts`). **`claude-sonnet-5`**(품질 게이트), `verify_jwt=true`. 출처본문은 프론트가 주 출처+참고 URL 최대 3개를 `[출처n: 매체명 날짜]` 태그(출처1=주 출처, 스펙 v0.6 3.2)로 합쳐 전달. ~40초·~$0.044 | 배포됨 2026-09-08 (관통 확인 완료) · 프롬프트 v0.9까지 재배포(카드 v0.7·가독성+태그 v0.8·카테고리 추천 v0.9, 2026-09-16) · 이후 v0.21(2026-10-22)까지 버전마다 재배포 — 이력은 생성 스펙 변경 이력 |
+| polish | 작성 화면이 보낸 경고 문장(60자 넘는 문장·쉼표로 이은 결론, 최대 15개) → 사실·숫자 그대로 짧은 문장 1~2개로. 원고 전체는 받지 않는다. 결과는 프론트(`src/renderer/polish.ts`)가 숫자·볼드 수·60자 이하·분량을 다시 검사해 통과한 것만 끼워 넣는다. **Haiku 4.5**, `verify_jwt=true`·`requireWriter` | 2026-11-06 추가(배포 필요) |
 | _shared | `prompts.ts`(공통+의도 6종 조립 + `INTENT_GUIDE` 분류 가이드) / `cors.ts`(브라우저 호출) /
   `naver.ts`(NAVER API HUB 블로그 검색·검색어트렌드 + 검색광고 키워드도구·뉴스/웹문서 출처 찾기) / `auth.ts`·`access.ts`(JWT·`can_write`·하루 횟수) /
   `cards.ts`(카드 JSON 계약) / `category.ts`(카테고리 줄 분리) / `hosts.ts`(차단 도메인, source·related 공유) / `usage.ts`(토큰 사용량 로그) | 완료 |

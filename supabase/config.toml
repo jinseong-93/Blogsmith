@@ -447,6 +447,13 @@ entrypoint = "./functions/generate/index.ts"
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/generate/*.html" ]
 
+[functions.polish]
+enabled = true
+# 유료 Anthropic 호출(Haiku) — 작성 권한 계정만(requireWriter)
+verify_jwt = true
+import_map = "./functions/polish/deno.json"
+entrypoint = "./functions/polish/index.ts"
+
 [functions.source]
 enabled = true
 # 유료 Anthropic + web_search 호출 → anon 키 필수

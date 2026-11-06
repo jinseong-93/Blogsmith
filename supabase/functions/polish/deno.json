@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@0.124.0",
+    "jose": "npm:jose@6"
+  }
+}

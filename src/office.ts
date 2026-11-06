@@ -83,10 +83,16 @@ export function officeDesks(i: OfficeInput): Desk[] {
 
   const writer =
     fromStage(stage('gen'), '원고·카드 쓰는 중 (보통 40초)', (s) => `원고 완료${sec(s.ms)}`) ?? IDLE
+  // 편집자 = 문장 다듬기(polish, Haiku) + 서식·경고(규칙 엔진). 다듬는 중이면 그걸, 끝나면 다듬은 결과와 경고 수를 함께.
+  const polish = stage('polish')
   const editor =
+    (polish?.status === 'active' && { status: 'working' as const, say: '긴 문장 나누는 중' }) ||
     fromStage(stage('check'), '서식 입히는 중', () =>
-      i.warnings ? `서식 입힘 · 붙여넣기 전 경고 ${i.warnings}건` : '서식 입힘 · 경고 없음',
-    ) ?? IDLE
+      [polish?.detail && polish.detail !== '다듬을 문장 없음' ? polish.detail : '', i.warnings ? `경고 ${i.warnings}건` : '경고 없음']
+        .filter(Boolean)
+        .join(' · '),
+    ) ||
+    IDLE
   const archivist = fromStage(stage('save'), '마이페이지에 저장 중', (s) => `저장 완료${sec(s.ms)}`) ?? IDLE
 
   return [
@@ -94,7 +100,7 @@ export function officeDesks(i: OfficeInput): Desk[] {
     { id: 'collector', role: '자료조사원', who: 'extract · related', ...collector },
     { id: 'copywriter', role: '카피라이터', who: 'titles · Haiku', ...copywriter },
     { id: 'writer', role: '작가', who: 'generate · Sonnet', ...writer },
-    { id: 'editor', role: '편집자', who: '규칙 엔진 · 코드(AI 아님)', ...editor },
+    { id: 'editor', role: '편집자', who: 'polish · Haiku + 규칙 엔진', ...editor },
     { id: 'archivist', role: '기록 담당', who: 'Supabase DB', ...archivist },
   ]
 }

@@ -1,26 +1,15 @@
-// 참고 기사 검색 엔드포인트 — 키워드를 web_search로 검색해 같은 주제의 뉴스 기사 URL을 최대 2개 반환한다.
+// 참고 기사 검색 엔드포인트 — 키워드를 web_search로 검색해 같은 주제의 기사·공공기관 안내 URL을 최대 2개 반환한다(프롬프트는 prompt.ts).
 import Anthropic from "@anthropic-ai/sdk";
 import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { requireWriter } from "../_shared/access.ts";
 import { logUsage } from "../_shared/usage.ts";
 import { BLOCKED_HOSTS, hostMatches } from "../_shared/hosts.ts";
+import { buildRelatedSystem } from "./prompt.ts";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 800;
 
-const SYSTEM = `너는 뉴스 리서처다. 주어진 키워드를 web_search로 검색해, 그 주제를 다룬 한국어 언론사 기사 URL을 최대 2개 찾는다.
-
-[규칙]
-- web_search는 1회만 사용한다. 검색 후 바로 결론을 낸다.
-- 언론사 기사 또는 정부·공공기관 공식 페이지만.
-  개인 블로그·카페·지식인·위키·SNS·유튜브·요약 사이트는 제외한다
-  (tistory.com / blog.naver.com / cafe.naver.com / in.naver.com / brunch.co.kr / namu.wiki / velog / medium 등).
-- 가급적 최근(2주 이내) 기사를 우선한다.
-- 검색 결과에 실제로 나온 URL만. 지어내지 마라.
-- 적절한 기사가 1개뿐이면 1개, 없으면 빈 배열.
-
-[출력] 다른 말 없이 JSON 문자열 배열만. 예: ["https://...","https://..."]`;
 
 const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
 
@@ -62,6 +51,7 @@ Deno.serve(async (req) => {
     return json({ error: "invalid json" }, 400);
   }
   if (!keyword) return json({ error: "keyword is required" }, 400);
+  const system = buildRelatedSystem(keyword);
 
   const client = new Anthropic({ apiKey });
   // Haiku 4.5는 web_search_20260209(dynamic filtering) 미지원 → 기본 변형 사용. 검색 1회로 비용 최소화.
@@ -76,7 +66,7 @@ Deno.serve(async (req) => {
     let response = await client.messages.create({
       model: MODEL,
       max_tokens: MAX_TOKENS,
-      system: SYSTEM,
+      system,
       messages,
       tools,
     });
@@ -87,7 +77,7 @@ Deno.serve(async (req) => {
       response = await client.messages.create({
         model: MODEL,
         max_tokens: MAX_TOKENS,
-        system: SYSTEM,
+        system,
         messages,
         tools,
       });
