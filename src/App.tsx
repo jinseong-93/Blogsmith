@@ -14,6 +14,7 @@ import {
   LONG_SENTENCE,
   MAX_BODY_SECTIONS,
 } from './renderer/lint.ts'
+import { applyPolish, polishTargets } from './renderer/polish.ts'
 import { supabase } from './supabase.ts'
 import { getProfile, listArticles, saveArticle, type Article, type ArticleSummary, type Cards } from './db.ts'
 import { INTENTS, intentLabel } from './intents.ts'
@@ -167,6 +168,7 @@ const STAGE_DEFS: { key: string; label: string }[] = [
   { key: 'main', label: '주 출처 본문 추출' },
   { key: 'refs', label: '참고 추출' },
   { key: 'gen', label: '원고 생성 — 정보형 뼈대 + 카드 이미지' },
+  { key: 'polish', label: '문장 다듬기 — 긴 문장·쉼표 결론 (Haiku)' },
   { key: 'check', label: '서식 입히기 · 붙여넣기 전 검사' },
   { key: 'save', label: '원고 저장' },
 ]
@@ -472,6 +474,27 @@ function Writer({
       setResult(gen)
       setSpent((s) => s + usd(gen.usage, gen.model))
 
+      // 문장 다듬기 — 긴 문장·쉼표 결론만 Haiku에 보내고, 숫자·볼드가 그대로인 결과만 끼워 넣는다(src/renderer/polish.ts).
+      // 실패해도 원문으로 계속 간다 — 다듬기는 품질 보조라 생성·저장을 막지 않는다.
+      let article = gen.article
+      const targets = polishTargets(article)
+      if (targets.length === 0) {
+        setStage('polish', { status: 'done', detail: '다듬을 문장 없음' })
+      } else {
+        setStage('polish', { status: 'active' })
+        t = performance.now()
+        try {
+          const p = await callFn<{ rewrites: string[]; model: string; usage: Usage }>('polish', { sentences: targets })
+          setSpent((s) => s + usd(p.usage, p.model))
+          const r = applyPolish(article, targets, p.rewrites)
+          article = r.article
+          setStage('polish', { status: 'done', ms: performance.now() - t, detail: `${targets.length}문장 중 ${r.fixed}개 다듬음` })
+        } catch {
+          setStage('polish', { status: 'done', ms: performance.now() - t, detail: '다듬기 실패 — 원문 유지' })
+        }
+        setResult({ ...gen, article })
+      }
+
       setStage('check', { status: 'done' })
 
       // 생성 직후 자동 저장 — 실패해도 원고는 화면에 남는다.
@@ -482,7 +505,7 @@ function Writer({
         await saveArticle({
           keyword,
           title,
-          body: gen.article,
+          body: article,
           intent_type: intent,
           source_urls: [url, ...refs.map((r) => r.url)],
           model: gen.model,

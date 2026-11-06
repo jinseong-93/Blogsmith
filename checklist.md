@@ -491,3 +491,14 @@
 - [x] 참고 기사 — 상시 검색형이면 공공기관 안내 페이지 우선·최근 2주 규칙 제외 + 테스트
 - [x] DEVLOG, test·lint·build, PNG 스크린샷 → PR
 - [ ] 병합 → `npx supabase functions deploy generate related`(사용자) → 상시 검색형 키워드로 원고 1편 확인
+
+## 편집자 자동 문장 다듬기 + 대비 결론 쉼표 경고 제외 (2026-11-06)
+
+배경: 60자 넘는 문장이 원고마다 반복(독감 원고 6개), 프롬프트 v0.20 규칙은 모델이 글자 수를 못 세 못 지킨다. 쉼표 경고는 대비 결론까지 잡음.
+- [x] `findCommaJoinedConclusion` 대비 제외 + 테스트
+- [x] `src/renderer/polish.ts` — 다듬을 문장(원고 속 실제 구간, 볼드 포함)·안전 판정·끼워 넣기 + 테스트
+- [x] polish Edge Function(Haiku, 문장만, 최대 15개) + 프롬프트·응답 해석 테스트 + config.toml
+- [x] 작성 화면 "문장 다듬기" 단계(생성 뒤·저장 전, 실패해도 원문으로 계속), 저장은 다듬은 원고
+- [x] AI 사무실 편집자 — 다듬는 중 표시, 결과 "N문장 중 M개 다듬음 · 경고 K건"
+- [x] README·CLAUDE.md·architecture.md·생성 스펙·DEVLOG, test·lint·build
+- [ ] 병합 → `npx supabase functions deploy generate related polish`(사용자) → 원고 1편으로 다듬기 결과 확인
