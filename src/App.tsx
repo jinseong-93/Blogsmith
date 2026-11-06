@@ -812,6 +812,11 @@ function Writer({
                   {srcMode === 'news' && srcRes.items.length === 0 && (
                     <p className="stage-hint">오늘 뉴스에서는 검색 수요가 있는 키워드를 못 찾았어요. 잠시 뒤 다시 추천받아 보세요.</p>
                   )}
+                  {srcMode === 'news' && srcRes.items.length > 0 && srcRes.items.length < 5 && (
+                    <p className="stage-hint">
+                      오늘 뉴스에서 쓸 만한 일상 키워드는 {srcRes.items.length}개예요. 시드 추천 칩으로 에버그린 추천도 받아 보세요.
+                    </p>
+                  )}
                   <ul className="cards">
                     {srcRes.items.map((it, i) => (
                       <KeywordCard
