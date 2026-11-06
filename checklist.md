@@ -462,3 +462,13 @@
 - [x] 1280px·390px·미니 창 스크린샷, 걷는 중간 프레임
 - [x] README·DEVLOG, test·lint·build
 - [ ] PR 병합(Vercel 자동 배포) → 실제 화면 확인(사용자)
+
+## 키워드 추천 일상 생활정보 우선 — 카테고리 섞기 폐기 (2026-11-06, 소싱 스펙 v0.12)
+
+배경: 최근 4일 조회(11/2→11/6 누적 차이) 일상·생활·건강 편당 2.55 vs 정책·제도·경제 뉴스 0.38. 근거는 context-notes.md 2026-11-06.
+- [x] `source/index.ts`·`seeds.ts`·`seeds.test.ts`를 v0.11 이전(208dae2)으로, `mix.ts`·`mix.test.ts` 삭제
+- [x] 1차 프롬프트 "일상 생활정보 우선" 블록, 2차 "정책 뉴스는 직접 신청·수령 절차 아니면 A 금지", 시드 식품·건강·생활용품 위주
+- [x] 소싱 스펙 v0.12(v0.11 폐기 표시), 추천 방식 화면, 이력 v16, architecture.md, DEVLOG
+- [x] test·lint·build
+- [ ] PR 병합 → `npx supabase functions deploy source`(사용자)
+- [ ] 1~2주 뒤 글 목록 다시 받아 기간별 조회 차이로 효과 확인
