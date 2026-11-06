@@ -7,11 +7,13 @@ export type Profile = { id: string; nickname: string }
 // import할 수 없어 타입만 미러링한다.
 export type CardRow = { name: string; count?: string; amount?: string; unit?: string; value?: number }
 export type CardValue = { label: string; amount: string; unit?: string }
+export type CompareRow = { item: string; left: string; right: string }
 // ranking의 type이 optional인 건 type 필드가 생기기 전(2026-09-29 이전) 저장분 호환 — 없으면 ranking.
 export type CardData = { title: string; subtitle?: string; note?: string; source?: string } & (
   | { type?: 'ranking'; rows: CardRow[] }
   | { type: 'bignumber'; hero: string; unit?: string; heroLabel?: string; subs: string[] }
   | { type: 'change'; before: CardValue; after: CardValue; diff?: string }
+  | { type: 'compare'; left: string; right: string; rows: CompareRow[] }
 )
 export type CardThumb = { category: string; title: string; amount?: string; sub?: string; caption?: string }
 export type Cards = { thumb: CardThumb; data: CardData | null }

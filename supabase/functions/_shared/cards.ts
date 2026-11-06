@@ -12,14 +12,18 @@ export type CardRow = {
 // change 카드의 전·후 한 칸.
 export type CardValue = { label: string; amount: string; unit?: string };
 
+// compare 카드의 한 행 — 항목 하나에 대한 A·B 값(짧은 글, 숫자가 아니어도 된다).
+export type CompareRow = { item: string; left: string; right: string };
+
 type CardBase = { title: string; subtitle?: string; note?: string; source?: string };
 
-// type별 데이터 카드(2026-09-29 3종화). ranking = 항목 비교 막대, bignumber = 핵심 수치 하나,
-// change = 전→후. type 없는 예전 저장분은 ranking으로 읽는다.
+// type별 데이터 카드(2026-09-29 3종화, 2026-11-06 compare 추가). ranking = 항목 비교 막대, bignumber = 핵심 수치 하나,
+// change = 전→후, compare = A vs B 항목별 차이(상시 검색형 구별 글). type 없는 예전 저장분은 ranking으로 읽는다.
 export type CardData = CardBase & (
   | { type: "ranking"; rows: CardRow[] }
   | { type: "bignumber"; hero: string; unit?: string; heroLabel?: string; subs: string[] }
   | { type: "change"; before: CardValue; after: CardValue; diff?: string }
+  | { type: "compare"; left: string; right: string; rows: CompareRow[] }
 );
 
 export type CardThumb = {
@@ -81,6 +85,22 @@ function normalizeData(d: unknown): CardData | null {
     const after = normalizeValue(obj.after);
     if (!before || !after) return null;
     return { ...base, type, before, after, diff: str(obj.diff) };
+  }
+
+  if (type === "compare") {
+    const left = str(obj.left);
+    const right = str(obj.right);
+    const rows = (Array.isArray(obj.rows) ? obj.rows : [])
+      .map((r) => {
+        const row = (r ?? {}) as Record<string, unknown>;
+        const item = str(row.item);
+        const l = str(row.left);
+        const rt = str(row.right);
+        return item && l && rt ? { item, left: l, right: rt } : null;
+      })
+      .filter((r): r is CompareRow => !!r);
+    if (!left || !right || rows.length < 2) return null; // 한 줄짜리 비교는 표가 아니다
+    return { ...base, type, left, right, rows: rows.slice(0, 5) };
   }
 
   if (type !== "ranking") return null;

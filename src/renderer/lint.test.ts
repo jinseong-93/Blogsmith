@@ -156,3 +156,23 @@ test('본문 소제목 상한 — 결론부터·FAQ·맨 끝 요약은 빼고 3�
   assert.deepEqual(findExtraBodySections(art(['## 가', '## 나', '## 다'])), [])
   assert.deepEqual(findExtraBodySections(art(['## 가', '## 나', '## 다', '## 라'])), ['가', '나', '다', '라'])
 })
+
+test('compare 카드 — 셀 숫자는 보조 문구 층(본문·출처에 있으면 통과), 핵심 수치 검사는 안 한다', () => {
+  const cards: Cards = {
+    thumb: { category: 'x', title: '독감 vs 감기' },
+    data: {
+      type: 'compare',
+      title: '독감 vs 감기',
+      left: '독감',
+      right: '감기',
+      rows: [
+        { item: '열', left: '38도 이상 고열', right: '미열' },
+        { item: '회복', left: '1~2주', right: '3~5일' },
+      ],
+    },
+  }
+  assert.deepEqual(findMissingCardNumbers('본문.', cards), [])
+  assert.deepEqual(findUnsupportedCardNumbers('38도 이상 열, 1~2주.', '3~5일이면 낫는다.', cards), [])
+  // "3"은 본문 "38"에 부분 포함돼 통과(기존 느슨한 비교 그대로) — 회복 기간 숫자만 걸린다
+  assert.deepEqual(findUnsupportedCardNumbers('38도 이상 열.', '', cards), ['1', '2', '5'])
+})

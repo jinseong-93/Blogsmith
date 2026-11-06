@@ -198,7 +198,7 @@ function buildCardGuide(intent: IntentType): string {
   이 블록은 원고 밖 부록이라 "원고 밖 메모·주석 금지" 규칙과 무관하다(이 블록만 예외).
 - 스키마:
   {"thumb":{"category":"${category}","title":"...(\\n으로 줄바꿈 가능)","amount":"핵심 수치 한 줄(없으면 생략)","sub":"...","caption":"오늘 이슈, 쉽게 정리"},
-   "data": 아래 3종 중 하나 또는 null}
+   "data": 아래 4종 중 하나 또는 null}
 - thumb.category는 "${category}"를 그대로 쓴다(바꾸지 않는다).
 - data는 공통으로 "title", "subtitle"(선택), "note"(선택, 한 줄 보충), "source":"출처: {매체명} 외"를 갖고,
   "type"에 따라 나머지 필드가 다르다. 데이터 모양에 맞는 type 하나를 고른다.
@@ -209,7 +209,11 @@ function buildCardGuide(intent: IntentType): string {
     "type":"bignumber","title":"카드 제목","hero":"7.8","unit":"%","heroLabel":"숫자 설명 한 줄","subs":["보충 한 줄", ...] (subs 0~3개)
   · change — 한 값이 전→후로 바뀜(가격 인상·금리 변경·시간 변경):
     "type":"change","title":"카드 제목","before":{"label":"지금","amount":"...","unit":"..."},"after":{"label":"언제부터","amount":"...","unit":"..."},"diff":"변화 한 줄(예: 200원 올라요)"
-- 두 값 비교는 ranking이 아니라 change다(같은 대상의 전·후일 때). 서로 다른 두 대상 비교면 ranking.
+  · compare — 두 대상(A vs B)의 항목별 차이(원인·증상·기간처럼 숫자가 아닌 것 포함):
+    "type":"compare","title":"카드 제목","left":"A 이름","right":"B 이름","rows":[{"item":"항목명 한 단어","left":"A 값 짧게","right":"B 값 짧게"}] (rows 2~5개,
+    값은 10자 안팎 — 칸이 좁아 길면 두 줄이 된다. 본문 비교표와 같은 내용을 줄여서)
+- 두 값 비교는 ranking이 아니라 change다(같은 대상의 전·후일 때). 서로 다른 두 대상의 같은 수치 비교면 ranking,
+  두 대상의 성질 비교(무엇이 다른가)면 compare.
 - 데이터 카드는 썸네일을 보완한다 — 같은 숫자를 두 번 보여주지 않는다. bignumber의 hero로 thumb.amount와 같은 숫자를
   쓰지 않는다. 썸네일 숫자는 ranking의 한 행이나 change의 전·후 값처럼 비교·변화 속 한 칸으로는 들어가도 된다.
   썸네일과 다른 정보(비교·변화·다른 핵심 수치)가 없으면 "data": null로 두고, 비교 데이터는 본문 표로 쓴다.

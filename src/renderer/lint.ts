@@ -82,7 +82,9 @@ function coreTexts(cards: Cards): (string | undefined)[] {
       ? [d.hero]
       : d.type === 'change'
         ? [d.before.amount, d.after.amount]
-        : d.rows.flatMap((r) => [r.amount, r.count]) // value는 막대 길이용이라 화면에 안 나온다(콤마 없는 1226이 "1,226"과 어긋나 오탐)
+        : d.type === 'compare'
+          ? [] // 셀은 짧은 글이라 핵심 수치가 아니다 — 셀 속 숫자는 보조 문구 층(supportTexts)에서 본다
+          : d.rows.flatMap((r) => [r.amount, r.count]) // value는 막대 길이용이라 화면에 안 나온다(콤마 없는 1226이 "1,226"과 어긋나 오탐)
   return [cards.thumb.amount, ...data]
 }
 
@@ -98,7 +100,9 @@ function supportTexts(cards: Cards): (string | undefined)[] {
           ? [d.heroLabel, ...d.subs]
           : d.type === 'change'
             ? [d.before.label, d.after.label, d.diff]
-            : d.rows.map((r) => r.name)),
+            : d.type === 'compare'
+              ? [d.left, d.right, ...d.rows.flatMap((r) => [r.item, r.left, r.right])]
+              : d.rows.map((r) => r.name)),
       ]
   return [cards.thumb.title, cards.thumb.sub, ...data]
 }

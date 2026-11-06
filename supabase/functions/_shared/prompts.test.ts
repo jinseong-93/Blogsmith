@@ -124,7 +124,7 @@ test("가독성 v0.12 — 행동 목록은 번호 목록, 결론부터는 한 �
 test("v0.13 — 요약·번호 목록 섹션도 볼드 + 카드 type별 스키마에 title 명시", () => {
   const sys = buildSystemPrompt("howto");
   assert.ok(sys.includes("요약·번호 목록 섹션도 예외가 아니다"));
-  assert.equal(sys.match(/"title":"카드 제목"/g)?.length, 3);
+  assert.equal(sys.match(/"title":"카드 제목"/g)?.length, 4); // ranking·bignumber·change·compare(v0.22)
 });
 
 test("v0.18 — 데이터 카드는 썸네일 보완: bignumber hero로 thumb.amount 반복 금지", () => {

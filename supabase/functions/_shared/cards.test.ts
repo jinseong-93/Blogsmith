@@ -125,6 +125,9 @@ test("필수 필드 누락·모르는 type → data null", () => {
   assert.equal(splitCards(withData({ type: "bignumber", title: "x" })).cards?.data, null);
   assert.equal(splitCards(withData({ type: "change", title: "x", before: { amount: "1" } })).cards?.data, null);
   assert.equal(splitCards(withData({ type: "timeline", title: "x", steps: [{ label: "a" }] })).cards?.data, null);
+  // compare는 left·right와 완전한 행 2개 이상이 있어야 한다
+  assert.equal(splitCards(withData({ type: "compare", title: "x", left: "A", rows: [{ item: "a", left: "1", right: "2" }, { item: "b", left: "1", right: "2" }] })).cards?.data, null);
+  assert.equal(splitCards(withData({ type: "compare", title: "x", left: "A", right: "B", rows: [{ item: "a", left: "1", right: "2" }, { item: "b", left: "1" }] })).cards?.data, null);
 });
 
 test("data.title이 비면 썸네일 제목(줄바꿈은 공백)으로 채운다", () => {
@@ -133,4 +136,14 @@ test("data.title이 비면 썸네일 제목(줄바꿈은 공백)으로 채운다
     data: { type: "bignumber", title: "", hero: "0.007", unit: "%" },
   })}\n\`\`\``;
   assert.equal(splitCards(raw).cards?.data?.title, "농업경영주 고용보험 가입 대상은?");
+});
+
+test("compare — left·right·rows 파싱, 빈 칸 있는 행은 버리고 5행까지", () => {
+  const rows = Array.from({ length: 7 }, (_, i) => ({ item: `항목${i}`, left: `독감${i}`, right: `감기${i}` }));
+  rows.splice(1, 0, { item: "빈칸", left: "", right: "x" });
+  const cards = splitCards(withData({ type: "compare", title: "독감 vs 감기", left: "독감", right: "감기", rows })).cards;
+  assert.ok(cards?.data?.type === "compare");
+  assert.equal(cards.data.left, "독감");
+  assert.equal(cards.data.rows.length, 5);
+  assert.ok(cards.data.rows.every((r) => r.item !== "빈칸"));
 });
