@@ -8,6 +8,7 @@ import {
   CARD_CATEGORY,
   DEFAULT_INTENT,
   INTENT_BLOCKS,
+  isEvergreenKeyword,
   isIntentType,
 } from "./prompts.ts";
 
@@ -175,4 +176,23 @@ test("숫자 표기 통일 v0.11 — 콤마·한글 단위 혼용 금지 규칙 
   assert.ok(sys.includes("1,000 이상인 숫자는 항상 천 단위 콤마를 넣는다"));
   assert.ok(sys.includes("1만380원"));
   assert.ok(sys.includes("숫자 표기가 통일됐나?"));
+});
+
+test("isEvergreenKeyword: 구별·증상·보관류만 상시 검색형, 기한 있는 신청방법·뉴스는 아님", () => {
+  for (const k of ["독감 증상 vs 감기 구별법", "케첩 유통기한", "게실염 증상 장염 차이", "개봉 통조림 냉장보관", "마황 복용 주의사항", "검정콩 황색콩 영양 차이"]) {
+    assert.ok(isEvergreenKeyword(k), k);
+  }
+  for (const k of ["근로장려금 신청방법", "서울지하철 파업 일정", "수소차 보조금 2027", "아동수당 통장 금리"]) {
+    assert.ok(!isEvergreenKeyword(k), k);
+  }
+});
+
+test("상시 검색형 키워드면 상시 검색형 규칙 블록이 유형 블록 뒤·카드 안내 앞에 붙는다", () => {
+  const on = buildSystemPrompt("compare", "독감 증상 vs 감기 구별법");
+  const off = buildSystemPrompt("compare", "근로장려금 신청방법");
+  assert.ok(on.includes("[상시 검색형 키워드 — 이 원고에 적용]"));
+  assert.ok(!off.includes("[상시 검색형 키워드"));
+  assert.ok(on.indexOf("[상시 검색형") > on.indexOf(INTENT_BLOCKS.compare.block));
+  assert.ok(on.indexOf("[상시 검색형") < on.indexOf("[카드 데이터"));
+  assert.ok(!buildSystemPrompt("explain").includes("[상시 검색형")); // 키워드 없이 부르면 예전과 같다
 });

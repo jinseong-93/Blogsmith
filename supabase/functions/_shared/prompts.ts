@@ -223,8 +223,30 @@ function buildCardGuide(intent: IntentType): string {
 - 셋 다 안 맞거나 카드로 그릴 검증된 수치가 없으면 "data": null (썸네일만).`;
 }
 
-export function buildSystemPrompt(intent: IntentType): string {
-  return `${COMMON_SYSTEM}\n\n[본문 유형 블록]\n${INTENT_BLOCKS[intent].block}\n\n${buildCardGuide(intent)}`;
+// 상시 검색형 키워드 — 시점과 무관하게 늘 검색되는 질문(구별·차이·증상·보관·유통기한·부작용·효능…). 생성 프롬프트(v0.22)와
+// 참고 기사 검색(related)이 같은 판정을 쓴다. LLM에 판정을 맡기면 흔들려서 코드로. "신청방법·마감"처럼 기한 있는 방법형은 제외.
+const EVERGREEN_RE =
+  /구별|차이|\bvs\b|증상|보관|유통기한|부작용|효능|효과|영양|먹는\s?법|고르는\s?법|세척|세탁|청소|원인|예방법|주의사항|복용/i;
+export function isEvergreenKeyword(keyword: string): boolean {
+  return EVERGREEN_RE.test(keyword);
+}
+
+// 상시 검색형 원고 규칙(v0.22) — 출처가 뉴스여도 글은 검색자의 질문에 답하는 구성으로. 사실 범위는 그대로(출처 밖 금지).
+const EVERGREEN_BLOCK = `[상시 검색형 키워드 — 이 원고에 적용] (키워드가 시점과 무관하게 늘 검색되는 질문이다)
+- 독자는 지금 뉴스가 아니라 키워드의 질문("A야 B야?", "어떻게 보관해?", "무슨 증상이야?")의 답을 찾으러 왔다.
+- 🔍 결론부터는 그 질문의 답(구별 기준·핵심 방법)으로 쓴다. 이번 주 통계·발표 수치는 결론부터에 최대 한 줄.
+- 첫 본문 섹션은 질문에 바로 답하는 섹션 — A vs B면 항목별 차이(원인·증상 순서·기간 등)를, 방법이면 핵심 방법을 쓴다.
+  A vs B면 이 섹션에 비교표(항목 3~5행)를 둔다.
+- 출처의 이번 주·이번 달 통계, 발표 일정 같은 시의성 수치는 "요즘 상황" 성격의 섹션 하나에만, 문장 3개 이내로 모은다.
+  "○월 ○째 주", "전주 대비" 같은 시점 표현은 그 섹션에서만 쓴다.
+- 출처에 질문의 답이 적으면 그 섹션도 짧게 쓴다. 출처에 없는 사실로 채우지 않는다([사실·정직성] 우선).
+- 카드: thumb.amount에 이번 주 통계 숫자를 쓰지 않는다(다음 주면 지난 숫자) — 구별·방법의 핵심 수치가 없으면 amount를 생략한다.
+  data는 A vs B면 compare 카드를 우선 고르고, 시의성 통계로 data를 만들지 않는다.`;
+
+export function buildSystemPrompt(intent: IntentType, keyword = ""): string {
+  const base = `${COMMON_SYSTEM}\n\n[본문 유형 블록]\n${INTENT_BLOCKS[intent].block}`;
+  const evergreen = isEvergreenKeyword(keyword) ? `\n\n${EVERGREEN_BLOCK}` : "";
+  return `${base}${evergreen}\n\n${buildCardGuide(intent)}`;
 }
 
 export function buildUserPrompt(input: {

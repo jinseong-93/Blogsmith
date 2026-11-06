@@ -481,3 +481,13 @@
 - [x] 화면 — 뉴스 결과 1~4개면 에버그린 추천 안내
 - [x] 스펙 v0.12.1, 추천 방식 화면, 이력 v17, architecture.md, DEVLOG, test·lint·build
 - [ ] PR 병합 → `npx supabase functions deploy source` → 뉴스 추천 실화면 확인(사용자)
+
+## 상시 검색형 키워드 원고 개선 3종 (2026-11-06)
+
+배경: "독감 증상 vs 감기 구별법" 원고가 제목은 구별법인데 본문 2/3·썸네일·데이터 카드가 이번 주 유행 통계(뉴스 출처를 그대로 따름).
+- [x] `isEvergreenKeyword` 정규식 판정(_shared/prompts.ts) + 테스트
+- [x] 생성 프롬프트 v0.22 — 상시 검색형 규칙 블록(키워드 판정 시에만) + 조립 테스트 + 생성 스펙 미러
+- [ ] 비교 카드 `compare` — cards.ts 계약·정규화 + 테스트, db.ts 미러, DataCard 렌더, lint 숫자 대조, 카드 안내 프롬프트, 카드 스펙
+- [ ] 참고 기사 — 상시 검색형이면 공공기관 안내 페이지 우선·최근 2주 규칙 제외 + 테스트
+- [ ] DEVLOG, test·lint·build, PNG 스크린샷 → PR
+- [ ] 병합 → `npx supabase functions deploy generate related`(사용자) → 상시 검색형 키워드로 원고 1편 확인
