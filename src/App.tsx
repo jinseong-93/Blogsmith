@@ -193,6 +193,7 @@ function Writer({
   const [topic, setTopic] = useState('')
   const [seedOpts, setSeedOpts] = useState<string[] | null>(null) // 시드 추천 결과 — 칩을 누르면 seedWord에 채움
   const [seeding, setSeeding] = useState(false)
+  const [seedAxis, setSeedAxis] = useState('daily') // 시드 추천 축 — 일상(기본) / 돈·제도 / 자동차(4주 실험, docs/growth-strategy.md)
   const [seedWord, setSeedWord] = useState('') // 에버그린 추천 시드 단어 — 쉼표로 여러 개
   const [sourcing, setSourcing] = useState(false)
   const [sourceErr, setSourceErr] = useState('')
@@ -313,7 +314,7 @@ function Writer({
     setSourceErr('')
     setSeeding(true)
     try {
-      const r = await callFn<{ seeds: string[]; model: string; usage: Usage }>('source', { suggest_seeds: true })
+      const r = await callFn<{ seeds: string[]; model: string; usage: Usage }>('source', { suggest_seeds: true, seed_axis: seedAxis })
       setSeedOpts(r.seeds)
       setSpent((s) => s + usd(r.usage, r.model))
     } catch (e) {
@@ -821,6 +822,11 @@ function Writer({
                   onChange={(e) => setSeedWord(e.target.value)}
                   placeholder="에버그린 시드 — 예: 케첩, 마요네즈"
                 />
+                <select value={seedAxis} onChange={(e) => setSeedAxis(e.target.value)} aria-label="시드 추천 분야">
+                  <option value="daily">일상</option>
+                  <option value="money">돈·제도</option>
+                  <option value="car">자동차</option>
+                </select>
                 <button className="ghost" onClick={suggestSeedWords} disabled={seeding}>
                   {seeding ? '시드 고르는 중…' : '시드 추천'}
                 </button>
