@@ -1,5 +1,8 @@
 // 에버그린 추천 — 시드 단어 → 검색광고 연관 키워드·월간 검색수 → 구간 필터·발행 키워드 제외 → 블로그 경쟁도 → 출처 URL 첨부.
-// LLM 없음. 응답 모양은 뉴스 추천(source)과 같아서 화면은 카드 이후 흐름을 그대로 쓴다. context-notes.md 2026-10-26.
+// LLM은 후보 심사 1회(Haiku — 브랜드·차종·업체·지역 키워드 빼기, 2026-11-12)뿐. 응답 모양은 뉴스 추천(source)과 같아서 화면은
+// 카드 이후 흐름을 그대로 쓴다. context-notes.md 2026-10-26.
+import type Anthropic from "@anthropic-ai/sdk"; // 타입만 — node --test에서 SDK 없이 순수 함수를 테스트하려고
+import { logUsage } from "../_shared/usage.ts";
 import { DEFAULT_INTENT } from "../_shared/prompts.ts";
 import {
   competitionLevel,
@@ -54,6 +57,57 @@ export function pickCandidates(related: RelatedKeyword[], published: string[], s
     .sort((a, b) => b.volume - a.volume);
 }
 
+// 후보 심사 — 브랜드·차종·업체·지역 키워드는 단어 목록으로 못 거른다(이름이 끝이 없다). 사람이 카드마다 하던 판단을 Haiku 1회로.
+// 실패하면 심사 없이 정보형 먼저 순서(infoFirst)로 계속 간다.
+const FILTER_MODEL = "claude-haiku-4-5";
+const FILTER_MAX_TOKENS = 300;
+const FILTER_COUNT = 40; // 심사에 보낼 후보 수(정보형 먼저, 검색수 큰 순)
+const FILTER_SYSTEM = `너는 한국어 정보형 블로그의 키워드 심사자다. 번호가 붙은 검색 키워드 목록을 받아, 정보형 글 한 편으로 답할 수 있는 키워드의 번호만 고른다.
+
+[남긴다] 누구에게나 해당하는 일반적인 질문이나 주제 — 방법·시기·주기·기준·차이·뜻·종류·원인·증상·보관·절차(신청·발급·조회).
+예: 윈터타이어교체시기, 타이어규격보는법, 하이패스카드발급, 자동차냉각수보충, 가습기청소, 김장재료
+
+[뺀다]
+- 브랜드·제조사·업체·매장·프랜차이즈 이름이 든 것. 예: 킥스엔진오일, 공임나라배터리교체, 타이어ABC, 한국타이어등급
+- 특정 차종·모델·제품 번호가 든 것. 예: K5브레이크패드, 벤츠냉각수, AGM95배터리, 21700배터리
+- 지역명이 든 것, 수리·설치·출장 업체를 찾는 것. 예: 청주자동차배터리교체
+- 상품을 사거나 빌리려는 것, 특정 상품의 값을 묻는 것
+- 뜻을 알 수 없는 것. 애매하면 뺀다
+
+[출력] 다른 말 없이 남길 번호의 JSON 배열만. 예: [1,4,7]. 남길 게 없으면 []`;
+
+// LLM 출력 → 남길 후보의 0부터 세는 위치. 범위 밖·중복·숫자 아님은 버린다. 배열을 못 읽으면 null(심사 실패로 취급).
+export function parseKept(text: string, count: number): number[] | null {
+  const m = text.match(/\[[\s\S]*?\]/);
+  if (!m) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(m[0]);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(raw)) return null;
+  const idx = raw.filter((x): x is number => Number.isInteger(x) && x >= 1 && x <= count).map((x) => x - 1);
+  return [...new Set(idx)];
+}
+
+async function filterCandidates(client: Anthropic, pool: RelatedKeyword[], seeds: string[]) {
+  const msg = await client.messages.create({
+    model: FILTER_MODEL,
+    max_tokens: FILTER_MAX_TOKENS,
+    system: FILTER_SYSTEM,
+    messages: [{ role: "user", content: `시드: ${seeds.join(", ")}\n\n${pool.map((c, i) => `${i + 1}. ${c.keyword}`).join("\n")}` }],
+  });
+  logUsage("source.evergreen", msg);
+  const text = msg.content
+    .filter((b): b is Anthropic.TextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("\n");
+  const kept = parseKept(text, pool.length);
+  if (!kept) throw new Error("filter parse failed");
+  return { kept: kept.map((i) => pool[i]), model: msg.model, usage: msg.usage };
+}
+
 // 검색수는 이미 구간으로 걸렀으니 남은 변수는 경쟁 — 기존 경쟁 구간을 그대로 등급으로.
 export function gradeOf(total: number): "A" | "B" | "C" {
   const level = competitionLevel(total);
@@ -76,16 +130,32 @@ export async function publishedKeywords(userId: string): Promise<string[]> {
   return (await publishedArticles(userId)).map((r) => r.keyword);
 }
 
-export async function evergreen(seeds: string[], userId: string) {
+export async function evergreen(seeds: string[], userId: string, client?: Anthropic) {
   const [related, published] = await Promise.all([fetchRelatedKeywords(seeds), publishedKeywords(userId)]);
-  const picked = infoFirst(pickCandidates(related, published, seeds), seeds).slice(0, MEASURE_COUNT);
+  const pool = infoFirst(pickCandidates(related, published, seeds), seeds);
+  let picked = pool.slice(0, MEASURE_COUNT);
+  let model = "naver-searchad";
+  let usage = { input_tokens: 0, output_tokens: 0 };
+  let screened = false;
+  if (client && pool.length) {
+    try {
+      const f = await filterCandidates(client, pool.slice(0, FILTER_COUNT), seeds);
+      picked = f.kept.slice(0, MEASURE_COUNT);
+      model = f.model;
+      usage = { input_tokens: f.usage.input_tokens, output_tokens: f.usage.output_tokens };
+      screened = true;
+    } catch (e) {
+      console.log(JSON.stringify({ event: "evergreen_filter_failed", error: String(e) }));
+    }
+  }
 
   const totals = await Promise.all(picked.map((c) => searchBlogTotal(c.keyword).catch(() => undefined)));
   const byRatio = picked
     .map((c, i) => ({ ...c, competition: totals[i] }))
     .filter((c): c is RelatedKeyword & { competition: number } => c.competition != null)
     .sort((a, b) => b.volume / (b.competition + 1) - a.volume / (a.competition + 1));
-  const measured = infoFirst(byRatio, seeds).slice(0, SOURCE_COUNT);
+  // 심사를 통과한 후보끼리는 검색수 ÷ 경쟁 순 그대로. 심사를 못 했으면 정보형 먼저.
+  const measured = (screened ? byRatio : infoFirst(byRatio, seeds)).slice(0, SOURCE_COUNT);
 
   const urls = await Promise.all(measured.map((c) => findSourceUrl(c.keyword).catch(() => undefined)));
   const items = measured
@@ -107,9 +177,10 @@ export async function evergreen(seeds: string[], userId: string) {
       event: "evergreen_enriched",
       seeds,
       related: related.length,
-      in_band: picked.length,
+      in_band: pool.length,
+      screened: screened ? picked.length : null,
       candidates: measured.map((c, i) => ({ keyword: c.keyword, volume: c.volume, competition: c.competition, source: !!urls[i] })),
     }),
   );
-  return { items, related: related.length };
+  return { items, related: related.length, model, usage };
 }

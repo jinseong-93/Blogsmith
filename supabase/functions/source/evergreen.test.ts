@@ -1,7 +1,7 @@
 // evergreen.ts self-check (순수 함수 pickCandidates·gradeOf + 검색수·도메인 파싱). 실행: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gradeOf, infoFirst, isInfoKeyword, pickCandidates, VOLUME_MAX, VOLUME_MIN } from "./evergreen.ts";
+import { gradeOf, infoFirst, isInfoKeyword, parseKept, pickCandidates, VOLUME_MAX, VOLUME_MIN } from "./evergreen.ts";
 import { adVolume } from "../_shared/naver.ts";
 import { AI_BANNED_HOSTS, BLOCKED_HOSTS, hostMatches } from "../_shared/hosts.ts";
 
@@ -63,6 +63,13 @@ test("isInfoKeyword — 시드를 뺀 나머지에 질문형 단어가 있을 �
 test("infoFirst — 정보형을 앞으로, 무리 안 순서는 그대로", () => {
   const list = ["타이어ABC", "윈터타이어교체시기", "한국타이어등급", "타이어규격보는법"].map((keyword) => ({ keyword }));
   assert.deepEqual(infoFirst(list, ["타이어"]).map((c) => c.keyword), ["윈터타이어교체시기", "타이어규격보는법", "타이어ABC", "한국타이어등급"]);
+});
+
+test("parseKept — 번호 배열을 0부터 세는 위치로, 범위 밖·중복·숫자 아님은 버림", () => {
+  assert.deepEqual(parseKept("남길 번호\n[1, 4, 4, 9, 0, \"2\", 3.5]", 5), [0, 3]);
+  assert.deepEqual(parseKept("[]", 5), []); // 남길 게 없다는 답은 그대로 존중
+  assert.equal(parseKept("없음", 5), null); // 배열을 못 읽으면 심사 실패
+  assert.equal(parseKept("[1,", 5), null);
 });
 
 test("gradeOf — 경쟁 구간 그대로 A/B/C", () => {

@@ -568,6 +568,8 @@
 세우고(거르지 않음), 출장·렌탈·렌트·중고는 쇼핑형으로 제외한다.
 
 - [x] `evergreen.ts` — `isInfoKeyword`·`infoFirst`, 경쟁도 측정 대상 선정과 최종 정렬에 적용, COMMERCIAL 확장 + 테스트 3개
+- [x] 후보 심사(Haiku 1회) — `FILTER_SYSTEM`·`parseKept`·`filterCandidates`, 실패 시 심사 없이 계속 + 테스트
 - [x] 소싱 스펙 v0.13.1, 키워드 이력 v20, DEVLOG, test·lint·build
 - [ ] PR 병합 → `npx supabase functions deploy source`(사용자)
-- [ ] 자동차·일상 칩에서 정보형이 앞에 오는지, 일상 축 결과가 나빠지지 않았는지 실화면 확인(사용자)
+- [ ] 주 출처가 키워드와 어긋나는 문제는 미해결 — 다음 작업 후보
+- [ ] 자동차·일상 칩에서 브랜드·차종·업체 카드가 빠지는지, 일상 축 결과가 나빠지지 않았는지 실화면 확인(사용자)
