@@ -206,5 +206,7 @@ test("v0.23 — 전문 용어 풀어 쓰기 + self-check 짝", () => {
 test("evergreen 플래그 — 정규식에 안 걸리는 키워드도 상시 검색형 규칙 블록이 붙는다", () => {
   assert.ok(!isEvergreenKeyword("윈터타이어교체시기"));
   assert.ok(!buildSystemPrompt("explain", "윈터타이어교체시기").includes("[상시 검색형"));
-  assert.ok(buildSystemPrompt("explain", "윈터타이어교체시기", true).includes("[상시 검색형 키워드 — 이 원고에 적용]"));
+  const on = buildSystemPrompt("explain", "윈터타이어교체시기", true);
+  assert.ok(on.includes("[상시 검색형 키워드 — 이 원고에 적용]"));
+  assert.ok(on.includes("홍보 내용은 쓰지 않는다")); // 업체 보도자료가 출처일 때(타이어뱅크 547개 매장)
 });

@@ -553,6 +553,7 @@
 
 - [x] `buildSystemPrompt`·`buildRelatedSystem`에 evergreen 인자 + 테스트 2개
 - [x] `generate`·`related` body `evergreen`, `App.tsx`가 선택 카드 기준으로 전달
+- [x] 상시 검색형 블록에 업체 보도자료 홍보 내용 금지 한 줄(코드·스펙 §6.1)
 - [x] related 공공기관 예시에 국세청·고용노동부·한국도로공사·한국교통안전공단
 - [x] 생성 스펙 v0.23.1, architecture.md, DEVLOG, test·lint·build
 - [ ] PR 병합 → `npx supabase functions deploy generate related`(사용자)
