@@ -249,13 +249,16 @@ const EVERGREEN_BLOCK = `[상시 검색형 키워드 — 이 원고에 적용] (
 - 출처의 이번 주·이번 달 통계, 발표 일정 같은 시의성 수치는 "요즘 상황" 성격의 섹션 하나에만, 문장 3개 이내로 모은다.
   "○월 ○째 주", "전주 대비" 같은 시점 표현은 그 섹션에서만 쓴다.
 - 출처에 질문의 답이 적으면 그 섹션도 짧게 쓴다. 출처에 없는 사실로 채우지 않는다([사실·정직성] 우선).
+- 출처가 특정 업체의 보도자료·홍보성 기사면 질문의 답이 되는 사실만 쓴다. 업체명은 그 사실의 출처로 본문에 한 번만 밝히고,
+  매장 수·판매 개시·행사·신제품 소개 같은 홍보 내용은 쓰지 않는다. 업체명을 태그에 넣지 않는다.
 - 카드: thumb.amount에 이번 주 통계 숫자를 쓰지 않는다(다음 주면 지난 숫자) — 구별·방법의 핵심 수치가 없으면 amount를 생략한다.
   data는 A vs B면 compare 카드를 우선 고르고, 시의성 통계로 data를 만들지 않는다.`;
 
-export function buildSystemPrompt(intent: IntentType, keyword = ""): string {
+// evergreen — 에버그린 추천으로 고른 키워드(교체시기·카드발급처럼 정규식에 안 걸리는 것 포함)는 화면이 직접 알려 준다.
+export function buildSystemPrompt(intent: IntentType, keyword = "", evergreen = false): string {
   const base = `${COMMON_SYSTEM}\n\n[본문 유형 블록]\n${INTENT_BLOCKS[intent].block}`;
-  const evergreen = isEvergreenKeyword(keyword) ? `\n\n${EVERGREEN_BLOCK}` : "";
-  return `${base}${evergreen}\n\n${buildCardGuide(intent)}`;
+  const block = evergreen || isEvergreenKeyword(keyword) ? `\n\n${EVERGREEN_BLOCK}` : "";
+  return `${base}${block}\n\n${buildCardGuide(intent)}`;
 }
 
 export function buildUserPrompt(input: {

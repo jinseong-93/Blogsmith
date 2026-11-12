@@ -15,3 +15,8 @@ test("시의성 키워드 → 기존 뉴스 프롬프트 그대로", () => {
   assert.ok(sys.startsWith("너는 뉴스 리서처다."));
   assert.ok(sys.includes("가급적 최근(2주 이내) 기사를 우선한다."));
 });
+
+test("evergreen 플래그 — 정규식에 안 걸리는 키워드도 공공기관 우선 프롬프트", () => {
+  assert.ok(buildRelatedSystem("하이패스카드발급").startsWith("너는 뉴스 리서처다."));
+  assert.ok(buildRelatedSystem("하이패스카드발급", true).includes("정부·공공기관의 안내·정보 페이지를 먼저"));
+});
