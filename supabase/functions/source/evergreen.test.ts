@@ -1,7 +1,7 @@
 // evergreen.ts self-check (순수 함수 pickCandidates·gradeOf + 검색수·도메인 파싱). 실행: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gradeOf, pickCandidates, VOLUME_MAX, VOLUME_MIN } from "./evergreen.ts";
+import { gradeOf, infoFirst, isInfoKeyword, pickCandidates, VOLUME_MAX, VOLUME_MIN } from "./evergreen.ts";
 import { adVolume } from "../_shared/naver.ts";
 import { AI_BANNED_HOSTS, BLOCKED_HOSTS, hostMatches } from "../_shared/hosts.ts";
 
@@ -38,6 +38,31 @@ test("pickCandidates — 이미 쓴 키워드는 공백 무시하고 서로 포�
 test("pickCandidates — 빈 발행 키워드·빈 시드가 결과를 망치지 않는다", () => {
   assert.equal(pickCandidates([kw("가습기청소", 2000)], ["", " "], ["가습기", ""]).length, 1);
   assert.equal(pickCandidates([kw("가습기청소", 2000)], [], [""]).length, 0);
+});
+
+test("pickCandidates — 업체·상품을 찾는 검색(출장·렌탈·중고)은 제외", () => {
+  const out = pickCandidates(
+    [kw("대전출장배터리교체", 1430), kw("한국타이어렌탈", 3570), kw("중고타이어", 2000), kw("타이어규격보는법", 2370)],
+    [],
+    ["배터리교체", "타이어"],
+  );
+  assert.deepEqual(out.map((o) => o.keyword), ["타이어규격보는법"]);
+});
+
+test("isInfoKeyword — 시드를 뺀 나머지에 질문형 단어가 있을 때만", () => {
+  for (const [k, seed] of [["윈터타이어교체시기", "타이어"], ["타이어규격보는법", "타이어"], ["자동차냉각수보충", "냉각수"], ["하이패스카드발급", "하이패스"], ["가습기청소", "가습기"]]) {
+    assert.ok(isInfoKeyword(k, [seed]), k);
+  }
+  for (const [k, seed] of [["한국타이어등급", "타이어"], ["킥스엔진오일", "엔진오일"], ["K5브레이크패드", "브레이크패드"], ["김장재료", "김장"]]) {
+    assert.ok(!isInfoKeyword(k, [seed]), k);
+  }
+  // 시드 자체에 든 단어는 세지 않는다(시드 "배터리교체주기"의 "주기")
+  assert.ok(!isInfoKeyword("레이배터리교체주기", ["배터리교체주기"]));
+});
+
+test("infoFirst — 정보형을 앞으로, 무리 안 순서는 그대로", () => {
+  const list = ["타이어ABC", "윈터타이어교체시기", "한국타이어등급", "타이어규격보는법"].map((keyword) => ({ keyword }));
+  assert.deepEqual(infoFirst(list, ["타이어"]).map((c) => c.keyword), ["윈터타이어교체시기", "타이어규격보는법", "타이어ABC", "한국타이어등급"]);
 });
 
 test("gradeOf — 경쟁 구간 그대로 A/B/C", () => {

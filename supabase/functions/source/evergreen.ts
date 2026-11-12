@@ -23,7 +23,22 @@ const norm = (s: string) => s.replace(/\s+/g, "").toLowerCase();
 // 무게·수량 단위나 구매 의도 단어가 붙으면 정보형 글과 검색 의도가 다르다.
 // ponytail: 단어 목록 휴리스틱 — 새는 쇼핑어가 보이면 여기에 추가.
 // 가격 — 경동보일러가격처럼 상품 비교 의도(2026-10-27 실화면). 가격비교도 여기 걸린다.
-const COMMERCIAL = /\d+(kg|g|ml|l|포기|개입|개|박스|봉|팩)|추천|세트|대용량|키트|가격|최저가|구매|판매|쇼핑|할인|브랜드|순위/;
+// 출장·렌탈·렌트·중고 — 업체·상품을 찾는 검색(대전출장배터리교체·한국타이어렌탈, 2026-11-12 실화면).
+const COMMERCIAL = /\d+(kg|g|ml|l|포기|개입|개|박스|봉|팩)|추천|세트|대용량|키트|가격|최저가|구매|판매|쇼핑|할인|브랜드|순위|출장|렌탈|렌트|중고/;
+
+// 정보형 — 시드를 뺀 나머지에 질문형 단어가 붙은 키워드(윈터타이어교체시기·타이어규격보는법·가습기청소).
+// 걸러 내지는 않고 먼저 볼 뿐이다: 김장재료처럼 정보어 없는 정보형도 많다(context-notes 2026-10-26). 브랜드·차종·업체명은
+// 목록으로 못 거르니, 경쟁이 적다는 이유로 그런 키워드가 앞에 서는 걸 순서로 막는다(자동차 시드 실화면, 2026-11-12).
+// ponytail: 단어 목록 휴리스틱 — 빠지는 정보어가 보이면 여기에 추가.
+const INFO = /방법|법$|시기|주기|기간|차이|뜻|의미|기준|종류|원인|증상|이유|보충|보관|세척|청소|조회|신청|발급|계산|조건|서류|환급|수명|확인/;
+export function isInfoKeyword(keyword: string, seeds: string[]): boolean {
+  const rest = seeds.map(norm).filter(Boolean).reduce((k, t) => k.split(t).join(""), norm(keyword));
+  return INFO.test(rest);
+}
+// 정보형을 앞으로(안정 정렬 — 같은 무리 안의 기존 순서는 그대로).
+export function infoFirst<T extends { keyword: string }>(list: T[], seeds: string[]): T[] {
+  return [...list.filter((c) => isInfoKeyword(c.keyword, seeds)), ...list.filter((c) => !isInfoKeyword(c.keyword, seeds))];
+}
 
 // 시드를 포함 + 쇼핑형 아님 + 검색수 구간 안 + 이미 쓴 키워드와 겹치지 않는 것만, 검색수 큰 순.
 // 시드 미포함은 주제 이탈(안동마가루·먹태깡). 겹침 = 공백 제거 후 서로 포함 — 같은 키워드로 두 번 쓰면 내 글끼리 순위를 나눠 먹는다.
@@ -63,14 +78,14 @@ export async function publishedKeywords(userId: string): Promise<string[]> {
 
 export async function evergreen(seeds: string[], userId: string) {
   const [related, published] = await Promise.all([fetchRelatedKeywords(seeds), publishedKeywords(userId)]);
-  const picked = pickCandidates(related, published, seeds).slice(0, MEASURE_COUNT);
+  const picked = infoFirst(pickCandidates(related, published, seeds), seeds).slice(0, MEASURE_COUNT);
 
   const totals = await Promise.all(picked.map((c) => searchBlogTotal(c.keyword).catch(() => undefined)));
-  const measured = picked
+  const byRatio = picked
     .map((c, i) => ({ ...c, competition: totals[i] }))
     .filter((c): c is RelatedKeyword & { competition: number } => c.competition != null)
-    .sort((a, b) => b.volume / (b.competition + 1) - a.volume / (a.competition + 1))
-    .slice(0, SOURCE_COUNT);
+    .sort((a, b) => b.volume / (b.competition + 1) - a.volume / (a.competition + 1));
+  const measured = infoFirst(byRatio, seeds).slice(0, SOURCE_COUNT);
 
   const urls = await Promise.all(measured.map((c) => findSourceUrl(c.keyword).catch(() => undefined)));
   const items = measured
