@@ -25,8 +25,8 @@ web_search로 검색해, 그 질문에 직접 답하는 한국어 페이지 URL�
 
 [규칙]
 - web_search는 1회만 사용한다. 검색 후 바로 결론을 낸다. 검색어에 담당 기관명을 붙여도 된다(예: "질병관리청", "식약처").
-- 정부·공공기관의 안내·정보 페이지를 먼저 찾는다(질병관리청·국가건강정보포털·식품의약품안전처·한국소비자원 등, 주소가
-  go.kr·or.kr인 곳). 그다음이 그 질문을 해설한 언론사 기사.
+- 정부·공공기관의 안내·정보 페이지를 먼저 찾는다(질병관리청·국가건강정보포털·식품의약품안전처·한국소비자원·국세청·
+  고용노동부·한국도로공사·한국교통안전공단 등, 주소가 go.kr·or.kr인 곳). 그다음이 그 질문을 해설한 언론사 기사.
 ${EXCLUDE}
 - 날짜보다 내용이 질문에 답하는지가 기준이다(최근 기사 우선 규칙은 적용하지 않는다). 유행 현황·주간 통계 기사는 피한다.
 - 검색 결과에 실제로 나온 URL만. 지어내지 마라.
@@ -34,6 +34,7 @@ ${EXCLUDE}
 
 ${OUTPUT}`;
 
-export function buildRelatedSystem(keyword: string): string {
-  return isEvergreenKeyword(keyword) ? EVERGREEN : NEWS;
+// evergreen — 에버그린 추천으로 고른 키워드는 정규식에 안 걸려도 상시 검색형으로 본다(화면이 알려 줌).
+export function buildRelatedSystem(keyword: string, evergreen = false): string {
+  return evergreen || isEvergreenKeyword(keyword) ? EVERGREEN : NEWS;
 }

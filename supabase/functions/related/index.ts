@@ -45,13 +45,16 @@ Deno.serve(async (req) => {
   if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not set" }, 500);
 
   let keyword = "";
+  let evergreen = false;
   try {
-    keyword = String((await req.json()).keyword ?? "").trim();
+    const body = await req.json();
+    keyword = String(body.keyword ?? "").trim();
+    evergreen = body.evergreen === true;
   } catch {
     return json({ error: "invalid json" }, 400);
   }
   if (!keyword) return json({ error: "keyword is required" }, 400);
-  const system = buildRelatedSystem(keyword);
+  const system = buildRelatedSystem(keyword, evergreen);
 
   const client = new Anthropic({ apiKey });
   // Haiku 4.5는 web_search_20260209(dynamic filtering) 미지원 → 기본 변형 사용. 검색 1회로 비용 최소화.

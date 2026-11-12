@@ -378,13 +378,17 @@ function Writer({
     setViewStep(1)
   }
 
+  // 에버그린 추천 카드(월 검색수가 붙음)에서 고른 키워드 그대로면 상시 검색형 — generate·related가 키워드 정규식에 안 걸려도
+  // 상시 검색형 규칙을 쓰게 알려 준다(교체시기·카드발급 등). 키워드를 손으로 바꾸면 해제.
+  const evergreen = pickedItem?.volume != null && pickedItem.keyword === keyword
+
   async function findRefs() {
     setRelErr('')
     setFinding(true)
     try {
       const r = await callFn<{ refs: string[]; model: string; usage: Usage }>(
         'related',
-        { keyword },
+        { keyword, evergreen },
       )
       setSpent((s) => s + usd(r.usage, r.model))
       if (r.refs.length === 0) {
@@ -479,6 +483,7 @@ function Writer({
         title,
         intent_type: intent,
         source_text: combined,
+        evergreen,
       })
       setStage('gen', { status: 'done', ms: performance.now() - t })
       setResult(gen)

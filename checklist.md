@@ -545,3 +545,15 @@
 - [x] 자동차 칩 실화면 확인(2026-11-12) — 칩 7개 정상, 카드는 거의 전부 C(엔진오일: 브랜드·점도 규격 위주, B 1장)
 - [ ] 돈·제도 칩 실화면 확인(사용자)
 - [ ] 실험 글마다 경쟁 글 수 기록 → 4주 뒤 에버그린 등급 기준 재조정
+
+## 에버그린 추천 키워드는 전부 상시 검색형으로 (2026-11-12, 생성 스펙 v0.23.1)
+
+계획: 상시 검색형 판정이 키워드 정규식(구별·보관·증상…)뿐이라 자동차·돈 축 키워드(교체시기·카드발급·연말정산)는 뉴스 글처럼
+써진다. 에버그린 추천 카드에서 고른 키워드면 화면이 `evergreen: true`를 보내 generate·related가 상시 검색형 규칙을 쓰게 한다.
+
+- [x] `buildSystemPrompt`·`buildRelatedSystem`에 evergreen 인자 + 테스트 2개
+- [x] `generate`·`related` body `evergreen`, `App.tsx`가 선택 카드 기준으로 전달
+- [x] related 공공기관 예시에 국세청·고용노동부·한국도로공사·한국교통안전공단
+- [x] 생성 스펙 v0.23.1, architecture.md, DEVLOG, test·lint·build
+- [ ] PR 병합 → `npx supabase functions deploy generate related`(사용자)
+- [ ] 윈터타이어교체시기 다시 생성해 시점 표현이 줄었는지 확인(사용자)

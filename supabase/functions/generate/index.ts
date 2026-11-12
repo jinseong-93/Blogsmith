@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     const msg = await client.messages.create({
       model: MODEL,
       max_tokens: MAX_TOKENS,
-      system: buildSystemPrompt(intent, keyword),
+      system: buildSystemPrompt(intent, keyword, body.evergreen === true),
       messages: [
         {
           role: "user",

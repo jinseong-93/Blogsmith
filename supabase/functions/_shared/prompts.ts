@@ -252,10 +252,11 @@ const EVERGREEN_BLOCK = `[상시 검색형 키워드 — 이 원고에 적용] (
 - 카드: thumb.amount에 이번 주 통계 숫자를 쓰지 않는다(다음 주면 지난 숫자) — 구별·방법의 핵심 수치가 없으면 amount를 생략한다.
   data는 A vs B면 compare 카드를 우선 고르고, 시의성 통계로 data를 만들지 않는다.`;
 
-export function buildSystemPrompt(intent: IntentType, keyword = ""): string {
+// evergreen — 에버그린 추천으로 고른 키워드(교체시기·카드발급처럼 정규식에 안 걸리는 것 포함)는 화면이 직접 알려 준다.
+export function buildSystemPrompt(intent: IntentType, keyword = "", evergreen = false): string {
   const base = `${COMMON_SYSTEM}\n\n[본문 유형 블록]\n${INTENT_BLOCKS[intent].block}`;
-  const evergreen = isEvergreenKeyword(keyword) ? `\n\n${EVERGREEN_BLOCK}` : "";
-  return `${base}${evergreen}\n\n${buildCardGuide(intent)}`;
+  const block = evergreen || isEvergreenKeyword(keyword) ? `\n\n${EVERGREEN_BLOCK}` : "";
+  return `${base}${block}\n\n${buildCardGuide(intent)}`;
 }
 
 export function buildUserPrompt(input: {
