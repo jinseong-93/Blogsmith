@@ -405,8 +405,9 @@ Deno.serve(async (req) => {
   // 에버그린 추천 — 뉴스 대신 시드 단어에서 출발(evergreen.ts). 쉼표로 최대 5개.
   if (seed) {
     try {
-      const { items, related } = await evergreen(seed.split(","), auth.userId);
-      return json({ items, related, model: "naver-searchad", usage: { input_tokens: 0, output_tokens: 0 } });
+      // 후보 심사(Haiku 1회)는 키가 있을 때만 — 없으면 심사 없이 순서 휴리스틱으로.
+      const r = await evergreen(seed.split(","), auth.userId, apiKey ? new Anthropic({ apiKey }) : undefined);
+      return json(r);
     } catch (e) {
       return json({ error: String(e) }, 502);
     }
