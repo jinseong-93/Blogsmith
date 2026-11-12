@@ -1,7 +1,7 @@
 // seeds.ts self-check (순수 함수 parseSeeds·rankSeeds). 실행: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseSeeds, rankSeeds } from "./seeds.ts";
+import { parseSeeds, rankSeeds, seedSystem, toSeedAxis } from "./seeds.ts";
 
 test("parseSeeds — 앞뒤 말이 붙어도 배열만 읽는다", () => {
   assert.deepEqual(parseSeeds('추천입니다\n["김장","가습기"]\n끝'), ["김장", "가습기"]);
@@ -27,4 +27,20 @@ test("rankSeeds — 구간 내 후보 5개 미만 시드는 빼고 많은 순", 
   assert.deepEqual(rankSeeds(["난방비", "보일러", "가습기"], related, []), ["가습기", "보일러"]);
   // 이미 쓴 키워드로 후보가 줄면 탈락
   assert.deepEqual(rankSeeds(["보일러"], related, ["보일러방법0"]), []);
+});
+
+test("seedSystem — 일상 축만 제도·금융 시드를 막고, 실험 축은 자기 분야 규칙을 쓴다", () => {
+  assert.match(seedSystem("daily"), /제도·세금·부동산·금융 시드는 내지 않는다/);
+  assert.doesNotMatch(seedSystem("money"), /제도·세금·부동산·금융 시드는/);
+  assert.doesNotMatch(seedSystem("car"), /제도·세금·부동산·금융 시드는/);
+  assert.match(seedSystem("money"), /연말정산/);
+  assert.match(seedSystem("car"), /타이어/);
+  for (const axis of ["daily", "money", "car"] as const) assert.match(seedSystem(axis), /JSON 문자열 배열만/);
+});
+
+test("toSeedAxis — 모르는 값은 일상", () => {
+  assert.equal(toSeedAxis("money"), "money");
+  assert.equal(toSeedAxis("car"), "car");
+  assert.equal(toSeedAxis("부동산"), "daily");
+  assert.equal(toSeedAxis(undefined), "daily");
 });

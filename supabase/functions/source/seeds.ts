@@ -1,4 +1,4 @@
-// 시드 추천 — 오늘 날짜(제철)와 최근 발행 키워드(형제 주제)로 Haiku 1회에 시드 후보 12개를 받고,
+// 시드 추천 — 오늘 날짜(제철)와 최근 발행 키워드(형제 주제)로 Haiku 1회에 시드 후보 12개를 받고(축별 프롬프트),
 // 검색광고 실측으로 에버그린 후보가 충분한 시드만 최대 8개 남긴다. context-notes.md 2026-10-27.
 import type Anthropic from "@anthropic-ai/sdk"; // 타입만 — node --test에서 SDK 없이 parseSeeds를 테스트하려고
 import { logUsage } from "../_shared/usage.ts";
@@ -14,10 +14,13 @@ const MIN_CANDIDATES = 5; // 에버그린 카드 5장을 채울 만한 구간 �
 const HINT_BATCH = 5; // 키워드도구 hintKeywords 최대 개수
 const RECENT_COUNT = 30; // 형제 주제 참고용 최근 발행 키워드 수
 
-const SYSTEM = `너는 한국어 생활 정보 블로그의 기획자다. 에버그린 글감을 넓혀 나갈 "시드 단어" ${ASK_COUNT}개를 고른다.
-시드는 네이버 검색광고 키워드도구에 넣어 연관 키워드를 넓히는 출발점이다.
+// 축 — 일상(기본, v0.12 실측으로 검증된 분야) + 4주 실험 축 둘(docs/growth-strategy.md §4).
+// 실험 축은 사용자가 골랐을 때만 쓴다. 기본 동작은 그대로.
+export type SeedAxis = "daily" | "money" | "car";
+export const toSeedAxis = (x: unknown): SeedAxis => (x === "money" || x === "car" ? x : "daily");
 
-[좋은 시드]
+const AXIS_RULES: Record<SeedAxis, string> = {
+  daily: `[좋은 시드]
 - 넓은 생활 주제 명사 하나. 2~5글자, 띄어쓰기 없음. 예: 김장, 가습기, 난방비, 패딩, 전기장판
 - 그 단어 뒤에 "보관법·청소·세척·만드는법·종류·효능·고르는법" 같은 정보형 연관어가 많이 붙는 것
 - 나쁜 예: 케첩·우편물처럼 너무 좁아 연관어가 거의 없는 단어, 브랜드·상품명, 뉴스 사건, 두 단어 이상 조합
@@ -26,7 +29,36 @@ const SYSTEM = `너는 한국어 생활 정보 블로그의 기획자다. 에버
 - 절반은 제철: 오늘 날짜 기준 앞으로 2~6주 안에 사람들이 찾기 시작할 생활 주제(계절·명절·날씨 등)
 - 절반은 형제 주제: 아래 최근 발행 키워드와 같은 분야의 옆 주제. 이미 쓴 주제 자체는 다시 내지 않는다
 - 서로 다른 주제로
-- 식품·건강·생활용품 분야 위주로(발행 실측상 이쪽이 꾸준히 검색된다). 제도·세금·부동산·금융 시드는 내지 않는다
+- 식품·건강·생활용품 분야 위주로(발행 실측상 이쪽이 꾸준히 검색된다). 제도·세금·부동산·금융 시드는 내지 않는다`,
+  money: `[분야] 직장인·가계가 직접 처리하는 돈과 행정 절차(세금 정산·급여·수당·사회보험·민원 서류).
+
+[좋은 시드]
+- 제도·절차 이름 명사 하나. 2~6글자, 띄어쓰기 없음. 예: 연말정산, 실업급여, 퇴직금, 주휴수당, 전입신고
+- 그 단어 뒤에 "신청·조회·계산·기간·조건·서류·환급" 같은 정보형 연관어가 많이 붙는 것
+- 나쁜 예: 세금·복지처럼 너무 넓은 말, 대출·보험 상품·카드·주식·코인 같은 금융 상품, 정책 발표·뉴스 사건,
+  특정 연도 한 번뿐인 지원금, 두 단어 이상 조합
+
+[구성]
+- 절반은 제철: 오늘 날짜 기준 앞으로 2~6주 안에 신청·정산·납부 시기가 오는 제도
+- 절반은 상시: 퇴사·이직·이사·출산·육아처럼 누구나 겪는 일에 붙는 절차
+- 서로 다른 주제로. 아래 최근 발행 키워드에 이미 있는 주제는 다시 내지 않는다`,
+  car: `[분야] 자동차를 가진 사람이 직접 챙기는 유지·관리와 운전 규칙.
+
+[좋은 시드]
+- 부품·소모품·절차·규칙 명사 하나. 2~6글자, 띄어쓰기 없음. 예: 타이어, 부동액, 엔진오일, 과태료, 하이패스
+- 그 단어 뒤에 "교체주기·비용·점검·기간·조회·방법·기준" 같은 정보형 연관어가 많이 붙는 것
+- 나쁜 예: 자동차처럼 너무 넓은 말, 차종·브랜드·모델명, 중고차·리스·렌트·신차 구매, 뉴스 사건, 두 단어 이상 조합
+
+[구성]
+- 절반은 제철: 오늘 날짜 기준 앞으로 2~6주 안에 찾기 시작할 주제(계절·날씨·연말연초 납부 등)
+- 절반은 상시: 운전자라면 누구나 주기적으로 겪는 점검·교체·신고·납부
+- 서로 다른 주제로. 아래 최근 발행 키워드에 이미 있는 주제는 다시 내지 않는다`,
+};
+
+export const seedSystem = (axis: SeedAxis) => `너는 한국어 생활 정보 블로그의 기획자다. 에버그린 글감을 넓혀 나갈 "시드 단어" ${ASK_COUNT}개를 고른다.
+시드는 네이버 검색광고 키워드도구에 넣어 연관 키워드를 넓히는 출발점이다.
+
+${AXIS_RULES[axis]}
 
 [출력] 다른 말 없이 JSON 문자열 배열만. 예: ["김장","가습기"]`;
 
@@ -59,12 +91,12 @@ export function rankSeeds(seeds: string[], related: RelatedKeyword[], published:
     .slice(0, SEED_COUNT);
 }
 
-export async function suggestSeeds(client: Anthropic, published: string[]) {
+export async function suggestSeeds(client: Anthropic, published: string[], axis: SeedAxis = "daily") {
   const recent = published.slice(0, RECENT_COUNT);
   const msg = await client.messages.create({
     model: MODEL,
     max_tokens: MAX_TOKENS,
-    system: SYSTEM,
+    system: seedSystem(axis),
     messages: [
       {
         role: "user",
@@ -85,6 +117,6 @@ export async function suggestSeeds(client: Anthropic, published: string[]) {
     related.push(...(await fetchRelatedKeywords(asked.slice(i, i + HINT_BATCH)).catch(() => [])));
   }
   const seeds = rankSeeds(asked, related, published);
-  console.log(JSON.stringify({ event: "seeds_ranked", asked, kept: seeds, related: related.length }));
+  console.log(JSON.stringify({ event: "seeds_ranked", axis, asked, kept: seeds, related: related.length }));
   return { seeds, model: msg.model, usage: msg.usage };
 }

@@ -23,7 +23,7 @@ import {
 } from "../_shared/naver.ts";
 import { evergreen, publishedArticles, publishedKeywords } from "./evergreen.ts";
 import { dedupByRecency, recentKeywords, type SeenBefore } from "./dedup.ts";
-import { suggestSeeds } from "./seeds.ts";
+import { type SeedAxis, suggestSeeds, toSeedAxis } from "./seeds.ts";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 2200;
@@ -390,11 +390,13 @@ Deno.serve(async (req) => {
   let topic = "";
   let seed = "";
   let wantSeeds = false;
+  let seedAxis: SeedAxis = "daily";
   try {
     const body = await req.json();
     topic = String(body.topic ?? "").trim();
     seed = String(body.seed ?? "").trim();
     wantSeeds = body.suggest_seeds === true;
+    seedAxis = toSeedAxis(body.seed_axis);
   } catch {
     // body 없어도 됨
   }
@@ -413,7 +415,7 @@ Deno.serve(async (req) => {
 
   if (wantSeeds) {
     try {
-      const r = await suggestSeeds(new Anthropic({ apiKey }), await publishedKeywords(auth.userId));
+      const r = await suggestSeeds(new Anthropic({ apiKey }), await publishedKeywords(auth.userId), seedAxis);
       return json(r);
     } catch (e) {
       return json({ error: String(e) }, 502);
