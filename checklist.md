@@ -557,4 +557,7 @@
 - [x] related 공공기관 예시에 국세청·고용노동부·한국도로공사·한국교통안전공단
 - [x] 생성 스펙 v0.23.1, architecture.md, DEVLOG, test·lint·build
 - [ ] PR 병합 → `npx supabase functions deploy generate related`(사용자)
-- [ ] 윈터타이어교체시기 다시 생성해 시점 표현이 줄었는지 확인(사용자)
+- [x] 실화면 확인(2026-11-12, 타이어규격보는법) — 홍보·시점 표현 없음. 단 주 출처가 공기압 기사라 글이 키워드와 어긋남, 참고 기사 0건
+- [x] related 상시 검색형 프롬프트 — 붙여 쓴 키워드 띄어 검색, 공공기관 다음에 제조사·협회 공식 안내
+- [ ] `npx supabase functions deploy related` 후 타이어규격보는법 참고 기사가 잡히는지 확인(사용자)
+- [ ] 그래도 주 출처가 어긋나면 에버그린 카드의 주 출처를 안내 페이지 검색 결과로 바꾸기

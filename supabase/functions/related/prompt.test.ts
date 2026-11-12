@@ -18,5 +18,8 @@ test("시의성 키워드 → 기존 뉴스 프롬프트 그대로", () => {
 
 test("evergreen 플래그 — 정규식에 안 걸리는 키워드도 공공기관 우선 프롬프트", () => {
   assert.ok(buildRelatedSystem("하이패스카드발급").startsWith("너는 뉴스 리서처다."));
-  assert.ok(buildRelatedSystem("하이패스카드발급", true).includes("정부·공공기관의 안내·정보 페이지를 먼저"));
+  const sys = buildRelatedSystem("하이패스카드발급", true);
+  assert.ok(sys.includes("정부·공공기관의 안내·정보 페이지를 먼저"));
+  assert.ok(sys.includes("제조사·협회의 공식 안내")); // 공공기관이 안 다루는 주제(타이어 규격 등)
+  assert.ok(sys.includes("띄어 써서 검색")); // 에버그린 키워드는 붙여 쓴 형태로 온다
 });
