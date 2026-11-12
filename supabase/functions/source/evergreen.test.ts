@@ -72,10 +72,12 @@ test("parseKept — 번호 배열을 0부터 세는 위치로, 범위 밖·중�
   assert.equal(parseKept("[1,", 5), null);
 });
 
-test("gradeOf — 경쟁 구간 그대로 A/B/C", () => {
-  assert.equal(gradeOf(100), "A");
-  assert.equal(gradeOf(3000), "B");
-  assert.equal(gradeOf(90000), "C");
+test("gradeOf — 에버그린 전용 구간: 3만 이하 A, 10만 이하 B, 초과 C", () => {
+  assert.equal(gradeOf(20017), "A"); // 윈터타이어교체시기
+  assert.equal(gradeOf(30000), "A");
+  assert.equal(gradeOf(39574), "B"); // 타이어규격보는법
+  assert.equal(gradeOf(100000), "B");
+  assert.equal(gradeOf(172358), "C"); // 자동차배터리교체시기
 });
 
 test("adVolume — '< 10'은 0, 숫자는 그대로", () => {

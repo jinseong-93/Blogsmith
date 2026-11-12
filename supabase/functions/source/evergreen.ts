@@ -5,7 +5,6 @@ import type Anthropic from "@anthropic-ai/sdk"; // 타입만 — node --test에�
 import { logUsage } from "../_shared/usage.ts";
 import { DEFAULT_INTENT } from "../_shared/prompts.ts";
 import {
-  competitionLevel,
   fetchRelatedKeywords,
   findSourceUrl,
   type RelatedKeyword,
@@ -108,11 +107,17 @@ async function filterCandidates(client: Anthropic, pool: RelatedKeyword[], seeds
   return { kept: kept.map((i) => pool[i]), model: msg.model, usage: msg.usage };
 }
 
-// 검색수는 이미 구간으로 걸렀으니 남은 변수는 경쟁 — 기존 경쟁 구간을 그대로 등급으로.
+// 에버그린 등급 — 뉴스용 경쟁 구간(500·5,000, naver.ts)은 짧은 키워드에서 거의 전부 C라 구분을 못 했다(2026-11-12 실화면
+// 카드 약 40장 중 B 1장). 검색수는 이미 구간으로 걸렀으니 남은 변수는 경쟁 — 에버그린만의 구간으로 "쓸지 말지"를 등급에 담는다.
+// ponytail: 출발값. 사람이 쓸 만하다고 고른 정보형 카드가 2만~4만 건(윈터타이어교체시기 2.0만·선불하이패스카드 2.3만·
+// 타이어규격보는법 4.0만), 건너뛴 게 10만 건 이상이었다. 이 블로그가 실제로 어느 건수까지 노출되는지는 발행 조회수로 다시 잡는다.
+const EVERGREEN_LOW = 30000; // 이하 A
+const EVERGREEN_HIGH = 100000; // 초과 C
 export function gradeOf(total: number): "A" | "B" | "C" {
-  const level = competitionLevel(total);
-  return level === "낮음" ? "A" : level === "보통" ? "B" : "C";
+  return total <= EVERGREEN_LOW ? "A" : total <= EVERGREEN_HIGH ? "B" : "C";
 }
+const GRADE_LABEL = { A: "해볼 만함", B: "경쟁 많음", C: "경쟁 너무 많음" } as const;
+const GRADE_RANK = { A: 0, B: 1, C: 2 } as const;
 
 // 사용자가 발행한 원고 키워드(최신순) — RLS를 우회하므로 user_id로 직접 거른다(access.ts와 같은 service role 패턴).
 // 발행 원고 키워드·작성 시각(최신순). 뉴스 추천은 시각으로 최근 7일만 거르고(dedup.ts), 에버그린·시드는 키워드만 쓴다.
@@ -153,7 +158,12 @@ export async function evergreen(seeds: string[], userId: string, client?: Anthro
   const byRatio = picked
     .map((c, i) => ({ ...c, competition: totals[i] }))
     .filter((c): c is RelatedKeyword & { competition: number } => c.competition != null)
-    .sort((a, b) => b.volume / (b.competition + 1) - a.volume / (a.competition + 1));
+    // 등급 먼저(A → C), 같은 등급 안에서는 검색수 ÷ 경쟁. 화면은 위에서부터 고르면 된다.
+    .sort(
+      (a, b) =>
+        GRADE_RANK[gradeOf(a.competition)] - GRADE_RANK[gradeOf(b.competition)] ||
+        b.volume / (b.competition + 1) - a.volume / (a.competition + 1),
+    );
   // 심사를 통과한 후보끼리는 검색수 ÷ 경쟁 순 그대로. 심사를 못 했으면 정보형 먼저.
   const measured = (screened ? byRatio : infoFirst(byRatio, seeds)).slice(0, SOURCE_COUNT);
 
@@ -163,7 +173,7 @@ export async function evergreen(seeds: string[], userId: string, client?: Anthro
       keyword: c.keyword,
       grade: gradeOf(c.competition),
       url: urls[i] ?? "",
-      why: `월 검색 ${c.volume.toLocaleString()}회 · 경쟁 글 ${c.competition.toLocaleString()}건(${competitionLevel(c.competition)})`,
+      why: `월 검색 ${c.volume.toLocaleString()}회 · 경쟁 글 ${c.competition.toLocaleString()}건(${GRADE_LABEL[gradeOf(c.competition)]})`,
       intent_type: DEFAULT_INTENT,
       competition: c.competition,
       volume: c.volume,
