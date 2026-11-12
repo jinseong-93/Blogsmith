@@ -858,6 +858,13 @@ function Writer({
                       이 시드로는 쓸 만한 키워드가 {srcRes.items.length === 0 ? '없어요' : '적어요'}. 시드 추천 칩 중 다른 걸 눌러 보세요.
                     </p>
                   )}
+                  {srcMode === 'seed' && srcRes.items.length > 0 && (
+                    <p className="stage-hint">
+                      {srcRes.items.every((it) => it.grade === 'C')
+                        ? '이 시드는 경쟁 글이 너무 많아요(전부 C). 쓰지 말고 다른 칩을 눌러 보세요.'
+                        : 'A가 쓸 키워드예요(경쟁 글 3만 건 이하). 없으면 B, C는 건너뛰세요. 위에서부터 고르면 돼요.'}
+                    </p>
+                  )}
                   {srcMode === 'news' && srcRes.items.length === 0 && (
                     <p className="stage-hint">오늘 뉴스에서는 검색 수요가 있는 키워드를 못 찾았어요. 잠시 뒤 다시 추천받아 보세요.</p>
                   )}
