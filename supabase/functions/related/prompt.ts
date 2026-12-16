@@ -2,7 +2,9 @@
 import { isEvergreenKeyword } from "../_shared/prompts.ts";
 
 const EXCLUDE = `  개인 블로그·카페·지식인·위키·SNS·유튜브·요약 사이트는 제외한다
-  (tistory.com / blog.naver.com / cafe.naver.com / in.naver.com / brunch.co.kr / namu.wiki / velog / medium 등).`;
+  (tistory.com / blog.naver.com / cafe.naver.com / in.naver.com / brunch.co.kr / namu.wiki / velog / medium 등).
+- 제품 추천·비교·리뷰·순위 사이트와 쿠팡 등 구매 링크가 붙은 글은 제외한다. 자체 도메인이어도 마찬가지다
+  ("○○ 추천", "○○ 비교 TOP", "내돈내산" 형식). 특정 제품·할인 행사를 소개하는 홍보성 기사도 제외한다.`;
 
 const OUTPUT = `[출력] 다른 말 없이 JSON 문자열 배열만. 예: ["https://...","https://..."]`;
 

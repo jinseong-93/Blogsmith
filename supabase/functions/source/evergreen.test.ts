@@ -1,7 +1,7 @@
 // evergreen.ts self-check (순수 함수 pickCandidates·gradeOf + 검색수·도메인 파싱). 실행: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gradeOf, infoFirst, isInfoKeyword, parseKept, pickCandidates, VOLUME_MAX, VOLUME_MIN } from "./evergreen.ts";
+import { FILTER_SYSTEM, gradeOf, infoFirst, isInfoKeyword, parseKept, pickCandidates, VOLUME_MAX, VOLUME_MIN } from "./evergreen.ts";
 import { adVolume } from "../_shared/naver.ts";
 import { AI_BANNED_HOSTS, BLOCKED_HOSTS, hostMatches } from "../_shared/hosts.ts";
 
@@ -90,4 +90,9 @@ test("hostMatches — 하위 도메인 포함, 잘못된 URL은 차단", () => {
   assert.equal(hostMatches("https://www.hani.co.kr/arti/1", AI_BANNED_HOSTS), true);
   assert.equal(hostMatches("https://www.donga.com/news/1", [...AI_BANNED_HOSTS, ...BLOCKED_HOSTS]), false);
   assert.equal(hostMatches("not a url", BLOCKED_HOSTS), true);
+});
+
+test("FILTER_SYSTEM — 제품 이름만 있는 키워드는 빼고, 제품 + 질문은 남기라고 지시한다", () => {
+  assert.ok(FILTER_SYSTEM.includes("제품 이름만 있고 무엇을 묻는지가 없는 것"));
+  assert.ok(FILTER_SYSTEM.includes("USB손난로충전방법")); // 남기는 예
 });
