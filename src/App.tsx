@@ -9,6 +9,7 @@ import {
   findLongSentences,
   findMediaInBody,
   findMissingCardNumbers,
+  findRelativeDates,
   findRepeatedThumbNumbers,
   findSectionsWithoutBold,
   findUnsupportedCardNumbers,
@@ -249,6 +250,7 @@ function Writer({
   const commaJoined = result ? findCommaJoinedConclusion(result.article) : []
   const acronyms = result ? findAcronyms(result.article, result.cards) : []
   const extraSections = result ? findExtraBodySections(result.article) : []
+  const relativeDates = result ? findRelativeDates(result.article) : []
 
   // AI 사무실 페이지에 올려 줄 진행 상태 — 기존 상태에서 파생만 한다(Office.tsx).
   const office: OfficeInput = {
@@ -561,6 +563,7 @@ function Writer({
     commaJoined.length +
     (acronyms.length ? 1 : 0) +
     (extraSections.length ? 1 : 0) +
+    (relativeDates.length ? 1 : 0) +
     (truncated ? 1 : 0)
 
   return (
@@ -797,6 +800,9 @@ function Writer({
                 <p>
                   본문 소제목이 {extraSections.length}개예요(상한 {MAX_BODY_SECTIONS}개, 묶을 만한 섹션 확인): {extraSections.join(', ')}
                 </p>
+              )}
+              {relativeDates.length > 0 && (
+                <p>읽는 날에 따라 뜻이 바뀌는 날짜 표현이 있어요(월·일로 바꾸기): {relativeDates.join(', ')}</p>
               )}
               {missingCardNumbers.length > 0 && (
                 <p>카드 핵심 수치가 본문에 없어요: {missingCardNumbers.join(', ')}</p>

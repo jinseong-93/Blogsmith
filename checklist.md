@@ -610,3 +610,14 @@
 - [x] 시드 경쟁도 검사(`gradeSeeds`·`pickWritableSeeds`) + 일상 시드 큰 건강 주제 피하기 + 테스트
 - [x] 소싱 스펙 v0.14, 키워드 이력 v24, 성장 전략, DEVLOG, test·lint·build
 - [ ] `npx supabase functions deploy source`(사용자) → 칩 수·시드 추천 시간 확인
+
+## 원고 품질 — 외부 리뷰 반영(콘텐츠 스펙 v0.24, 2026-12-16)
+
+- [x] 방법·정보형 배지 "방법 정리"
+- [x] 상대 날짜 금지 프롬프트 + `findRelativeDates` 경고
+- [x] 문장 45자(프롬프트·lint·polish)
+- [x] 요약에 썸네일·결론 숫자 반복 금지
+- [x] 테스트·스펙·DEVLOG, test·lint·build
+- [ ] `npx supabase functions deploy generate polish`(사용자) → 원고 한두 편으로 확인
+- [ ] 반도체 계약 글 FAQ에 하이패스 질문이 들어간 원인(원고 받으면)
+- [ ] 내부링크 — 비슷한 예전 글 추천 칸(별도 작업)
