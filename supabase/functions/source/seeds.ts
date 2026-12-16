@@ -83,27 +83,48 @@ export function rankSeeds(seeds: string[], related: RelatedKeyword[], published:
     .map((x) => x.s);
 }
 
-export type SeedGrades = { seed: string; a: number; b: number };
+// measured = 블로그 total을 실제로 잰 후보 수. 0이면 측정 실패(NAVER가 거절 등)라 "전부 C"와 구별한다.
+export type SeedGrades = { seed: string; a: number; b: number; measured: number };
 
 // 경쟁도 검사(2차) — A·B 후보가 하나도 없는 시드는 칩으로 내지 않는다(비타민D·기침가래 → 카드 9장 중 B 1장, 2026-12-16 실화면).
 // A 많은 순, 같으면 B 많은 순. 순서가 같으면 1차 순서(후보 많은 순)를 지킨다.
+// 하나도 못 잰 시드는 버리지 않고 뒤에 붙인다 — 측정 실패로 칩이 0개가 된 일이 있었다(2026-12-16).
 export function pickWritableSeeds(stats: SeedGrades[]): string[] {
-  return stats
-    .filter((x) => x.a + x.b > 0)
-    .sort((x, y) => y.a - x.a || y.b - x.b)
-    .map((x) => x.seed)
-    .slice(0, SEED_COUNT);
+  const writable = stats.filter((x) => x.a + x.b > 0).sort((x, y) => y.a - x.a || y.b - x.b);
+  const unmeasured = stats.filter((x) => x.measured === 0);
+  return [...writable, ...unmeasured].map((x) => x.seed).slice(0, SEED_COUNT);
+}
+
+const GRADE_PARALLEL = 3; // 한 번에 보내는 블로그 검색 수 — 6개를 한꺼번에 보내면 NAVER가 일부를 거절하는 것으로 보였다
+const RETRY_DELAY_MS = 1000;
+
+async function measureTotals(keywords: string[]): Promise<(number | undefined)[]> {
+  const out: (number | undefined)[] = [];
+  for (let i = 0; i < keywords.length; i += GRADE_PARALLEL) {
+    out.push(...(await Promise.all(keywords.slice(i, i + GRADE_PARALLEL).map((k) => searchBlogTotal(k).catch(() => undefined)))));
+  }
+  const failed = out.flatMap((t, i) => (t == null ? [i] : []));
+  if (failed.length) {
+    await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+    for (const i of failed) out[i] = await searchBlogTotal(keywords[i]).catch(() => undefined);
+  }
+  return out;
 }
 
 // 시드마다 후보 GRADE_SAMPLE개(정보형 먼저, 검색수 큰 순)의 블로그 total을 재서 A·B 수를 센다.
-// 시드는 차례로, 시드 안 후보는 동시에 — 한꺼번에 수십 건을 보내지 않으려고. 조회 실패한 후보는 세지 않는다.
+// 시드는 차례로, 시드 안은 GRADE_PARALLEL개씩. 실패한 후보는 1초 뒤 한 번 더 재고, 그래도 실패하면 세지 않는다.
 async function gradeSeeds(seeds: string[], related: RelatedKeyword[], published: string[]): Promise<SeedGrades[]> {
   const out: SeedGrades[] = [];
   for (const seed of seeds) {
     const sample = infoFirst(pickCandidates(related, published, [seed]), [seed]).slice(0, GRADE_SAMPLE);
-    const totals = await Promise.all(sample.map((c) => searchBlogTotal(c.keyword).catch(() => undefined)));
+    const totals = await measureTotals(sample.map((c) => c.keyword));
     const grades = totals.filter((t): t is number => t != null).map(gradeOf);
-    out.push({ seed, a: grades.filter((g) => g === "A").length, b: grades.filter((g) => g === "B").length });
+    out.push({
+      seed,
+      a: grades.filter((g) => g === "A").length,
+      b: grades.filter((g) => g === "B").length,
+      measured: grades.length,
+    });
   }
   return out;
 }
@@ -131,7 +152,13 @@ export async function suggestSeeds(client: Anthropic, published: string[], axis:
   // ponytail: 힌트 5개 묶음 호출이라 시드 하나만 넣었을 때(evergreen)와 연관어 목록이 조금 다를 수 있다. 어긋나면 시드별 호출로.
   const related: RelatedKeyword[] = [];
   for (let i = 0; i < asked.length; i += HINT_BATCH) {
-    related.push(...(await fetchRelatedKeywords(asked.slice(i, i + HINT_BATCH)).catch(() => [])));
+    const batch = asked.slice(i, i + HINT_BATCH);
+    // 연관어 조회가 거절되면(429 등) 1초 뒤 한 번 더 — 실패한 묶음의 시드는 1차에서 전부 떨어진다.
+    const list = await fetchRelatedKeywords(batch).catch(async () => {
+      await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+      return fetchRelatedKeywords(batch).catch(() => []);
+    });
+    related.push(...list);
   }
   const enough = rankSeeds(asked, related, published);
   const graded = await gradeSeeds(enough, related, published);

@@ -629,3 +629,10 @@
 - [x] 제목 추천 `titles/prompt.ts` 분리 + 에버그린 규칙, 화면이 `evergreen` 전송
 - [x] 테스트 2개, 스펙·architecture·DEVLOG, test·lint·build
 - [ ] `npx supabase functions deploy source titles`(사용자) → 똑딱이핫팩 카드 출처 다시 확인
+
+## 시드 추천 0개 대응(소싱 스펙 v0.14.2, 2026-12-16)
+
+- [x] `SeedGrades.measured` — 측정 실패 시드는 칩으로 남김
+- [x] 블로그 검색 3개씩 + 실패분 1초 뒤 재시도, 연관어 조회 재시도
+- [x] 테스트 1개 추가·1개 갱신, 스펙·DEVLOG, test·lint·build
+- [ ] `npx supabase functions deploy source`(사용자) → 0개가 또 나오면 `seeds_ranked` 로그 확인

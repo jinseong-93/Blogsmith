@@ -45,12 +45,22 @@ test("toSeedAxis — 모르는 값은 일상", () => {
 
 test("pickWritableSeeds — A·B 후보가 없는 시드는 빼고 A 많은 순, 같으면 B 많은 순", () => {
   const stats = [
-    { seed: "비타민D", a: 0, b: 1 },
-    { seed: "기침가래", a: 0, b: 0 },
-    { seed: "동파", a: 2, b: 1 },
-    { seed: "결로", a: 2, b: 3 },
+    { seed: "비타민D", a: 0, b: 1, measured: 6 },
+    { seed: "기침가래", a: 0, b: 0, measured: 6 },
+    { seed: "동파", a: 2, b: 1, measured: 6 },
+    { seed: "결로", a: 2, b: 3, measured: 6 },
   ];
   assert.deepEqual(pickWritableSeeds(stats), ["결로", "동파", "비타민D"]);
+});
+
+test("pickWritableSeeds — 하나도 못 잰 시드(측정 실패)는 버리지 않고 A·B 시드 뒤에 붙인다", () => {
+  const stats = [
+    { seed: "치약", a: 0, b: 0, measured: 0 },
+    { seed: "기침가래", a: 0, b: 0, measured: 6 },
+    { seed: "구내염", a: 1, b: 0, measured: 4 },
+  ];
+  assert.deepEqual(pickWritableSeeds(stats), ["구내염", "치약"]);
+  assert.deepEqual(pickWritableSeeds([{ seed: "떡국", a: 0, b: 0, measured: 0 }]), ["떡국"]);
 });
 
 test("seedSystem — 일상 축은 큰 건강 주제를 피하라고 지시한다", () => {
