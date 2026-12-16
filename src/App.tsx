@@ -418,6 +418,7 @@ function Writer({
         keyword,
         source_text: ex.text,
         intent_type: intent,
+        evergreen,
       })
       setTitleOpts(r.titles)
       setSpent((s) => s + usd(r.usage, r.model))

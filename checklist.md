@@ -622,3 +622,10 @@
 - [ ] 반도체 계약 글 FAQ에 하이패스 질문이 들어간 원인(원고 받으면)
 - [x] 내부링크 — 비슷한 예전 글 추천(`src/related.ts`, 콘텐츠 스펙 v0.25)
 - [ ] 써 보고 번거로우면 발행 주소 저장 → 링크 자동 삽입
+
+## 에버그린 출처 홍보 기사 건너뛰기(소싱 스펙 v0.14.1, 2026-12-16)
+
+- [x] `isPromo` + `findSourceUrl` 홍보 아닌 결과 우선, 없으면 예전처럼
+- [x] 제목 추천 `titles/prompt.ts` 분리 + 에버그린 규칙, 화면이 `evergreen` 전송
+- [x] 테스트 2개, 스펙·architecture·DEVLOG, test·lint·build
+- [ ] `npx supabase functions deploy source titles`(사용자) → 똑딱이핫팩 카드 출처 다시 확인
