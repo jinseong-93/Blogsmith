@@ -1,10 +1,11 @@
 // 시드 추천 — 오늘 날짜(제철)와 최근 발행 키워드(형제 주제)로 Haiku 1회에 시드 후보 12개를 받고(축별 프롬프트),
-// 검색광고 실측으로 에버그린 후보가 충분한 시드만 최대 8개 남긴다. context-notes.md 2026-10-27.
+// 검색광고 실측으로 에버그린 후보가 충분하고, 후보 몇 개의 블로그 경쟁도를 재서 A·B 카드가 나올 시드만 최대 8개 남긴다.
+// context-notes.md 2026-10-27·2026-12-16.
 import type Anthropic from "@anthropic-ai/sdk"; // 타입만 — node --test에서 SDK 없이 parseSeeds를 테스트하려고
 import { logUsage } from "../_shared/usage.ts";
 import { kstDateString } from "../_shared/access.ts";
-import { fetchRelatedKeywords, type RelatedKeyword } from "../_shared/naver.ts";
-import { pickCandidates } from "./evergreen.ts";
+import { fetchRelatedKeywords, type RelatedKeyword, searchBlogTotal } from "../_shared/naver.ts";
+import { gradeOf, infoFirst, pickCandidates } from "./evergreen.ts";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 400;
@@ -13,6 +14,7 @@ const SEED_COUNT = 8;
 const MIN_CANDIDATES = 5; // 에버그린 카드 5장을 채울 만한 구간 내 후보 수
 const HINT_BATCH = 5; // 키워드도구 hintKeywords 최대 개수
 const RECENT_COUNT = 30; // 형제 주제 참고용 최근 발행 키워드 수
+const GRADE_SAMPLE = 6; // 시드마다 경쟁도를 재 볼 후보 수(정보형 먼저) — 칩을 눌렀을 때 A·B 카드가 나올지 미리 본다
 
 // 축 — 일상(기본, v0.12 실측으로 검증된 분야) + 돈·제도 실험 축(docs/growth-strategy.md §4).
 // 실험 축은 사용자가 골랐을 때만 쓴다. 기본 동작은 그대로. 자동차 축은 2026-12-16 보류로 삭제(소싱 스펙 v0.13.3).
@@ -21,7 +23,9 @@ export const toSeedAxis = (x: unknown): SeedAxis => (x === "money" ? x : "daily"
 
 const AXIS_RULES: Record<SeedAxis, string> = {
   daily: `[좋은 시드]
-- 넓은 생활 주제 명사 하나. 2~5글자, 띄어쓰기 없음. 예: 김장, 가습기, 난방비, 패딩, 전기장판
+- 생활 주제 명사 하나. 2~5글자, 띄어쓰기 없음. 예: 김장, 가습기, 귤, 동파, 결로, 전기장판
+- 비타민·감기·기침·다이어트·혈압처럼 누구나 쓰는 큰 건강 주제는 피한다(블로그 글이 수십만 건이라 새 글이 노출되지 않는다).
+  같은 건강이라도 덜 흔한 증상·성분·상황이 낫다. 예: 변실금, 마황, 저체온증
 - 그 단어 뒤에 "보관법·청소·세척·만드는법·종류·효능·고르는법" 같은 정보형 연관어가 많이 붙는 것
 - 나쁜 예: 케첩·우편물처럼 너무 좁아 연관어가 거의 없는 단어, 브랜드·상품명, 뉴스 사건, 두 단어 이상 조합
 
@@ -69,15 +73,39 @@ export function parseSeeds(text: string): string[] {
   return [...new Set(seeds)].slice(0, ASK_COUNT);
 }
 
-// 시드별로 evergreen과 같은 필터(pickCandidates)를 통과하는 후보 수를 세서, 충분한 시드만 많은 순으로.
+// 시드별로 evergreen과 같은 필터(pickCandidates)를 통과하는 후보 수를 세서, 충분한 시드만 많은 순으로(경쟁도 검사 전 1차).
 // 난방비처럼 LLM이 넓다고 본 시드도 실측 구간 후보가 1개뿐일 수 있다(2026-10-27 실화면).
 export function rankSeeds(seeds: string[], related: RelatedKeyword[], published: string[]): string[] {
   return seeds
     .map((s) => ({ s, n: pickCandidates(related, published, [s]).length }))
     .filter((x) => x.n >= MIN_CANDIDATES)
     .sort((a, b) => b.n - a.n)
-    .map((x) => x.s)
+    .map((x) => x.s);
+}
+
+export type SeedGrades = { seed: string; a: number; b: number };
+
+// 경쟁도 검사(2차) — A·B 후보가 하나도 없는 시드는 칩으로 내지 않는다(비타민D·기침가래 → 카드 9장 중 B 1장, 2026-12-16 실화면).
+// A 많은 순, 같으면 B 많은 순. 순서가 같으면 1차 순서(후보 많은 순)를 지킨다.
+export function pickWritableSeeds(stats: SeedGrades[]): string[] {
+  return stats
+    .filter((x) => x.a + x.b > 0)
+    .sort((x, y) => y.a - x.a || y.b - x.b)
+    .map((x) => x.seed)
     .slice(0, SEED_COUNT);
+}
+
+// 시드마다 후보 GRADE_SAMPLE개(정보형 먼저, 검색수 큰 순)의 블로그 total을 재서 A·B 수를 센다.
+// 시드는 차례로, 시드 안 후보는 동시에 — 한꺼번에 수십 건을 보내지 않으려고. 조회 실패한 후보는 세지 않는다.
+async function gradeSeeds(seeds: string[], related: RelatedKeyword[], published: string[]): Promise<SeedGrades[]> {
+  const out: SeedGrades[] = [];
+  for (const seed of seeds) {
+    const sample = infoFirst(pickCandidates(related, published, [seed]), [seed]).slice(0, GRADE_SAMPLE);
+    const totals = await Promise.all(sample.map((c) => searchBlogTotal(c.keyword).catch(() => undefined)));
+    const grades = totals.filter((t): t is number => t != null).map(gradeOf);
+    out.push({ seed, a: grades.filter((g) => g === "A").length, b: grades.filter((g) => g === "B").length });
+  }
+  return out;
 }
 
 export async function suggestSeeds(client: Anthropic, published: string[], axis: SeedAxis = "daily") {
@@ -105,7 +133,9 @@ export async function suggestSeeds(client: Anthropic, published: string[], axis:
   for (let i = 0; i < asked.length; i += HINT_BATCH) {
     related.push(...(await fetchRelatedKeywords(asked.slice(i, i + HINT_BATCH)).catch(() => [])));
   }
-  const seeds = rankSeeds(asked, related, published);
-  console.log(JSON.stringify({ event: "seeds_ranked", axis, asked, kept: seeds, related: related.length }));
+  const enough = rankSeeds(asked, related, published);
+  const graded = await gradeSeeds(enough, related, published);
+  const seeds = pickWritableSeeds(graded);
+  console.log(JSON.stringify({ event: "seeds_ranked", axis, asked, enough, graded, kept: seeds, related: related.length }));
   return { seeds, model: msg.model, usage: msg.usage };
 }

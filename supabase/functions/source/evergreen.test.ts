@@ -72,11 +72,12 @@ test("parseKept — 번호 배열을 0부터 세는 위치로, 범위 밖·중�
   assert.equal(parseKept("[1,", 5), null);
 });
 
-test("gradeOf — 에버그린 전용 구간: 3만 이하 A, 10만 이하 B, 초과 C", () => {
+test("gradeOf — 에버그린 전용 구간: 3만 이하 A, 7만 이하 B, 초과 C", () => {
   assert.equal(gradeOf(20017), "A"); // 윈터타이어교체시기
   assert.equal(gradeOf(30000), "A");
   assert.equal(gradeOf(39574), "B"); // 타이어규격보는법
-  assert.equal(gradeOf(100000), "B");
+  assert.equal(gradeOf(70000), "B");
+  assert.equal(gradeOf(74604), "C"); // 비타민D3효능 — 10만 기준에선 B였다
   assert.equal(gradeOf(172358), "C"); // 자동차배터리교체시기
 });
 

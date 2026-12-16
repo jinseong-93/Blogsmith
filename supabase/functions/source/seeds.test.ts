@@ -1,7 +1,7 @@
 // seeds.ts self-check (순수 함수 parseSeeds·rankSeeds). 실행: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseSeeds, rankSeeds, seedSystem, toSeedAxis } from "./seeds.ts";
+import { parseSeeds, pickWritableSeeds, rankSeeds, seedSystem, toSeedAxis } from "./seeds.ts";
 
 test("parseSeeds — 앞뒤 말이 붙어도 배열만 읽는다", () => {
   assert.deepEqual(parseSeeds('추천입니다\n["김장","가습기"]\n끝'), ["김장", "가습기"]);
@@ -41,4 +41,18 @@ test("toSeedAxis — 모르는 값은 일상", () => {
   assert.equal(toSeedAxis("car"), "daily"); // 자동차 축은 보류로 삭제(v0.13.3)
   assert.equal(toSeedAxis("부동산"), "daily");
   assert.equal(toSeedAxis(undefined), "daily");
+});
+
+test("pickWritableSeeds — A·B 후보가 없는 시드는 빼고 A 많은 순, 같으면 B 많은 순", () => {
+  const stats = [
+    { seed: "비타민D", a: 0, b: 1 },
+    { seed: "기침가래", a: 0, b: 0 },
+    { seed: "동파", a: 2, b: 1 },
+    { seed: "결로", a: 2, b: 3 },
+  ];
+  assert.deepEqual(pickWritableSeeds(stats), ["결로", "동파", "비타민D"]);
+});
+
+test("seedSystem — 일상 축은 큰 건강 주제를 피하라고 지시한다", () => {
+  assert.match(seedSystem("daily"), /큰 건강 주제는 피한다/);
 });

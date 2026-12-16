@@ -114,7 +114,9 @@ async function filterCandidates(client: Anthropic, pool: RelatedKeyword[], seeds
 // ponytail: 출발값. 사람이 쓸 만하다고 고른 정보형 카드가 2만~4만 건(윈터타이어교체시기 2.0만·선불하이패스카드 2.3만·
 // 타이어규격보는법 4.0만), 건너뛴 게 10만 건 이상이었다. 이 블로그가 실제로 어느 건수까지 노출되는지는 발행 조회수로 다시 잡는다.
 const EVERGREEN_LOW = 30000; // 이하 A
-const EVERGREEN_HIGH = 100000; // 초과 C
+// 2026-12-16 측정(scripts/measure-competition.mjs, 발행 29편): 34일 +10 이상 11편 중 10편이 7만 이하(중앙값 2.3만),
+// 10만 넘는 건강 글(달걀 22만·소아 응급실 26만·마운자로 부작용 13만)은 +3~8. 그래서 C 경계를 10만 → 7만.
+const EVERGREEN_HIGH = 70000; // 초과 C
 export function gradeOf(total: number): "A" | "B" | "C" {
   return total <= EVERGREEN_LOW ? "A" : total <= EVERGREEN_HIGH ? "B" : "C";
 }
