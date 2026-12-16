@@ -11,13 +11,21 @@ const past: PastArticle[] = [
   { keyword: '저체온증대처법', title: '저체온증 대처법', category: '건강·생활정보', created_at: '2026-12-10' },
 ]
 
-test('pickRelated — 같은 키워드 제외, 키워드마다 최신 1개, 겹침+카테고리 순, 0점 제외', () => {
-  assert.deepEqual(pickRelated('저체온증 대처법', '저체온증 대처법 정리', '건강·생활정보', past), [
-    '저체온증 증상, 이럴 때 병원 가요',
-    '수도 동파 예방법, 영하 10도면 이렇게',
-  ])
-  assert.deepEqual(pickRelated('김장', '김장 재료', null, past), [])
-  assert.deepEqual(pickRelated('김장', '김장 재료', '새로 추천: 지원금·혜택', past), ['청년도약계좌 신청 방법'])
+test('pickRelated — 같은 키워드 제외, 키워드마다 최신 1개, 겹침 순·동점이면 같은 카테고리, 겹침 0 제외', () => {
+  assert.deepEqual(pickRelated('저체온증 대처법', '건강·생활정보', past), ['저체온증 증상, 이럴 때 병원 가요'])
+  assert.deepEqual(pickRelated('김장', null, past), [])
+  // 카테고리만 같아서는 고르지 않는다
+  assert.deepEqual(pickRelated('동상', '건강·생활정보', past), [])
+})
+
+test('pickRelated — "성분"·"방법" 같은 흔한 말만 겹치는 글은 고르지 않는다(똑딱이핫팩 실사례)', () => {
+  const posts: PastArticle[] = [
+    { keyword: '검정콩황색콩차이', title: '검정콩 vs 황색콩, 사포닌·항산화 성분 함량 차이', category: '건강·생활정보', created_at: '2026-11-06' },
+    { keyword: '마황', title: '한방감기약 마황 성분, 진해제와 함께 복용하면 안 되는 이유', category: '건강·생활정보', created_at: '2026-11-10' },
+    { keyword: '핫팩버리는법', title: '다 쓴 핫팩 버리는 방법', category: '생활·교통', created_at: '2026-12-01' },
+  ]
+  assert.deepEqual(pickRelated('똑딱이핫팩', '건강·생활정보', posts), ['다 쓴 핫팩 버리는 방법'])
+  assert.deepEqual(pickRelated('핫팩성분', '건강·생활정보', posts.slice(0, 2)), [])
 })
 
 test('insertRelated — 출처 줄 앞, 없으면 끝, 고른 글 없으면 그대로', () => {
