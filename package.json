@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "node --test \"src/**/*.test.ts\" \"supabase/functions/**/*.test.ts\"",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "measure:competition": "node --env-file=.env.local scripts/measure-competition.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",

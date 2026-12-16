@@ -599,3 +599,11 @@
 - [x] `related/prompt.ts` 제품 추천·비교·리뷰 사이트·홍보성 기사 제외(뉴스·상시 검색형 공통) + 테스트
 - [x] 소싱 스펙 v0.13.4, 키워드 이력 v23, architecture.md, DEVLOG, test·lint·build
 - [ ] `npx supabase functions deploy source related`(사용자)
+
+## 에버그린 등급 기준 재조정용 경쟁 글 수 측정 (2026-12-16)
+
+계획: 3만·10만 기준이 건강 키워드에서 거의 전부 C. 발행 글 키워드의 블로그 total을 재서 34일 조회 증가와 비교해 기준을 다시 잡는다.
+
+- [x] `scripts/measure-competition.mjs` + `scripts/competition-keywords.tsv`(29개, 키워드는 제목에서 추정) + `npm run measure:competition`
+- [ ] 사용자가 `.env.local`에 NCP 키 넣고 실행 → 결과 붙여 주기
+- [ ] 결과로 `gradeOf` 구간(EVERGREEN_LOW·HIGH) 조정
