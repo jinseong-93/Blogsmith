@@ -620,4 +620,5 @@
 - [x] 테스트·스펙·DEVLOG, test·lint·build
 - [ ] `npx supabase functions deploy generate polish`(사용자) → 원고 한두 편으로 확인
 - [ ] 반도체 계약 글 FAQ에 하이패스 질문이 들어간 원인(원고 받으면)
-- [ ] 내부링크 — 비슷한 예전 글 추천 칸(별도 작업)
+- [x] 내부링크 — 비슷한 예전 글 추천(`src/related.ts`, 콘텐츠 스펙 v0.25)
+- [ ] 써 보고 번거로우면 발행 주소 저장 → 링크 자동 삽입
