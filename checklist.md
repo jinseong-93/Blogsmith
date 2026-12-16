@@ -605,5 +605,8 @@
 계획: 3만·10만 기준이 건강 키워드에서 거의 전부 C. 발행 글 키워드의 블로그 total을 재서 34일 조회 증가와 비교해 기준을 다시 잡는다.
 
 - [x] `scripts/measure-competition.mjs` + `scripts/competition-keywords.tsv`(29개, 키워드는 제목에서 추정) + `npm run measure:competition`
-- [ ] 사용자가 `.env.local`에 NCP 키 넣고 실행 → 결과 붙여 주기
-- [ ] 결과로 `gradeOf` 구간(EVERGREEN_LOW·HIGH) 조정
+- [x] 사용자가 `.env.local`에 NCP 키 넣고 실행 → 결과 붙여 주기
+- [x] 결과로 `gradeOf` 구간 조정 — C 경계 10만 → 7만(A 3만 유지)
+- [x] 시드 경쟁도 검사(`gradeSeeds`·`pickWritableSeeds`) + 일상 시드 큰 건강 주제 피하기 + 테스트
+- [x] 소싱 스펙 v0.14, 키워드 이력 v24, 성장 전략, DEVLOG, test·lint·build
+- [ ] `npx supabase functions deploy source`(사용자) → 칩 수·시드 추천 시간 확인
