@@ -42,6 +42,7 @@
 - `supabase/functions/`  — Edge Functions (health / extract / source / related / titles / generate / polish / _shared)
 - `supabase/migrations/` — DB 스키마 (`supabase db push --linked`)
 - `docs/`                — 서버 구성 등 문서
+- `scripts/`             — 로컬에서 한 번씩 돌리는 측정 스크립트(`npm run measure:competition` — 발행 키워드 경쟁 글 수)
 - `DEVLOG.md`            — 개발 일지 (커밋마다 기록)
 
 ## 📐 코딩 컨벤션
