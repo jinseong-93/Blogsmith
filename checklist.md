@@ -636,3 +636,8 @@
 - [x] 블로그 검색 3개씩 + 실패분 1초 뒤 재시도, 연관어 조회 재시도
 - [x] 테스트 1개 추가·1개 갱신, 스펙·DEVLOG, test·lint·build
 - [ ] `npx supabase functions deploy source`(사용자) → 0개가 또 나오면 `seeds_ranked` 로그 확인
+
+## 내부링크 기준 강화(콘텐츠 스펙 v0.25.1, 2026-12-16)
+
+- [x] 흔한 말·숫자 제외, 키워드만 비교, 겹침 0 제외, 카테고리는 동점 순서만
+- [x] 테스트(똑딱이핫팩 실사례), 스펙·DEVLOG, test·lint·build

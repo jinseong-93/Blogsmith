@@ -6,11 +6,19 @@ export type PastArticle = { keyword: string; title: string; category: string | n
 export const RELATED_COUNT = 2
 export const RELATED_HEAD = '**같이 보면 좋은 글**'
 
-// 띄어쓰기 무시한 글자 2-gram. "저체온증 증상"과 "저체온증대처법"이 겹치게.
+// 어느 주제에나 붙는 말 — 이게 겹쳐서 핫팩 글에 검정콩·마황 "성분" 글이 붙었다(2026-12-16). 비교 전에 지운다. 긴 말부터.
+const GENERIC = [
+  '주의사항', '부작용', '총정리', '하는법', '보는법', '먹는법', '보관법', '사용법',
+  '성분', '방법', '차이', '효과', '효능', '증상', '원인', '이유', '정리', '신청', '대상', '기간', '기준', '조건',
+  '시기', '주의', '보관', '사용', '가격', '비용', '종류', '추천', '후기', '언제', '얼마',
+]
+
+// 띄어쓰기·숫자·기호와 GENERIC을 지운 글자 2-gram. "저체온증 증상"과 "저체온증대처법"이 겹치게.
 function bigrams(s: string): Set<string> {
-  const t = s.replace(/[^가-힣a-zA-Z0-9]/g, '')
+  let t = s.replace(/[^가-힣a-zA-Z]/g, '')
+  for (const w of GENERIC) t = t.split(w).join('|')
   const out = new Set<string>()
-  for (let i = 0; i < t.length - 1; i++) out.add(t.slice(i, i + 2))
+  for (let i = 0; i < t.length - 1; i++) if (!t.slice(i, i + 2).includes('|')) out.add(t.slice(i, i + 2))
   return out
 }
 
@@ -25,14 +33,15 @@ function categoryName(c: string | null): string {
   return (c ?? '').replace(/^새로 추천:\s*/, '').trim()
 }
 
-// 점수 = 키워드·제목 2-gram 겹침 + 같은 카테고리면 2점. 0점은 고르지 않는다. 같은 키워드(재생성분)는 빼고, 키워드마다 최신 1개만.
+// 이번 키워드(주제어)의 글자 2-gram이 예전 글 키워드·제목에 얼마나 겹치나. 제목은 이번 쪽에선 안 본다 — 제목엔 조사·흔한 말이 많다.
+// 겹침 0이면 고르지 않는다(엉뚱한 글보다 없는 게 낫다). 같은 카테고리는 동점일 때 순서만 정한다.
+// 같은 키워드(재생성분)는 빼고, 키워드마다 최신 1개만.
 export function pickRelated(
   keyword: string,
-  title: string,
   category: string | null,
   past: PastArticle[],
 ): string[] {
-  const me = bigrams(`${keyword}${title}`)
+  const me = bigrams(keyword)
   const cat = categoryName(category)
   const norm = (k: string) => k.replace(/\s/g, '')
   const seen = new Set([norm(keyword)])
@@ -43,10 +52,11 @@ export function pickRelated(
     .map((a, i) => ({
       title: a.title,
       i,
-      score: overlap(me, bigrams(`${a.keyword}${a.title}`)) + (cat && categoryName(a.category) === cat ? 2 : 0),
+      score: overlap(me, bigrams(`${a.keyword}${a.title}`)),
+      sameCat: cat !== '' && categoryName(a.category) === cat ? 1 : 0,
     }))
     .filter((x) => x.score > 0)
-    .sort((x, y) => y.score - x.score || x.i - y.i)
+    .sort((x, y) => y.score - x.score || y.sameCat - x.sameCat || x.i - y.i)
     .slice(0, RELATED_COUNT)
     .map((x) => x.title)
 }

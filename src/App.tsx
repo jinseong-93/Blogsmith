@@ -517,7 +517,7 @@ function Writer({
 
       // 내부링크 — 예전 원고 중 비슷한 글 제목을 출처 줄 앞에 넣는다(src/related.ts). 목록을 못 받으면 건너뛴다.
       const past = await listArticles().catch(() => [])
-      const related = pickRelated(keyword, title, gen.category, past)
+      const related = pickRelated(keyword, gen.category, past)
       if (related.length) {
         article = insertRelated(article, related)
         setResult({ ...gen, article })
