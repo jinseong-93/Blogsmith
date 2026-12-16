@@ -39,7 +39,7 @@ export function findExtraBodySections(article: string): string[] {
 // 문장 길이 검수 — 프롬프트 "한 문장 45자 이하"(v0.24, 전엔 60자)를 LLM이 가끔 어겨서 코드로 센다.
 // 소제목·태그 줄(#), 표(|), 이미지 자리표시자, 출처 줄은 문장이 아니라 뺀다. 볼드 기호·목록 번호는 길이에서 제외.
 export const LONG_SENTENCE = 45
-const NOT_PROSE = /^\s*(#|\||\[이미지|출처\s*[:：])/
+const NOT_PROSE = /^\s*(#|\||\[이미지|출처\s*[:：]|👉)/ // 👉 = 같이 보면 좋은 글(예전 글 제목, src/related.ts)
 
 function proseSentences(text: string): string[] {
   return text

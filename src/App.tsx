@@ -17,6 +17,7 @@ import {
   MAX_BODY_SECTIONS,
 } from './renderer/lint.ts'
 import { applyPolish, polishTargets } from './renderer/polish.ts'
+import { insertRelated, pickRelated } from './related.ts'
 import { supabase } from './supabase.ts'
 import { getProfile, listArticles, saveArticle, type Article, type ArticleSummary, type Cards } from './db.ts'
 import { INTENTS, intentLabel } from './intents.ts'
@@ -251,6 +252,7 @@ function Writer({
   const acronyms = result ? findAcronyms(result.article, result.cards) : []
   const extraSections = result ? findExtraBodySections(result.article) : []
   const relativeDates = result ? findRelativeDates(result.article) : []
+  const relatedLinks = result ? (result.article.match(/^👉 /gm) ?? []).length : 0
 
   // AI 사무실 페이지에 올려 줄 진행 상태 — 기존 상태에서 파생만 한다(Office.tsx).
   const office: OfficeInput = {
@@ -512,6 +514,14 @@ function Writer({
         setResult({ ...gen, article })
       }
 
+      // 내부링크 — 예전 원고 중 비슷한 글 제목을 출처 줄 앞에 넣는다(src/related.ts). 목록을 못 받으면 건너뛴다.
+      const past = await listArticles().catch(() => [])
+      const related = pickRelated(keyword, title, gen.category, past)
+      if (related.length) {
+        article = insertRelated(article, related)
+        setResult({ ...gen, article })
+      }
+
       setStage('check', { status: 'done' })
 
       // 생성 직후 자동 저장 — 실패해도 원고는 화면에 남는다.
@@ -564,6 +574,7 @@ function Writer({
     (acronyms.length ? 1 : 0) +
     (extraSections.length ? 1 : 0) +
     (relativeDates.length ? 1 : 0) +
+    (relatedLinks ? 1 : 0) +
     (truncated ? 1 : 0)
 
   return (
@@ -800,6 +811,9 @@ function Writer({
                 <p>
                   본문 소제목이 {extraSections.length}개예요(상한 {MAX_BODY_SECTIONS}개, 묶을 만한 섹션 확인): {extraSections.join(', ')}
                 </p>
+              )}
+              {relatedLinks > 0 && (
+                <p>"같이 보면 좋은 글" {relatedLinks}개 — 발행할 때 제목에 그 글 링크를 붙이세요. 아직 발행 안 한 글이면 그 줄을 지우세요.</p>
               )}
               {relativeDates.length > 0 && (
                 <p>읽는 날에 따라 뜻이 바뀌는 날짜 표현이 있어요(월·일로 바꾸기): {relativeDates.join(', ')}</p>

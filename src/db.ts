@@ -37,7 +37,7 @@ export type Article = {
 export type NewArticle = Omit<Article, 'id' | 'created_at'>
 export type ArticleSummary = Pick<
   Article,
-  'id' | 'keyword' | 'title' | 'intent_type' | 'cost_usd' | 'cards' | 'created_at'
+  'id' | 'keyword' | 'title' | 'intent_type' | 'cost_usd' | 'cards' | 'category' | 'created_at'
 >
 
 export const NICKNAME_MAX = 20
@@ -65,7 +65,7 @@ export async function saveArticle(a: NewArticle): Promise<void> {
 export async function listArticles(): Promise<ArticleSummary[]> {
   const { data, error } = await supabase
     .from('articles')
-    .select('id, keyword, title, intent_type, cost_usd, cards, created_at')
+    .select('id, keyword, title, intent_type, cost_usd, cards, category, created_at')
     .order('created_at', { ascending: false })
   if (error) throw new Error(error.message)
   return data
