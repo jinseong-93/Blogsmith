@@ -16,8 +16,8 @@ test('polishTargets — 긴 문장만, 원고 구간 그대로', () => {
   assert.deepEqual(polishTargets(article), [LONG])
 })
 
-test('acceptPolish — 숫자·볼드 그대로, 문장마다 60자 이하, 내용이 크게 줄지 않을 때만', () => {
-  const ok = '질병관리청에 따르면 10월 마지막 주 인플루엔자 의사환자는 외래환자 1,000명당 22.8명이에요. 전주보다 18.8% 늘었어요.'
+test('acceptPolish — 숫자·볼드 그대로, 문장마다 45자 이하, 내용이 크게 줄지 않을 때만', () => {
+  const ok = '질병관리청이 10월 마지막 주 독감 환자를 집계했어요. 인플루엔자 의사환자는 외래환자 1,000명당 22.8명이에요. 전주보다 18.8% 늘었어요.'
   assert.ok(acceptPolish(LONG, ok))
   assert.ok(!acceptPolish(LONG, ok.replace('18.8%', '19%'))) // 숫자 바뀜
   assert.ok(!acceptPolish(LONG, '의사환자가 1,000명당 22.8명, 10월 마지막 주, 18.8% 늘었어요.')) // 너무 줄어듦
@@ -27,7 +27,7 @@ test('acceptPolish — 숫자·볼드 그대로, 문장마다 60자 이하, 내�
 
 test('applyPolish — 통과한 것만 바꾸고 개수를 센다', () => {
   const article = `${LONG}\n\n다른 문장.`
-  const good = '질병관리청에 따르면 10월 마지막 주 인플루엔자 의사환자는 외래환자 1,000명당 22.8명이에요. 전주보다 18.8% 늘었어요.'
+  const good = '질병관리청이 10월 마지막 주 독감 환자를 집계했어요. 인플루엔자 의사환자는 외래환자 1,000명당 22.8명이에요. 전주보다 18.8% 늘었어요.'
   assert.deepEqual(applyPolish(article, [LONG], [good]), { article: `${good}\n\n다른 문장.`, fixed: 1 })
   assert.deepEqual(applyPolish(article, [LONG], ['엉뚱한 1문장.']), { article, fixed: 0 })
 })

@@ -139,12 +139,12 @@ test("v0.19 — 본문 섹션 문장 상한 + 행정 내부 수치 제한 + self
   assert.ok(sys.includes("본문 섹션에 문장이 6개 이상인가?"));
 });
 
-test("v0.20 — 문장 60자·숫자 2개, 섹션 숫자 3개, FAQ 기본 생략 + self-check 짝", () => {
+test("v0.20(v0.24 45자) — 문장 길이·숫자 2개, 섹션 숫자 3개, FAQ 기본 생략 + self-check 짝", () => {
   const sys = buildSystemPrompt("news");
-  assert.ok(sys.includes("모바일 2줄(약 60자) 이내, 숫자는 한 문장에 2개까지"));
+  assert.ok(sys.includes("45자를 넘기지 않는다(모바일에서 2줄이 안 되게). 숫자는 한 문장에 2개까지"));
   assert.ok(sys.includes("섹션당 핵심 숫자 3개까지"));
   assert.ok(sys.includes("FAQ와 \"함께 발표된 내용\"은 기본적으로 넣지 않는다"));
-  assert.ok(sys.includes("60자 넘는 문장이나 숫자 3개 이상 든 문장이 있나?"));
+  assert.ok(sys.includes("45자 넘는 문장이나 숫자 3개 이상 든 문장이 있나?"));
 });
 
 test("v0.17 — 한 글 한 주제(종합 기사 대응) + FAQ로 다른 주제 털어넣기 금지 + self-check 짝", () => {
@@ -209,4 +209,13 @@ test("evergreen 플래그 — 정규식에 안 걸리는 키워드도 상시 검
   const on = buildSystemPrompt("explain", "윈터타이어교체시기", true);
   assert.ok(on.includes("[상시 검색형 키워드 — 이 원고에 적용]"));
   assert.ok(on.includes("홍보 내용은 쓰지 않는다")); // 업체 보도자료가 출처일 때(타이어뱅크 547개 매장)
+});
+
+test("v0.24 — 상대 날짜 금지·문장 45자·요약에 결론 숫자 반복 금지·howto 배지", () => {
+  const sys = buildSystemPrompt("howto", "저체온증 대처법");
+  assert.ok(sys.includes("읽는 날에 따라 뜻이 바뀌는 말은 쓰지 않는다"));
+  assert.ok(sys.includes("45자를 넘기지 않는다"));
+  assert.ok(sys.includes("썸네일 카드 핵심 수치와 🔍 결론부터의 숫자는 요약에 다시 쓰지 않는다"));
+  assert.equal(CARD_CATEGORY.howto, "방법 정리");
+  assert.ok(!sys.includes("오늘 이슈"));
 });

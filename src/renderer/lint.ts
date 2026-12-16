@@ -36,9 +36,9 @@ export function findExtraBodySections(article: string): string[] {
   return body.length > MAX_BODY_SECTIONS ? body : []
 }
 
-// 문장 길이 검수 — 프롬프트 v0.20 "한 문장은 모바일 2줄(약 60자) 이내"를 LLM이 가끔 어겨서 코드로 센다.
+// 문장 길이 검수 — 프롬프트 "한 문장 45자 이하"(v0.24, 전엔 60자)를 LLM이 가끔 어겨서 코드로 센다.
 // 소제목·태그 줄(#), 표(|), 이미지 자리표시자, 출처 줄은 문장이 아니라 뺀다. 볼드 기호·목록 번호는 길이에서 제외.
-export const LONG_SENTENCE = 60
+export const LONG_SENTENCE = 45
 const NOT_PROSE = /^\s*(#|\||\[이미지|출처\s*[:：])/
 
 function proseSentences(text: string): string[] {
@@ -56,6 +56,12 @@ function proseSentences(text: string): string[] {
 
 export function findLongSentences(article: string): string[] {
   return proseSentences(article).filter((s) => s.length > LONG_SENTENCE)
+}
+
+// 상대 날짜 — "오늘 밤·이번 주·올해"는 글이 몇 달 뒤 읽힐 때 틀린 말이 된다(프롬프트 v0.24). 본문 문장에서만 찾는다.
+const RELATIVE_DATE = /오늘|어제|내일(?!배움)|모레|이번\s?주|지난\s?주|다음\s?주|이번\s?달|지난\s?달|다음\s?달|올해|작년|내년|금주|금일/g
+export function findRelativeDates(article: string): string[] {
+  return [...new Set(proseSentences(article).flatMap((s) => s.match(RELATIVE_DATE) ?? []))]
 }
 
 // 🔍 결론부터에서 연결어미+쉼표로 두 사실을 이은 문장("~했고, ~했답니다") — 숫자 콤마(75,792)는 뒤에 공백이 없어 안 걸린다.

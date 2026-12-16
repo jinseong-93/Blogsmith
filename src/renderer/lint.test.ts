@@ -11,6 +11,7 @@ import {
   findSectionsWithoutBold,
   findRepeatedThumbNumbers,
   findUnsupportedCardNumbers,
+  findRelativeDates,
 } from './lint.ts'
 import type { Cards } from '../db.ts'
 
@@ -124,7 +125,7 @@ test('썸네일 숫자 반복 — bignumber hero가 thumb.amount와 같으면 �
   assert.deepEqual(findRepeatedThumbNumbers(change), [])
 })
 
-test('긴 문장 — 60자 초과만, 소제목·태그·표·출처·자리표시자는 제외, 볼드 기호는 길이에서 뺀다', () => {
+test('긴 문장 — 45자 초과만, 소제목·태그·표·출처·자리표시자는 제외, 볼드 기호는 길이에서 뺀다', () => {
   const long = '특별법 시행 이후 새롭게 보상 결정을 받은 사람은 특례 이의신청 대상이 아니라, 통지받은 날부터 90일 이내 일반 이의신청을 하면 돼요.'
   const article = [
     '[이미지: 썸네일]',
@@ -136,6 +137,18 @@ test('긴 문장 — 60자 초과만, 소제목·태그·표·출처·자리표�
     '#코로나19백신 #피해보상특례이의신청 #질병관리청 #보건소방문신청 #이의신청23일마감 #백신부작용보상',
   ].join('\n\n')
   assert.deepEqual(findLongSentences(article), [long])
+})
+
+test('상대 날짜 — 본문 문장의 오늘·이번 주·올해만, 태그·소제목·내일배움카드는 제외', () => {
+  const article = [
+    '## 오늘 밤 한파',
+    '**11월 7일**은 입동이에요.',
+    '오늘 밤처럼 기온이 떨어지면 보일러를 켜 두세요.',
+    '올해는 이번 주부터 추워졌어요.',
+    '내일배움카드는 고용24에서 신청해요.',
+    '#오늘날씨 #한파',
+  ].join('\n\n')
+  assert.deepEqual(findRelativeDates(article), ['오늘', '올해', '이번 주'])
 })
 
 test('결론 쉼표 연결 — 결론부터 섹션의 "~고, "만, 숫자 콤마와 다른 섹션은 무시', () => {
