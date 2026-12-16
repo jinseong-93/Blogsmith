@@ -592,3 +592,10 @@
 - [x] 성장 전략 §1·§3·§4·§7, 소싱 스펙 v0.13.3, 키워드 이력 v22, DEVLOG, test·lint·build
 - [ ] PR 병합 → `npx supabase functions deploy source`(사용자 — 이전 v0.13.1·v0.13.2 미배포면 generate·related도)
 - [ ] 매주 같은 요일 글 목록 기록(사용자) → 1/12에 분야별 편당 조회 비교
+
+## 제품명 키워드·리뷰 사이트 출처 제외 (2026-12-16, 소싱 스펙 v0.13.4)
+
+- [x] `evergreen.ts` 심사 프롬프트에 제품 이름만 있는 키워드 제외 + 테스트
+- [x] `related/prompt.ts` 제품 추천·비교·리뷰 사이트·홍보성 기사 제외(뉴스·상시 검색형 공통) + 테스트
+- [x] 소싱 스펙 v0.13.4, 키워드 이력 v23, architecture.md, DEVLOG, test·lint·build
+- [ ] `npx supabase functions deploy source related`(사용자)

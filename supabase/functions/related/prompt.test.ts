@@ -23,3 +23,10 @@ test("evergreen 플래그 — 정규식에 안 걸리는 키워드도 공공기�
   assert.ok(sys.includes("제조사·협회의 공식 안내")); // 공공기관이 안 다루는 주제(타이어 규격 등)
   assert.ok(sys.includes("띄어 써서 검색")); // 에버그린 키워드는 붙여 쓴 형태로 온다
 });
+
+test("제품 추천·비교·리뷰 사이트와 홍보성 기사 제외 — 상시 검색형·뉴스 프롬프트 둘 다", () => {
+  for (const sys of [buildRelatedSystem("USB손난로", true), buildRelatedSystem("근로장려금 신청 기한")]) {
+    assert.ok(sys.includes("제품 추천·비교·리뷰·순위 사이트"));
+    assert.ok(sys.includes("홍보성 기사도 제외"));
+  }
+});
