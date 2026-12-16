@@ -2,7 +2,7 @@
 // 실행: npm test (node --test)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyFloor, classifyTrend, competitionLevel } from "./naver.ts";
+import { applyFloor, classifyTrend, competitionLevel, isPromo } from "./naver.ts";
 
 const pt = (ratio: number) => ({ period: "2026-01-01", ratio });
 
@@ -52,4 +52,11 @@ test("competitionLevel — 500 미만 낮음, 500~5000 보통, 5000 초과 높�
   assert.equal(competitionLevel(500), "보통");
   assert.equal(competitionLevel(5000), "보통");
   assert.equal(competitionLevel(5001), "높음");
+});
+
+test("isPromo — 팝업·증정·사전예약 기사 제목은 홍보, 원리 설명은 아님, 키워드에 든 말은 제외, 태그 무시", () => {
+  assert.ok(isPromo("곰돌찡 <b>팝업스토어</b> 사전예약하면 <b>똑딱이핫팩</b> 증정", "똑딱이핫팩"));
+  assert.ok(!isPromo("흔들면 따뜻해지는 <b>핫팩</b>의 원리, 똑딱이핫팩은 다르다", "똑딱이핫팩"));
+  assert.ok(!isPromo("통신비할인 신청 방법과 대상", "통신비할인"));
+  assert.ok(isPromo("통신비할인 기념 이벤트", "통신비할인"));
 });

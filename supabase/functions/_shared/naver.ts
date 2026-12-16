@@ -102,20 +102,35 @@ export async function fetchTrendDirections(
 
 // 출처 URL 하나 — 뉴스 검색(AI 금지 언론사 제외) → 없으면 웹문서 검색(블로그·카페도 제외). 둘 다 없으면 undefined.
 // 에버그린 키워드엔 근거 기사가 없어서, 카드 이후 흐름(extract → generate)을 뉴스 추천과 같게 하려고 붙인다.
-export async function findSourceUrl(keyword: string): Promise<string | undefined> {
-  const q = encodeURIComponent(keyword);
-  const news = await searchLinks(`${BASE}/search/v1/news?query=${q}&display=10`, "originallink");
-  const hit = news.find((u) => !hostMatches(u, AI_BANNED_HOSTS));
-  if (hit) return hit;
-  const web = await searchLinks(`${BASE}/search/v1/webkr?query=${q}&display=10`, "link");
-  return web.find((u) => !hostMatches(u, [...AI_BANNED_HOSTS, ...BLOCKED_HOSTS]));
+// 홍보·이벤트 기사는 건너뛴다(2026-12-16) — "똑딱이핫팩" 첫 뉴스가 팝업스토어 사전예약 특전 기사라 제목·원고가 이벤트 글이 됐다.
+// 검색 결과의 제목·요약만 본다(본문은 안 연다). 목록에 없는 표현의 홍보 기사는 못 거른다.
+const PROMO = /팝업|이벤트|증정|사은품|사전\s?예약|프로모션|기획전|할인|특가|출시|론칭|런칭|콜라보|협업|굿즈|오픈 기념|매장 오픈/;
+// 키워드에 든 말("통신비할인"의 할인)은 홍보 신호로 치지 않는다 — 안 그러면 결과가 전부 걸러진다.
+export function isPromo(text: string, keyword = ""): boolean {
+  let t = text.replace(/<[^>]+>/g, "");
+  for (const w of keyword.split(/\s+/).filter(Boolean)) t = t.split(w).join(" ");
+  return PROMO.test(t);
 }
 
-async function searchLinks(url: string, field: "link" | "originallink"): Promise<string[]> {
+// 홍보 아닌 뉴스 → 홍보 아닌 웹문서 → (둘 다 없으면) 예전처럼 첫 뉴스·웹문서. 카드에서 출처가 사라지는 것보단 낫다.
+export async function findSourceUrl(keyword: string): Promise<string | undefined> {
+  const q = encodeURIComponent(keyword);
+  const news = (await searchLinks(`${BASE}/search/v1/news?query=${q}&display=10`, "originallink"))
+    .filter((it) => !hostMatches(it.url, AI_BANNED_HOSTS));
+  const clean = news.find((it) => !isPromo(it.text, keyword));
+  if (clean) return clean.url;
+  const web = (await searchLinks(`${BASE}/search/v1/webkr?query=${q}&display=10`, "link"))
+    .filter((it) => !hostMatches(it.url, [...AI_BANNED_HOSTS, ...BLOCKED_HOSTS]));
+  return (web.find((it) => !isPromo(it.text, keyword)) ?? news[0] ?? web[0])?.url;
+}
+
+async function searchLinks(url: string, field: "link" | "originallink"): Promise<{ url: string; text: string }[]> {
   const res = await fetch(url, { headers: ncpHeaders() });
   if (!res.ok) return [];
   const data = await res.json();
-  return (data.items ?? []).map((it: Record<string, string>) => it[field] || it.link).filter(Boolean);
+  return (data.items ?? [])
+    .map((it: Record<string, string>) => ({ url: it[field] || it.link, text: `${it.title ?? ""} ${it.description ?? ""}` }))
+    .filter((it: { url: string }) => Boolean(it.url));
 }
 
 // ── 검색광고 키워드도구 ──────────────────────────────────────────────
