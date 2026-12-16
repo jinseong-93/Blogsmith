@@ -14,10 +14,10 @@ const MIN_CANDIDATES = 5; // 에버그린 카드 5장을 채울 만한 구간 �
 const HINT_BATCH = 5; // 키워드도구 hintKeywords 최대 개수
 const RECENT_COUNT = 30; // 형제 주제 참고용 최근 발행 키워드 수
 
-// 축 — 일상(기본, v0.12 실측으로 검증된 분야) + 4주 실험 축 둘(docs/growth-strategy.md §4).
-// 실험 축은 사용자가 골랐을 때만 쓴다. 기본 동작은 그대로.
-export type SeedAxis = "daily" | "money" | "car";
-export const toSeedAxis = (x: unknown): SeedAxis => (x === "money" || x === "car" ? x : "daily");
+// 축 — 일상(기본, v0.12 실측으로 검증된 분야) + 돈·제도 실험 축(docs/growth-strategy.md §4).
+// 실험 축은 사용자가 골랐을 때만 쓴다. 기본 동작은 그대로. 자동차 축은 2026-12-16 보류로 삭제(소싱 스펙 v0.13.3).
+export type SeedAxis = "daily" | "money";
+export const toSeedAxis = (x: unknown): SeedAxis => (x === "money" ? x : "daily");
 
 const AXIS_RULES: Record<SeedAxis, string> = {
   daily: `[좋은 시드]
@@ -41,17 +41,6 @@ const AXIS_RULES: Record<SeedAxis, string> = {
 [구성]
 - 절반은 제철: 오늘 날짜 기준 앞으로 2~6주 안에 신청·정산·납부 시기가 오는 제도
 - 절반은 상시: 퇴사·이직·이사·출산·육아처럼 누구나 겪는 일에 붙는 절차
-- 서로 다른 주제로. 아래 최근 발행 키워드에 이미 있는 주제는 다시 내지 않는다`,
-  car: `[분야] 자동차를 가진 사람이 직접 챙기는 유지·관리와 운전 규칙.
-
-[좋은 시드]
-- 부품·소모품·절차·규칙 명사 하나. 2~6글자, 띄어쓰기 없음. 예: 타이어, 부동액, 엔진오일, 과태료, 하이패스
-- 그 단어 뒤에 "교체주기·비용·점검·기간·조회·방법·기준" 같은 정보형 연관어가 많이 붙는 것
-- 나쁜 예: 자동차처럼 너무 넓은 말, 차종·브랜드·모델명, 중고차·리스·렌트·신차 구매, 뉴스 사건, 두 단어 이상 조합
-
-[구성]
-- 절반은 제철: 오늘 날짜 기준 앞으로 2~6주 안에 찾기 시작할 주제(계절·날씨·연말연초 납부 등)
-- 절반은 상시: 운전자라면 누구나 주기적으로 겪는 점검·교체·신고·납부
 - 서로 다른 주제로. 아래 최근 발행 키워드에 이미 있는 주제는 다시 내지 않는다`,
 };
 

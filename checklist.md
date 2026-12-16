@@ -583,3 +583,12 @@
 - [x] 소싱 스펙 v0.13.2, 키워드 이력 v21, 성장 전략 §4, DEVLOG, test·lint·build
 - [ ] PR 병합 → `npx supabase functions deploy source`(사용자)
 - [ ] 4주 실험 조회수로 3만·10만 구간 재조정
+
+## 재시작 계획 + 자동차 축 삭제 (2026-12-16, 소싱 스펙 v0.13.3)
+
+계획: 첫 4주 실험이 2편으로 멈췄다. 주 3~4편(일상 2~3·돈·제도 1)으로 줄여 12/16~1/12에 다시 하고, 손이 가장 많이 간 자동차 축은 뺀다.
+
+- [x] `seeds.ts`·`App.tsx`에서 자동차 축 삭제 + 테스트
+- [x] 성장 전략 §1·§3·§4·§7, 소싱 스펙 v0.13.3, 키워드 이력 v22, DEVLOG, test·lint·build
+- [ ] PR 병합 → `npx supabase functions deploy source`(사용자 — 이전 v0.13.1·v0.13.2 미배포면 generate·related도)
+- [ ] 매주 같은 요일 글 목록 기록(사용자) → 1/12에 분야별 편당 조회 비교
