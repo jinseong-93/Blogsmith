@@ -641,3 +641,10 @@
 
 - [x] 흔한 말·숫자 제외, 키워드만 비교, 겹침 0 제외, 카테고리는 동점 순서만
 - [x] 테스트(똑딱이핫팩 실사례), 스펙·DEVLOG, test·lint·build
+
+## 시드 검사 전 AI 심사(소싱 스펙 v0.14.3, 2026-12-17)
+
+- [x] `screenCandidates` — 시드 후보 10개씩 모아 40개 묶음 심사 → 통과분 6개로 경쟁도
+- [x] 심사에서 다 빠진 시드 제외(`sampled`), 토큰 합산
+- [x] 테스트 갱신, 스펙·DEVLOG, test·lint·build
+- [ ] `npx supabase functions deploy source`(사용자) → 칩을 눌렀을 때 카드가 1~2장뿐인 일이 줄었는지
