@@ -72,6 +72,12 @@ test("parseKept — 번호 배열을 0부터 세는 위치로, 범위 밖·중�
   assert.equal(parseKept("[1,", 5), null);
 });
 
+test("parseKept — 설명 속 괄호는 건너뛰고 마지막 배열을 읽는다(온풍기 실사례)", () => {
+  assert.deepEqual(parseKept("1. 온풍기전기세 [남긴다]\n2. 신일온풍기 [뺀다]\n\n[1, 3]", 5), [0, 2]);
+  assert.deepEqual(parseKept("[1, 2]\n수정: [2]", 5), [1]); // 고친 답이 뒤에 오면 그걸 쓴다
+  assert.equal(parseKept("1. 온풍기전기세 [남긴다]\n2. 신일온풍기 [뺀", 5), null); // 잘린 응답
+});
+
 test("gradeOf — 에버그린 전용 구간: 3만 이하 A, 7만 이하 B, 초과 C", () => {
   assert.equal(gradeOf(20017), "A"); // 윈터타이어교체시기
   assert.equal(gradeOf(30000), "A");

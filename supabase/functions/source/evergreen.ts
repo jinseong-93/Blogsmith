@@ -59,7 +59,7 @@ export function pickCandidates(related: RelatedKeyword[], published: string[], s
 // 후보 심사 — 브랜드·차종·업체·지역 키워드는 단어 목록으로 못 거른다(이름이 끝이 없다). 사람이 카드마다 하던 판단을 Haiku 1회로.
 // 실패하면 심사 없이 정보형 먼저 순서(infoFirst)로 계속 간다.
 const FILTER_MODEL = "claude-haiku-4-5";
-const FILTER_MAX_TOKENS = 300;
+const FILTER_MAX_TOKENS = 600; // 300이면 설명을 늘어놓다 한도에 걸린 일이 있었다(온풍기, 2026-12-17)
 export const FILTER_COUNT = 40; // 심사에 보낼 후보 수(정보형 먼저, 검색수 큰 순)
 export const FILTER_SYSTEM = `너는 한국어 정보형 블로그의 키워드 심사자다. 번호가 붙은 검색 키워드 목록을 받아, 정보형 글 한 편으로 답할 수 있는 키워드의 번호만 고른다.
 
@@ -78,35 +78,46 @@ export const FILTER_SYSTEM = `너는 한국어 정보형 블로그의 키워드 
 [출력] 다른 말 없이 남길 번호의 JSON 배열만. 예: [1,4,7]. 남길 게 없으면 []`;
 
 // LLM 출력 → 남길 후보의 0부터 세는 위치. 범위 밖·중복·숫자 아님은 버린다. 배열을 못 읽으면 null(심사 실패로 취급).
+// 설명 속 "[남긴다]" 같은 괄호를 배열로 잘못 읽지 않게, 읽히는 배열 중 마지막 것을 쓴다(답은 맨 끝에 온다).
 export function parseKept(text: string, count: number): number[] | null {
-  const m = text.match(/\[[\s\S]*?\]/);
-  if (!m) return null;
-  let raw: unknown;
-  try {
-    raw = JSON.parse(m[0]);
-  } catch {
-    return null;
+  const found = text.match(/\[[^[\]]*\]/g) ?? [];
+  for (let i = found.length - 1; i >= 0; i--) {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(found[i]);
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(raw)) continue;
+    const idx = raw.filter((x): x is number => Number.isInteger(x) && x >= 1 && x <= count).map((x) => x - 1);
+    return [...new Set(idx)];
   }
-  if (!Array.isArray(raw)) return null;
-  const idx = raw.filter((x): x is number => Number.isInteger(x) && x >= 1 && x <= count).map((x) => x - 1);
-  return [...new Set(idx)];
+  return null;
 }
 
+// 응답이 출력 한도에 걸렸거나 배열을 못 읽으면 한 번 더 묻는다. 두 번 다 안 되면 원문을 로그에 남기고 실패(호출한 쪽이 심사 없이 진행).
 export async function filterCandidates(client: Anthropic, pool: RelatedKeyword[], seeds: string[]) {
-  const msg = await client.messages.create({
-    model: FILTER_MODEL,
-    max_tokens: FILTER_MAX_TOKENS,
-    system: FILTER_SYSTEM,
-    messages: [{ role: "user", content: `시드: ${seeds.join(", ")}\n\n${pool.map((c, i) => `${i + 1}. ${c.keyword}`).join("\n")}` }],
-  });
-  logUsage("source.evergreen", msg);
-  const text = msg.content
-    .filter((b): b is Anthropic.TextBlock => b.type === "text")
-    .map((b) => b.text)
-    .join("\n");
-  const kept = parseKept(text, pool.length);
-  if (!kept) throw new Error("filter parse failed");
-  return { kept: kept.map((i) => pool[i]), model: msg.model, usage: msg.usage };
+  const usage = { input_tokens: 0, output_tokens: 0 };
+  let text = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const msg = await client.messages.create({
+      model: FILTER_MODEL,
+      max_tokens: FILTER_MAX_TOKENS,
+      system: FILTER_SYSTEM,
+      messages: [{ role: "user", content: `시드: ${seeds.join(", ")}\n\n${pool.map((c, i) => `${i + 1}. ${c.keyword}`).join("\n")}` }],
+    });
+    logUsage("source.evergreen", msg);
+    usage.input_tokens += msg.usage.input_tokens;
+    usage.output_tokens += msg.usage.output_tokens;
+    text = msg.content
+      .filter((b): b is Anthropic.TextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("\n");
+    const kept = msg.stop_reason === "max_tokens" ? null : parseKept(text, pool.length);
+    if (kept) return { kept: kept.map((i) => pool[i]), model: msg.model, usage };
+  }
+  console.log(JSON.stringify({ event: "evergreen_filter_bad_reply", seeds, text: text.slice(0, 800) }));
+  throw new Error("filter parse failed");
 }
 
 // 에버그린 등급 — 뉴스용 경쟁 구간(500·5,000, naver.ts)은 짧은 키워드에서 거의 전부 C라 구분을 못 했다(2026-11-12 실화면
