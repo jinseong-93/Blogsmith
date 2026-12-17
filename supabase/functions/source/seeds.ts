@@ -5,7 +5,7 @@ import type Anthropic from "@anthropic-ai/sdk"; // 타입만 — node --test에�
 import { logUsage } from "../_shared/usage.ts";
 import { kstDateString } from "../_shared/access.ts";
 import { fetchRelatedKeywords, type RelatedKeyword, searchBlogTotal } from "../_shared/naver.ts";
-import { gradeOf, infoFirst, pickCandidates } from "./evergreen.ts";
+import { FILTER_COUNT, filterCandidates, gradeOf, infoFirst, pickCandidates } from "./evergreen.ts";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 400;
@@ -14,6 +14,7 @@ const SEED_COUNT = 8;
 const MIN_CANDIDATES = 5; // 에버그린 카드 5장을 채울 만한 구간 내 후보 수
 const HINT_BATCH = 5; // 키워드도구 hintKeywords 최대 개수
 const RECENT_COUNT = 30; // 형제 주제 참고용 최근 발행 키워드 수
+const SCREEN_PER_SEED = 10; // 시드마다 AI 심사에 보낼 후보 수 — 심사가 브랜드·제품을 빼고 나서 GRADE_SAMPLE개가 남게 넉넉히
 const GRADE_SAMPLE = 6; // 시드마다 경쟁도를 재 볼 후보 수(정보형 먼저) — 칩을 눌렀을 때 A·B 카드가 나올지 미리 본다
 
 // 축 — 일상(기본, v0.12 실측으로 검증된 분야) + 돈·제도 실험 축(docs/growth-strategy.md §4).
@@ -83,16 +84,38 @@ export function rankSeeds(seeds: string[], related: RelatedKeyword[], published:
     .map((x) => x.s);
 }
 
-// measured = 블로그 total을 실제로 잰 후보 수. 0이면 측정 실패(NAVER가 거절 등)라 "전부 C"와 구별한다.
-export type SeedGrades = { seed: string; a: number; b: number; measured: number };
+// sampled = 경쟁도를 재려던 후보 수(AI 심사 통과분), measured = 실제로 잰 수.
+// sampled > 0인데 measured 0이면 측정 실패(NAVER가 거절 등)라 "전부 C"와 구별한다. sampled 0은 심사에서 다 빠진 것 — 쓸 게 없다.
+export type SeedGrades = { seed: string; a: number; b: number; sampled: number; measured: number };
 
 // 경쟁도 검사(2차) — A·B 후보가 하나도 없는 시드는 칩으로 내지 않는다(비타민D·기침가래 → 카드 9장 중 B 1장, 2026-12-16 실화면).
 // A 많은 순, 같으면 B 많은 순. 순서가 같으면 1차 순서(후보 많은 순)를 지킨다.
-// 하나도 못 잰 시드는 버리지 않고 뒤에 붙인다 — 측정 실패로 칩이 0개가 된 일이 있었다(2026-12-16).
+// 측정 실패한 시드는 버리지 않고 뒤에 붙인다 — 측정 실패로 칩이 0개가 된 일이 있었다(2026-12-16).
 export function pickWritableSeeds(stats: SeedGrades[]): string[] {
   const writable = stats.filter((x) => x.a + x.b > 0).sort((x, y) => y.a - x.a || y.b - x.b);
-  const unmeasured = stats.filter((x) => x.measured === 0);
+  const unmeasured = stats.filter((x) => x.sampled > 0 && x.measured === 0);
   return [...writable, ...unmeasured].map((x) => x.seed).slice(0, SEED_COUNT);
+}
+
+// 시드 후보를 AI 심사(에버그린 카드와 같은 FILTER_SYSTEM)에 먼저 통과시킨다 — 심사 전 후보로 재면 브랜드·제품 키워드의 A·B로
+// 칩이 통과하고, 눌러 보면 심사가 그걸 빼서 카드 1장(C)만 남았다(입욕제·치즈, 2026-12-17). 40개씩 동시에, 실패한 묶음은 통과시킨다.
+async function screenCandidates(client: Anthropic, pools: RelatedKeyword[][], seeds: string[]) {
+  const unique = [...new Map(pools.flat().map((c) => [c.keyword, c])).values()];
+  const chunks: RelatedKeyword[][] = [];
+  for (let i = 0; i < unique.length; i += FILTER_COUNT) chunks.push(unique.slice(i, i + FILTER_COUNT));
+  const results = await Promise.all(
+    chunks.map((chunk) =>
+      filterCandidates(client, chunk, seeds).catch((e) => {
+        console.log(JSON.stringify({ event: "seeds_screen_failed", error: String(e) }));
+        return { kept: chunk, usage: { input_tokens: 0, output_tokens: 0 } };
+      }),
+    ),
+  );
+  return {
+    kept: new Set(results.flatMap((r) => r.kept.map((c) => c.keyword))),
+    input_tokens: results.reduce((n, r) => n + r.usage.input_tokens, 0),
+    output_tokens: results.reduce((n, r) => n + r.usage.output_tokens, 0),
+  };
 }
 
 const GRADE_PARALLEL = 3; // 한 번에 보내는 블로그 검색 수 — 6개를 한꺼번에 보내면 NAVER가 일부를 거절하는 것으로 보였다
@@ -111,18 +134,18 @@ async function measureTotals(keywords: string[]): Promise<(number | undefined)[]
   return out;
 }
 
-// 시드마다 후보 GRADE_SAMPLE개(정보형 먼저, 검색수 큰 순)의 블로그 total을 재서 A·B 수를 센다.
+// 시드마다 심사를 통과한 후보 GRADE_SAMPLE개(정보형 먼저, 검색수 큰 순)의 블로그 total을 재서 A·B 수를 센다.
 // 시드는 차례로, 시드 안은 GRADE_PARALLEL개씩. 실패한 후보는 1초 뒤 한 번 더 재고, 그래도 실패하면 세지 않는다.
-async function gradeSeeds(seeds: string[], related: RelatedKeyword[], published: string[]): Promise<SeedGrades[]> {
+async function gradeSeeds(samples: { seed: string; sample: RelatedKeyword[] }[]): Promise<SeedGrades[]> {
   const out: SeedGrades[] = [];
-  for (const seed of seeds) {
-    const sample = infoFirst(pickCandidates(related, published, [seed]), [seed]).slice(0, GRADE_SAMPLE);
+  for (const { seed, sample } of samples) {
     const totals = await measureTotals(sample.map((c) => c.keyword));
     const grades = totals.filter((t): t is number => t != null).map(gradeOf);
     out.push({
       seed,
       a: grades.filter((g) => g === "A").length,
       b: grades.filter((g) => g === "B").length,
+      sampled: sample.length,
       measured: grades.length,
     });
   }
@@ -161,8 +184,17 @@ export async function suggestSeeds(client: Anthropic, published: string[], axis:
     related.push(...list);
   }
   const enough = rankSeeds(asked, related, published);
-  const graded = await gradeSeeds(enough, related, published);
+  const pools = enough.map((seed) => infoFirst(pickCandidates(related, published, [seed]), [seed]).slice(0, SCREEN_PER_SEED));
+  const screen = await screenCandidates(client, pools, enough);
+  const graded = await gradeSeeds(
+    enough.map((seed, i) => ({ seed, sample: pools[i].filter((c) => screen.kept.has(c.keyword)).slice(0, GRADE_SAMPLE) })),
+  );
   const seeds = pickWritableSeeds(graded);
   console.log(JSON.stringify({ event: "seeds_ranked", axis, asked, enough, graded, kept: seeds, related: related.length }));
-  return { seeds, model: msg.model, usage: msg.usage };
+  // 시드 제안 + 후보 심사 모두 Haiku 4.5 — 토큰을 합쳐 화면 비용에 반영한다.
+  const usage = {
+    input_tokens: msg.usage.input_tokens + screen.input_tokens,
+    output_tokens: msg.usage.output_tokens + screen.output_tokens,
+  };
+  return { seeds, model: msg.model, usage };
 }

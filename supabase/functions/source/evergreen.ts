@@ -60,7 +60,7 @@ export function pickCandidates(related: RelatedKeyword[], published: string[], s
 // 실패하면 심사 없이 정보형 먼저 순서(infoFirst)로 계속 간다.
 const FILTER_MODEL = "claude-haiku-4-5";
 const FILTER_MAX_TOKENS = 300;
-const FILTER_COUNT = 40; // 심사에 보낼 후보 수(정보형 먼저, 검색수 큰 순)
+export const FILTER_COUNT = 40; // 심사에 보낼 후보 수(정보형 먼저, 검색수 큰 순)
 export const FILTER_SYSTEM = `너는 한국어 정보형 블로그의 키워드 심사자다. 번호가 붙은 검색 키워드 목록을 받아, 정보형 글 한 편으로 답할 수 있는 키워드의 번호만 고른다.
 
 [남긴다] 누구에게나 해당하는 일반적인 질문이나 주제 — 방법·시기·주기·기준·차이·뜻·종류·원인·증상·보관·절차(신청·발급·조회).
@@ -92,7 +92,7 @@ export function parseKept(text: string, count: number): number[] | null {
   return [...new Set(idx)];
 }
 
-async function filterCandidates(client: Anthropic, pool: RelatedKeyword[], seeds: string[]) {
+export async function filterCandidates(client: Anthropic, pool: RelatedKeyword[], seeds: string[]) {
   const msg = await client.messages.create({
     model: FILTER_MODEL,
     max_tokens: FILTER_MAX_TOKENS,
