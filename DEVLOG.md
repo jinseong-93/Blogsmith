@@ -2,6 +2,12 @@
 
 > 커밋마다 최상단에 항목을 추가한다. 형식: `## YYYY-MM-DD — <커밋 요약>` 아래 `무엇을` / `왜` / `트레이드오프`.
 
+## 2026-12-17 — 후보 심사 응답 다루기: 마지막 배열·한도 600·재요청(소싱 스펙 v0.14.4)
+
+무엇을: `source/evergreen.ts` `parseKept`가 응답 속 읽히는 배열 중 마지막 것을 씀, `FILTER_MAX_TOKENS` 300 → 600, `filterCandidates`가 한도에 걸리거나 못 읽으면 한 번 더 묻고 실패하면 원문 로그. 테스트 1개.
+왜: 온풍기 카드 심사 응답이 300토큰 한도에 걸리고 카드가 1장만 남았다.
+트레이드오프: 원인은 로그 없이 추정. 재요청 때 Haiku 비용·시간이 한 번 더 든다.
+
 ## 2026-12-17 — 시드 경쟁도 검사 전에 AI 후보 심사(소싱 스펙 v0.14.3)
 
 무엇을: `source/seeds.ts` `screenCandidates` — 1차 통과 시드마다 후보 10개를 모아 `filterCandidates`(에버그린 카드와 같은 심사)에 40개씩 동시에 보내고, 통과한 후보 6개로 경쟁도를 잰다. `SeedGrades.sampled` 추가(심사에서 다 빠진 시드는 제외), 심사 토큰을 응답 usage에 합산. `evergreen.ts`의 `filterCandidates`·`FILTER_COUNT` export.

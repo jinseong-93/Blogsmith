@@ -648,3 +648,9 @@
 - [x] 심사에서 다 빠진 시드 제외(`sampled`), 토큰 합산
 - [x] 테스트 갱신, 스펙·DEVLOG, test·lint·build
 - [ ] `npx supabase functions deploy source`(사용자) → 칩을 눌렀을 때 카드가 1~2장뿐인 일이 줄었는지
+
+## 후보 심사 응답 다루기(소싱 스펙 v0.14.4, 2026-12-17)
+
+- [x] `parseKept` 마지막 배열, 출력 한도 600, 한도·파싱 실패 시 재요청 + 원문 로그
+- [x] 테스트, 스펙·DEVLOG, test·lint·build
+- [ ] `npx supabase functions deploy source`(사용자) → 또 나오면 `evergreen_filter_bad_reply` 로그로 원문 확인
