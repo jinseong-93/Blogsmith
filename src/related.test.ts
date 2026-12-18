@@ -28,6 +28,16 @@ test('pickRelated — "성분"·"방법" 같은 흔한 말만 겹치는 글은 �
   assert.deepEqual(pickRelated('핫팩성분', '건강·생활정보', posts.slice(0, 2)), [])
 })
 
+test('pickRelated — 어린이·노인 같은 대상만 겹치는 글은 고르지 않는다(고불소치약 실사례)', () => {
+  const posts: PastArticle[] = [
+    { keyword: '마운자로이상사례', title: '마운자로 이상사례 1261건, 임신부·어린이 처방 우려', category: '건강·생활정보', created_at: '2026-11-01' },
+    { keyword: '어린이독감무료접종', title: '어린이 독감 무료접종 10월 21일부터 시작', category: '건강·생활정보', created_at: '2026-10-15' },
+    { keyword: '치약유통기한', title: '치약 유통기한 지나면 써도 될까', category: '건강·생활정보', created_at: '2026-12-01' },
+  ]
+  assert.deepEqual(pickRelated('어린이고불소치약', '건강·생활정보', posts), ['치약 유통기한 지나면 써도 될까'])
+  assert.deepEqual(pickRelated('어린이고불소치약', '건강·생활정보', posts.slice(0, 2)), [])
+})
+
 test('insertRelated — 출처 줄 앞, 없으면 끝, 고른 글 없으면 그대로', () => {
   const a = '본문이에요.\n\n출처: 연합뉴스 외\n#태그'
   assert.equal(
