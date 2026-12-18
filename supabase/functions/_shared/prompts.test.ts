@@ -219,3 +219,9 @@ test("v0.24 — 상대 날짜 금지·문장 45자·요약에 결론 숫자 반�
   assert.equal(CARD_CATEGORY.howto, "방법 정리");
   assert.ok(!sys.includes("오늘 이슈"));
 });
+
+test("v0.26 — 건강·안전 기준은 기관 것만 일반 기준, 제품 기준은 한정 + self-check 짝", () => {
+  const sys = buildSystemPrompt("explain", "어린이고불소치약", true);
+  assert.ok(sys.includes("공공기관·학회·전문가가 밝힌 것만 일반 기준으로 쓴다"));
+  assert.ok(sys.includes("제품·업체 자료의 기준(권장 연령·함량)을 기관 기준이나 일반 규칙처럼 쓰지 않았나?"));
+});

@@ -654,3 +654,10 @@
 - [x] `parseKept` 마지막 배열, 출력 한도 600, 한도·파싱 실패 시 재요청 + 원문 로그
 - [x] 테스트, 스펙·DEVLOG, test·lint·build
 - [ ] `npx supabase functions deploy source`(사용자) → 또 나오면 `evergreen_filter_bad_reply` 로그로 원문 확인
+
+## 건강 기준 출처 규칙 + 내부링크 대상어(콘텐츠 스펙 v0.26, 2026-12-18)
+
+- [x] 생성 프롬프트 [사실·정직성] 건강·안전 기준 규칙 + self-check
+- [x] `src/related.ts` 대상어 흔한 말 목록에 추가
+- [x] 테스트 2개, 스펙·DEVLOG, test·lint·build
+- [ ] `npx supabase functions deploy generate`(사용자) → 건강 주제 원고로 확인
