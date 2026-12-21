@@ -194,6 +194,7 @@ function Writer({
   // 소싱
   const [topic, setTopic] = useState('')
   const [seedOpts, setSeedOpts] = useState<string[] | null>(null) // 시드 추천 결과 — 칩을 누르면 seedWord에 채움
+  const [seedUnverified, setSeedUnverified] = useState(false) // 경쟁도 검사를 통과한 시드가 없어 1차 통과 시드를 대신 받음
   const [seeding, setSeeding] = useState(false)
   const [seedAxis, setSeedAxis] = useState('daily') // 시드 추천 축 — 일상(기본) / 돈·제도(실험, docs/growth-strategy.md)
   const [seedWord, setSeedWord] = useState('') // 에버그린 추천 시드 단어 — 쉼표로 여러 개
@@ -318,8 +319,12 @@ function Writer({
     setSourceErr('')
     setSeeding(true)
     try {
-      const r = await callFn<{ seeds: string[]; model: string; usage: Usage }>('source', { suggest_seeds: true, seed_axis: seedAxis })
+      const r = await callFn<{ seeds: string[]; unverified?: boolean; model: string; usage: Usage }>('source', {
+        suggest_seeds: true,
+        seed_axis: seedAxis,
+      })
       setSeedOpts(r.seeds)
+      setSeedUnverified(r.unverified === true)
       setSpent((s) => s + usd(r.usage, r.model))
     } catch (e) {
       setSourceErr(e instanceof Error ? e.message : String(e))
@@ -862,6 +867,11 @@ function Writer({
               {seedOpts && (
                 <div className="filter-chips" style={{ flexWrap: 'wrap' }}>
                   {seedOpts.length === 0 && <span className="stage-hint">시드를 못 골랐어요. 다시 눌러 보세요.</span>}
+                  {seedOpts.length > 0 && seedUnverified && (
+                    <span className="stage-hint">
+                      경쟁도 미확인 시드예요(A·B 카드가 확인된 시드가 없었어요). 눌러서 카드 등급을 보고, 전부 C면 다시 추천받으세요.
+                    </span>
+                  )}
                   {seedOpts.map((s) => (
                     <button key={s} className={`chip${seedWord === s ? ' chip-on' : ''}`} onClick={() => setSeedWord(s)}>
                       {s}

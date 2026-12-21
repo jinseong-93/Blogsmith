@@ -1,7 +1,7 @@
 // seeds.ts self-check (순수 함수 parseSeeds·rankSeeds). 실행: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseSeeds, pickWritableSeeds, rankSeeds, seedSystem, toSeedAxis } from "./seeds.ts";
+import { finalSeeds, parseSeeds, pickWritableSeeds, rankSeeds, seedSystem, toSeedAxis } from "./seeds.ts";
 
 test("parseSeeds — 앞뒤 말이 붙어도 배열만 읽는다", () => {
   assert.deepEqual(parseSeeds('추천입니다\n["김장","가습기"]\n끝'), ["김장", "가습기"]);
@@ -66,4 +66,10 @@ test("pickWritableSeeds — 측정 실패 시드는 A·B 시드 뒤에 붙이고
 
 test("seedSystem — 일상 축은 큰 건강 주제를 피하라고 지시한다", () => {
   assert.match(seedSystem("daily"), /큰 건강 주제는 피한다/);
+});
+
+test("finalSeeds — 경쟁도 통과 시드가 0개면 1차 통과 시드를 미확인으로 대신 낸다", () => {
+  assert.deepEqual(finalSeeds(["보온재"], ["보온재", "온풍기"]), { seeds: ["보온재"], unverified: false });
+  assert.deepEqual(finalSeeds([], ["입욕제", "치즈"]), { seeds: ["입욕제", "치즈"], unverified: true });
+  assert.deepEqual(finalSeeds([], []), { seeds: [], unverified: false });
 });

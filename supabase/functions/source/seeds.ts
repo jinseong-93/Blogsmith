@@ -118,6 +118,13 @@ async function screenCandidates(client: Anthropic, pools: RelatedKeyword[][], se
   };
 }
 
+// 경쟁도까지 통과한 시드가 0개면 1차(구간 후보 5개 이상)를 통과한 시드를 대신 낸다 — 빈 화면보다 누를 칩이 있는 게 낫다
+// (2026-12-21, 0개가 잦아짐). unverified면 화면이 "경쟁도 미확인"이라고 알린다.
+export function finalSeeds(writable: string[], enough: string[]): { seeds: string[]; unverified: boolean } {
+  if (writable.length > 0 || enough.length === 0) return { seeds: writable, unverified: false };
+  return { seeds: enough.slice(0, SEED_COUNT), unverified: true };
+}
+
 const GRADE_PARALLEL = 3; // 한 번에 보내는 블로그 검색 수 — 6개를 한꺼번에 보내면 NAVER가 일부를 거절하는 것으로 보였다
 const RETRY_DELAY_MS = 1000;
 
@@ -189,12 +196,12 @@ export async function suggestSeeds(client: Anthropic, published: string[], axis:
   const graded = await gradeSeeds(
     enough.map((seed, i) => ({ seed, sample: pools[i].filter((c) => screen.kept.has(c.keyword)).slice(0, GRADE_SAMPLE) })),
   );
-  const seeds = pickWritableSeeds(graded);
-  console.log(JSON.stringify({ event: "seeds_ranked", axis, asked, enough, graded, kept: seeds, related: related.length }));
+  const { seeds, unverified } = finalSeeds(pickWritableSeeds(graded), enough);
+  console.log(JSON.stringify({ event: "seeds_ranked", axis, asked, enough, graded, kept: seeds, unverified, related: related.length }));
   // 시드 제안 + 후보 심사 모두 Haiku 4.5 — 토큰을 합쳐 화면 비용에 반영한다.
   const usage = {
     input_tokens: msg.usage.input_tokens + screen.input_tokens,
     output_tokens: msg.usage.output_tokens + screen.output_tokens,
   };
-  return { seeds, model: msg.model, usage };
+  return { seeds, unverified, model: msg.model, usage };
 }
