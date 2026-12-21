@@ -1,4 +1,4 @@
-// 문장 다듬기 엔드포인트 — 작성 화면이 보낸 경고 문장(긴 문장·쉼표 결론)을 Haiku가 짧게 나눠 돌려준다. 원고 전체는 받지 않는다.
+// 문장 다듬기 엔드포인트 — 작성 화면이 보낸 경고 문장(긴 문장·쉼표 결론)을 짧게 나눠 돌려준다. 원고 전체는 받지 않는다.
 import Anthropic from "@anthropic-ai/sdk";
 import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
@@ -6,7 +6,8 @@ import { requireWriter } from "../_shared/access.ts";
 import { logUsage } from "../_shared/usage.ts";
 import { buildUser, MAX_CHARS, MAX_SENTENCES, parsePolished, SYSTEM } from "./prompt.ts";
 
-const MODEL = "claude-haiku-4-5";
+// Haiku는 나누다 맞춤법을 틀렸다("가장 빨아요", 2026-12-21) — 원고 생성과 같은 모델로. 문장 15개 이내라 비용은 작다.
+const MODEL = "claude-sonnet-5";
 const MAX_TOKENS = 2000;
 
 const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
