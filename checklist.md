@@ -667,3 +667,9 @@
 - [x] `finalSeeds` — 0개면 1차 통과 시드를 미확인으로, 화면 안내
 - [x] 테스트, 스펙·DEVLOG, test·lint·build
 - [ ] `npx supabase functions deploy source`(사용자) → 미확인 칩이 자주 나오면 `seeds_ranked` 로그로 어느 관문에서 떨어지는지 확인
+
+## 문장 다듬기 맞춤법(콘텐츠 스펙 v0.26.1, 2026-12-21)
+
+- [x] polish 모델 Sonnet 5, 맞춤법·꼬리 문장 규칙 + 테스트
+- [x] architecture·스펙·DEVLOG, test·lint·build
+- [ ] `npx supabase functions deploy polish`(사용자) → 다듬은 문장 오타가 줄었는지 두세 편 확인
